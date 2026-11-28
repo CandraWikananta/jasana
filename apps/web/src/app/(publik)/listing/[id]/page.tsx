@@ -10,9 +10,9 @@ import { MoneyText } from "@/components/shared/money-text"
 import { PageSection } from "@/components/shared/page-section"
 import { RatingStars, RatingSummary } from "@/components/shared/rating-stars"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { Button } from "@/components/ui/button"
 import { listAttributes } from "@/features/catalog/api"
 import { getListing } from "@/features/listings/api"
+import { PesanButton } from "@/features/orders/components/pesan-button"
 import { isNotFound } from "@/lib/api-client"
 import { PRICE_UNIT_SUFFIX, PROVIDER_TYPE_LABEL } from "@/lib/enum-labels"
 import { formatDelta, formatDurasi, formatNilaiAtribut, formatRating } from "@/lib/format"
@@ -46,7 +46,6 @@ export default async function ListingPage({ params }: PageProps<"/listing/[id]">
   const { id } = await params
   const listing = await loadListing(id)
   const specs = await loadSpecs(listing)
-  const pesanHref = `/masuk?next=${encodeURIComponent(`/pesan/${listing.id}`)}`
   const unit = PRICE_UNIT_SUFFIX[listing.price_unit]
 
   return (
@@ -183,9 +182,8 @@ export default async function ListingPage({ params }: PageProps<"/listing/[id]">
         <aside className="hidden lg:block">
           <div className="sticky top-24 flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
             <PriceLine price={listing.price} unit={unit} />
-            <Button asChild size="lg" className="w-full">
-              <Link href={pesanHref}>Pesan</Link>
-            </Button>
+            {/* PRD 5.2: tamu ke /masuk, jasa milik sendiri nonaktif. Komponen klien kecil di halaman server. */}
+            <PesanButton listingId={listing.id} providerId={listing.provider.id} size="lg" className="w-full" />
             <p className="text-sm text-muted-foreground">
               Total dihitung dari pilihanmu saat memesan. Bayar setelah penyedia menerima pesanan.
             </p>
@@ -199,9 +197,7 @@ export default async function ListingPage({ params }: PageProps<"/listing/[id]">
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-safe pb-safe shadow-sm lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-6">
           <PriceLine price={listing.price} unit={unit} />
-          <Button asChild size="lg" className="min-w-32">
-            <Link href={pesanHref}>Pesan</Link>
-          </Button>
+          <PesanButton listingId={listing.id} providerId={listing.provider.id} size="lg" className="min-w-32" />
         </div>
       </div>
     </div>

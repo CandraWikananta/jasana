@@ -31,6 +31,7 @@ import { ListingDemo } from "./listing-demo"
 import { MapDemo } from "./map-demo"
 import { ChipsDemo, ErrorStateDemo, NavMarkersDemo } from "./markers-demo"
 import { OrderActionsDemo } from "./order-actions-demo"
+import { OrderFormDemo } from "./order-form-demo"
 
 export const metadata: Metadata = { title: "Galeri komponen" }
 
@@ -235,6 +236,10 @@ export default function DevUiPage() {
 
       <Section title="Aksi pesanan (getOrderActions)">
         <OrderActionsDemo />
+      </Section>
+
+      <Section title="Pilihan dan rincian harga" note="Usulan D276: OptionPicker baris dalam satu panel, terpilih pucat bergaris 2 px. PriceBreakdown estimate berlabel Perkiraan.">
+        <OrderFormDemo />
       </Section>
 
       <Section title="Angka, rating, dan escrow">

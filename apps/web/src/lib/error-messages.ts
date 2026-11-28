@@ -99,3 +99,19 @@ export function retryAfterMessage(seconds: number | null): string | null {
   if (seconds < 60) return `Coba lagi dalam ${seconds} detik.`
   return `Coba lagi dalam ${formatDurasi(Math.ceil(seconds / 60))}.`
 }
+
+/**
+ * Pesan formulir pesan (PRD Frontend 5.3) yang tidak cukup dari peta kode. LISTING_NOT_AVAILABLE
+ * dipakai backend untuk beberapa sebab, jadi kalimatnya dipilih dari mode (usulan D278, calon H164).
+ * Batas waktu terdekat D106 tidak diekspos server, jadi angkanya tidak ditulis (aturan web 6, calon H163).
+ */
+export const ORDER_FORM_ERRORS = {
+  schedulePast: "Pilih tanggal dan jam yang belum lewat.",
+  scheduleTooSoon: "Waktu ini terlalu dekat. Pilih waktu yang lebih jauh supaya pesanan sempat diterima dan dibayar.",
+  notAvailableScheduled: "Lokasi ini di luar jangkauan penyedia, atau jasanya sedang tidak tersedia. Coba alamat lain.",
+  notAvailableNow: "Belum ada pekerja yang bisa datang sekarang. Coba pesan terjadwal atau coba lagi nanti.",
+  ownListing: "Ini jasa usahamu sendiri, jadi tidak bisa dipesan dari akun ini.",
+  targetGone: "Alamat atau jasa ini sudah tidak ada. Data sudah dimuat ulang, periksa lagi pilihanmu.",
+  addressUnusable: "Alamat ini tidak bisa dipakai. Pilih alamat lain.",
+  optionInvalid: "Periksa lagi pilihan ini.",
+} as const

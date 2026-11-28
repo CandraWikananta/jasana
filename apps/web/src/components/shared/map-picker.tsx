@@ -27,6 +27,7 @@ export function MapPicker({
   label,
   invalid,
   errorId,
+  onLocate,
   ref,
 }: {
   /** Titik awal; sesudahnya mengikuti peta. */
@@ -36,6 +37,8 @@ export function MapPicker({
   invalid?: boolean
   /** Id pesan galat formulir, kalau sedang tampil. */
   errorId?: string
+  /** Titik GPS dari "Pakai lokasiku" (dibulatkan sama dengan titik pin) beserta akurasinya dalam meter. */
+  onLocate?: (point: Point, accuracy: number) => void
   /** Tombol "Pakai lokasiku", tujuan fokus saat titik belum ditentukan. */
   ref?: React.Ref<HTMLButtonElement>
 }) {
@@ -67,7 +70,9 @@ export function MapPicker({
   async function locate() {
     setGeo("locating")
     try {
-      const { lat, lng } = await getCurrentPoint()
+      const { lat, lng, accuracy } = await getCurrentPoint()
+      // Dilaporkan sebelum setView, supaya pemanggil sudah tahu titik GPS saat onChange dari moveend tiba.
+      onLocate?.(pickPoint({ lat, lng }, STREET_ZOOM, null)!, accuracy)
       map?.setView([lat, lng], STREET_ZOOM)
       setGeo("idle")
     } catch {

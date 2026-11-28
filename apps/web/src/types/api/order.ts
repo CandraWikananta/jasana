@@ -1,4 +1,6 @@
 import type { BookingMode, OrderActorType, OrderStatus } from "@jasana/shared"
+import type { DisputeStatus } from "./enums"
+import type { ProviderType } from "./provider"
 
 // Bentuk JSON order (apps/api/src/modules/orders/orders.mapper.ts toOrderDto). snake_case,
 // uang integer rupiah, waktu ISO 8601 UTC. Kode verifikasi tidak pernah ikut (D60).
@@ -30,8 +32,10 @@ export interface OrderDetail {
   status: OrderStatus
   booking_mode: BookingMode
   scheduled_at: string | null
+  /** H131: `scheduled_at` dikurangi jeda boleh berangkat. Null untuk AVAILABLE_NOW. */
+  depart_available_at: string | null
   client_id: string
-  provider: { id: string; business_name: string | null }
+  provider: { id: string; business_name: string | null; provider_type: ProviderType }
   listing: { id: string; title: string }
   assigned_worker: { id: string; name: string | null } | null
   crew: { id: string; display_name: string }[]
@@ -61,6 +65,12 @@ export interface OrderDetail {
   started_at: string | null
   completed_at: string | null
   settlement_due_at: string | null
+  // H131: kolom kode verifikasi, relasi komplain dan ulasan, serta batas ulasan dari server.
+  verification_expires_at: string | null
+  verification_locked_until: string | null
+  dispute: { id: string; status: DisputeStatus } | null
+  has_review: boolean
+  review_deadline_at: string | null
   cancelled_at: string | null
   cancelled_by: OrderActorType | null
   cancellation_reason: string | null

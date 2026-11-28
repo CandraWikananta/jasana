@@ -7,6 +7,7 @@ import { flushSync } from "react-dom"
 import { ListingCard, ListingCardSkeleton } from "@/components/shared/listing-card"
 import { Button } from "@/components/ui/button"
 import { getListing } from "@/features/listings/api"
+import { PesanButton } from "@/features/orders/components/pesan-button"
 import { isNotFound } from "@/lib/api-client"
 import { qk } from "@/lib/query-keys"
 import type { ListingCard as ListingCardData } from "@/types/api/listing"
@@ -56,12 +57,9 @@ function Cards({ cards }: { cards: ListingCardData[] }) {
                   Lihat<span className="sr-only"> {listing.title}</span>
                 </Link>
               </Button>
-              <Button asChild variant="outline">
-                {/* TODO W3: /pesan/[listingId] belum ada. Tamu dialihkan proxy.ts ke /masuk?next=. */}
-                <Link href={`/pesan/${listing.id}`} prefetch={false}>
-                  Pesan<span className="sr-only"> {listing.title}</span>
-                </Link>
-              </Button>
+              <PesanButton listingId={listing.id} providerId={listing.provider.id} variant="outline">
+                Pesan<span className="sr-only"> {listing.title}</span>
+              </PesanButton>
             </>
           }
         />

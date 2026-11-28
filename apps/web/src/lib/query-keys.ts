@@ -28,4 +28,5 @@ export const qk = {
     messages: (scope: "guest" | "account", sessionId: string | null) => ["chat", "messages", scope, sessionId] as const,
   },
   categories: ["categories"] as const,
+  attributes: (subcategoryId: string) => ["subcategories", subcategoryId, "attributes"] as const,
 }

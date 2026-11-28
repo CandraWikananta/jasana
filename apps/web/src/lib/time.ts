@@ -33,3 +33,24 @@ export function formatJam(iso: string): string {
 export function formatTanggalJam(iso: string): string {
   return `${formatTanggal(iso)}, ${formatJam(iso)}`
 }
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/
+
+/**
+ * Tanggal dan jam dari `<input type="date">` dan `<input type="time">` yang dipilih sebagai WITA
+ * (FE6) ke ISO UTC. Offset `+08:00` ditulis eksplisit, jadi zona perangkat tidak ikut campur (CLAUDE.md
+ * web jebakan 8). Isian kosong atau tidak sah (termasuk 30 Februari) → null.
+ */
+export function witaToIso(date: string, time: string): string | null {
+  if (!ISO_DATE.test(date) || !HH_MM.test(time)) return null
+  const parsed = new Date(`${date}T${time}:00+08:00`)
+  if (Number.isNaN(parsed.getTime())) return null
+  // Date menggulirkan 2026-02-30 ke 2 Maret; tanggal WITA hasilnya harus sama dengan isian.
+  return tanggalWita(parsed) === date ? parsed.toISOString() : null
+}
+
+/** `2026-11-17`: tanggal kalender WITA dari sebuah waktu, untuk atribut `min` input tanggal. */
+export function tanggalWita(at: Date): string {
+  return new Date(at.getTime() + 8 * 60 * 60_000).toISOString().slice(0, 10)
+}

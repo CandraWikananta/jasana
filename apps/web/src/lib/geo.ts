@@ -15,18 +15,24 @@ const SAME_SPOT = 5e-6
  * menggeser saat peta belum cukup dekat membatalkannya, karena pin sudah tidak di tempat semula.
  */
 export function pickPoint(center: Point, zoom: number, current: Point | null): Point | null {
-  if (current && Math.abs(center.lat - current.lat) < SAME_SPOT && Math.abs(center.lng - current.lng) < SAME_SPOT) {
-    return current
-  }
+  if (current && samePoint(center, current)) return current
   return zoom >= MIN_PIN_ZOOM ? { lat: round(center.lat), lng: round(center.lng) } : null
 }
 
-/** Lokasi perangkat sekali baca. Ditolak, kehabisan waktu, atau tidak didukung: promise ditolak. */
-export function getCurrentPoint(): Promise<Point> {
+/** Dua titik berjarak di bawah setengah meter dianggap sama. */
+export function samePoint(a: Point, b: Point): boolean {
+  return Math.abs(a.lat - b.lat) < SAME_SPOT && Math.abs(a.lng - b.lng) < SAME_SPOT
+}
+
+/**
+ * Lokasi perangkat sekali baca. Ditolak, kehabisan waktu, atau tidak didukung: promise ditolak.
+ * `accuracy` dalam meter dari browser, untuk `location_accuracy_m` pesanan.
+ */
+export function getCurrentPoint(): Promise<Point & { accuracy: number }> {
   return new Promise((resolve, reject) => {
     if (!("geolocation" in navigator)) return reject(new Error("geolocation"))
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude }),
+      ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy }),
       reject,
       { enableHighAccuracy: true, timeout: 10_000 },
     )

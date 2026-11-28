@@ -254,7 +254,7 @@ describe("getViewer", () => {
 
   it("pemilik VERIFIED usaha yang sama, bukan usaha lain", () => {
     expect(getViewer(orderIn("PAID"), ME.owner)).toMatchObject({ isOwner: true, providerType: "BUSINESS", isAssignee: false })
-    const lain = orderIn("PAID", { provider: { id: IDS.otherProvider, business_name: null } })
+    const lain = orderIn("PAID", { provider: { id: IDS.otherProvider, business_name: null, provider_type: "INDIVIDUAL" } })
     expect(getViewer(lain, ME.owner).isOwner).toBe(false)
   })
 
@@ -271,7 +271,7 @@ describe("getViewer", () => {
     expect(getViewer(orderIn("PENDING_ACCEPTANCE", NOW_MODE), ME.worker).isOfferRecipient).toBe(true)
     expect(getViewer(orderIn("PENDING_ACCEPTANCE"), ME.worker).isOfferRecipient).toBe(false)
     expect(getViewer(orderIn("ACCEPTED", NOW_MODE), ME.worker).isOfferRecipient).toBe(false)
-    const lain = orderIn("PENDING_ACCEPTANCE", { ...NOW_MODE, provider: { id: IDS.otherProvider, business_name: null } })
+    const lain = orderIn("PENDING_ACCEPTANCE", { ...NOW_MODE, provider: { id: IDS.otherProvider, business_name: null, provider_type: "INDIVIDUAL" } })
     expect(getViewer(lain, ME.worker).isOfferRecipient).toBe(false)
   })
 
