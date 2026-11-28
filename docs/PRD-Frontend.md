@@ -334,7 +334,7 @@ Halaman yang tidak disebut di sini mengikuti pola umum: data dari endpoint di Ba
 
 ### 5.3 Formulir Pesan (`/pesan/[listingId]`)
 
-Bertahap dengan `Stepper`. Di desktop seluruh langkah boleh tampil dalam satu halaman dengan ringkasan harga menempel di samping.
+**Satu halaman bernomor di semua lebar, tanpa `Stepper` (D275).** Di HP satu kolom dengan bar bawah berisi perkiraan total dan tombol "Kirim pesanan"; mulai `lg` ringkasan menempel di kanan. Halaman ini memakai route group sendiri tanpa navigasi bawah dan tanpa widget Asisten. Tabel di bawah tetap berlaku sebagai urutan bagian (langkah 1 dan 2 digabung jadi "Mode dan waktu").
 
 | Langkah | Isi | Aturan |
 |---|---|---|

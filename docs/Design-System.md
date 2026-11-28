@@ -2,7 +2,7 @@
 
 **Artefak frontend 2 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 2.10 (disetujui)**, 27 November 2026
+**Versi 2.11 (disetujui)**, 29 November 2026
 
 Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: warna, tipografi, jarak, komponen, label status, format angka dan waktu, serta glosarium. Tujuannya satu: **empat area (publik dan client, usaha, pekerja, admin) terlihat dan terbaca seperti satu produk**, walaupun dibangun dalam belasan sesi Claude Code yang terpisah.
 
@@ -361,7 +361,7 @@ Setiap input punya `name` dan atribut berikut (D248), supaya isi otomatis browse
 | `DateTimeText` | Tanggal dan jam WITA dengan label | Seluruh tampilan waktu |
 | `ListingCard` | Foto 4:3, judul (maksimal 2 baris, `line-clamp-2`), nama usaha (1 baris, `truncate` dengan `min-w-0`), rating, "Mulai Rp...", jarak, `ModeBadge` hanya untuk mode Sekarang (D246). **Varian `compact`** (D254): baris horizontal, foto 4:3 lebar 112 px di kiri (`radius-md`), di kanan judul `body` bobot 600 `line-clamp-2`, nama usaha `body-sm` `--muted-foreground` `truncate`, baris rating dan harga, badge Sekarang kalau ada; padding 12 px, seluruh kartu satu tautan | Pencarian, beranda, rekomendasi Asisten. Varian `compact` dipakai di hasil `/cari`. Pergantiannya lewat container query: kartu tampil compact selama lebar daftar hasil di bawah 36rem (sekitar layar 608 px), sehingga server dan browser menghasilkan tampilan yang sama dan tidak ada kilasan tata letak. Beranda tetap varian biasa |
 | `ActiveFilters` | Baris chip `removable` untuk setiap filter aktif (lokasi, kategori, mode, bisa datang sekarang), membungkus ke baris berikutnya, hanya tampil kalau ada filter aktif. Kata kunci tidak ikut, karena punya tombol "Hapus kata kunci" sendiri (D253) | `/cari`, di antara baris judul dan hasil, di semua lebar layar |
-| `OptionPicker` | Perender atribut OPTION berdasarkan definisi (PRD Frontend Bagian 6) | Form pesan |
+| `OptionPicker` | (D276) Perender atribut OPTION berdasarkan definisi (PRD Frontend Bagian 6). Satu `fieldset` per atribut, `legend` berisi label dan "Wajib" kalau wajib. SELECT dan MULTISELECT: baris radio atau checkbox dalam satu panel bergaris pemisah, berisi nilai, durasi opsi (D100), dan delta di kanan (nol tampil "Termasuk"); seluruh baris adalah label dengan area sentuh minimal 44 px; baris terpilih memakai penanda pucat dengan garis 2 px `--brand` (6.4); SELECT opsional mendapat baris "Tidak perlu". BOOLEAN: satu baris dengan `Switch` dan delta. NUMBER PER_UNIT: tombol `outline` `icon` `Minus` dan `Plus` mengapit angka `tabular-nums` dan satuannya, dalam batas `validation_rule`, bilangan bulat saja (D89). Hanya nilai yang ada di harga opsi listing yang tampil; atribut wajib tanpa nilai yang ditawarkan membuat jasa tampil "belum bisa dipesan" | Form pesan |
 | `AttributeFields` | Perender atribut SPEC untuk editor listing | Editor jasa |
 | `OrderActionBar` | Merender hasil `getOrderActions()`. Tidak punya logika sendiri | Detail order semua area |
 | `OrderTimeline` | Riwayat status dari `GET /orders/:id/history` | Detail order |
@@ -947,3 +947,4 @@ Untuk sesi Claude Code yang memindahkan kode W0 dan W2 ke v2.1. Struktur kompone
 | 2.8 | 25 November 2026 | Dari W1c. Bentuk peta, `MapPicker`, dan `MapView` (D265), ukuran penanda peta, dan baris atribut field alamat di 6.1b |
 | 2.9 | 26 November 2026 | Dari W8a. Rekomendasi Asisten (D266), kerangka `/asisten` (D267), komponen percakapan (D268), dan indikator mengetik di Bagian 12 |
 | 2.10 | 27 November 2026 | Dari W8b. `AssistantWidget` (D271) dan jarak bawah bersama untuk tombol melayang, toast, dan `scroll-padding-bottom` (D272) |
+| 2.11 | 29 November 2026 | Dari W3a. Bentuk `OptionPicker` (D276) |
