@@ -4,9 +4,9 @@
 **Nama sistem:** Jasana
 **Penyusun:** I Nyoman Gede Candra Wikananta (2305551065)
 **Bidang Keahlian:** Sistem Informasi, Teknologi Informasi, Universitas Udayana
-**Versi:** 2.57
-**Terakhir diperbarui:** 27 November 2026 (versi 2.57)
-**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.10 (D241 sampai D274); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Berikutnya migrasi W0 dan W2 ke v2.1, field `OrderDto` di backend (H131), W1, stress test k6, dan UAT
+**Versi:** 2.58
+**Terakhir diperbarui:** 29 November 2026 (versi 2.58)
+**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.11 (D241 sampai D279); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Berikutnya migrasi W0 dan W2 ke v2.1, field `OrderDto` di backend (H131), W1, stress test k6, dan UAT
 
 ---
 
@@ -72,7 +72,12 @@
 | Frontend: peta dan alamat (D264 sampai D265) | 2 | 0 |
 | Frontend: halaman Asisten (D266 sampai D270) | 5 | 0 |
 | Frontend: widget Asisten dan klaim sesi (D271 sampai D274) | 4 | 0 |
+| Frontend: formulir pesan (D275 sampai D279) | 5 | 0 |
 | Keputusan terbuka tanpa nomor D (Bagian 7) | | 0 |
+
+**Perubahan pada versi 2.58:**
+
+1. Lima keputusan dari formulir pesan W3a (D275 sampai D279, Bagian 4AY). Design System naik ke v2.11, PRD Frontend 5.3 direvisi. H162 sampai H166 baru
 
 **Perubahan pada versi 2.57:**
 
@@ -2360,6 +2365,20 @@ Dari W8b, 26 sampai 27 November 2026. Menutup fase W8: kriteria PRD 11 (tamu yan
 | D273 | **Klaim sesi tamu** berjalan saat pengguna sudah masuk dan tab masih menyimpan sesi tamu, satu permintaan per tab, sebelum percakapan ditampilkan. Penanda "lanjutkan" (boolean di samping `guest_token`) membuat panel terbuka lagi di halaman asal. Pertanyaan yang tertahan batas tamu dipindah ke kotak tulis. `ALREADY_CLAIMED`: dibuka sebagai akun. `ENDED` atau 404: percakapan baru dengan pemberitahuan. Galat sementara: sesi tamu tetap disimpan dan bisa dicoba lagi | Selama sesi belum diklaim, token login menang atas token tamu dan server menjawab 404, jadi klaim harus selesai sebelum percakapan dimuat. Pesan yang ditolak batas tamu tidak tersimpan di server. Percakapan tidak boleh hilang diam-diam |
 | D274 | **Titik masuk mengisi kotak tulis lewat `/asisten?isi=<teks>`** (contoh pertanyaan di beranda, kata kunci `/cari` tanpa hasil). Teks dipotong 1.000 karakter, dibuang dari URL, dan tidak pernah dikirim otomatis | Sama dengan D268: kuota Gemini tidak terpakai sebelum pengguna yakin. Beranda tetap Server Component tanpa JavaScript tambahan |
 
+## 4AY. Keputusan Versi 2.58 (D275 sampai D279): Formulir Pesan
+
+Dari W3a (`/pesan/[listingId]`), 29 November 2026. Tanpa perubahan backend. Kriteria PRD 11 untuk W3 sebagian terpenuhi: perkiraan harga di formulir sama dengan angka server untuk pesanan servis AC, termasuk baris opsinya.
+
+| # | Keputusan | Alasan |
+|---|---|---|
+| D275 | **Formulir pesan satu halaman bernomor di semua lebar, tanpa `Stepper`.** Route group `(pesan)` tanpa navigasi bawah dan tanpa widget Asisten. Di HP ada bar bawah berisi perkiraan total dan tombol "Kirim pesanan"; mulai `lg` ringkasan menempel di kanan. Merevisi PRD Frontend 5.3 | Formulirnya hanya lima bagian pendek. Wizard per langkah menambah ketukan dan membuat tombol Kembali di HP membingungkan. Satu halaman tetap memberi urutan yang jelas lewat nomor bagian, dan ringkasan harga selalu terlihat. Alur pemesanan sengaja fokus tanpa navigasi lain |
+| D276 | **Bentuk `OptionPicker`**: baris dalam satu panel untuk SELECT dan MULTISELECT, baris dengan switch untuk BOOLEAN, tombol minus dan plus untuk NUMBER PER_UNIT. Detail di Design System 6.2 | Konsisten dengan aturan dua lapis kotak (D249) dan penanda terpilih 6.4. Kartu terpisah per nilai cepat memenuhi layar kalau satu jasa punya banyak pilihan |
+| D277 | **Mode Sekarang tampil kalau listing mendukungnya**, dengan kalimat bersyarat ("kalau ada pekerja yang sedang siap"), tanpa cek awal ketersediaan pekerja. Penolakan server ditampilkan | `GET /listings/:id` tidak membawa tanda ketersediaan pekerja (H162). Mengakalinya lewat endpoint pencarian rapuh karena paginasi dan judul yang bisa kembar |
+| D278 | **Pesan `LISTING_NOT_AVAILABLE` dipilih per mode.** Terjadwal: lokasi di luar jangkauan atau jasa tidak tersedia, sarankan alamat lain. Sekarang: belum ada pekerja yang bisa datang, sarankan pesan terjadwal atau coba lagi nanti | Kode yang sama dipakai untuk beberapa sebab (H164). Pesan per mode tetap memberi petunjuk tindakan yang paling mungkin menolong |
+| D279 | **Tampilan "Verifikasi email dulu" dirender di `/pesan` sendiri** (juga saat server menolak 403 meski `/auth/me` menyatakan sudah terverifikasi). **Sumber lokasi diturunkan saat kirim**: titik GPS yang tidak digeser menjadi `CURRENT_LOCATION` dengan akurasi, titik yang digeser atau diketuk menjadi `MAP_PIN`. Kalau titik peta belum ada, fokus galat jatuh ke tombol "Pakai lokasiku" | D62 mensyaratkan email terverifikasi sebelum memesan, dan pengguna perlu tahu alasannya di tempat ia mencoba memesan. Sumber lokasi menentukan penilaian akurasi saat check-in pekerja di W5, jadi tidak boleh ditebak |
+
+**Juga dari W3a:** konversi tanggal dan jam ke ISO memakai offset WITA (+08:00) secara eksplisit di `lib/time.ts`, diuji dengan zona waktu proses UTC, Asia/Jakarta, dan America/New_York. Pesanan uji dicatat di Data-Simulasi Bagian 11.
+
 ---
 
 ## 5. Alur Sistem End-to-End
@@ -3049,6 +3068,11 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [ ] **H159** Pertanyaan yang tertahan batas tamu hanya disimpan di memori, sehingga hilang kalau tab dimuat ulang penuh di antara meninggalkan percakapan dan kembali **(baru, W8b)**
 - [ ] **H160** Kerangka judul hero beranda dua baris, padahal judulnya empat baris di HP, sehingga ada geseran tata letak (CLS 0,039 di 390 px, 0,010 di 1280 px). Sudah ada sejak W2 **(baru, W8b)**
 - [ ] **H161** Panel `AssistantWidget` ditutup tanpa animasi keluar, padahal Design System 12 meminta 200 ms `ease-in`. Dirapikan di W9 **(baru, W8b)**
+- [ ] **H162** `GET /listings/:id` belum membawa tanda "ada pekerja siap sekarang", sehingga PRD 5.3 (cek ulang mode Sekarang saat formulir dibuka) belum bisa dipenuhi. Sementara memakai D277 **(baru, W3a)**
+- [ ] **H163** Batas waktu terdekat D106 (`payment_window_minutes`) tidak diekspos ke client. Formulir hanya menolak waktu yang sudah lewat, dan pesan 422 sengaja tanpa angka **(baru, W3a)**
+- [ ] **H164** `LISTING_NOT_AVAILABLE` dipakai untuk empat sebab (di luar radius, tidak ada pekerja, mode tidak didukung, durasi kosong), dan `NOT_FOUND` untuk alamat maupun listing. Perlu kode atau `details` yang berbeda supaya pesan bisa tepat. Sementara memakai D278 **(baru, W3a)**
+- [ ] **H165** Format tampilan input tanggal dan jam mengikuti bahasa browser (di browser berbahasa Inggris tampil mm/dd/yyyy dan 10:00 AM). Nilai yang dikirim tetap benar dan ringkasan memakai format Indonesia, tapi bisa membingungkan responden UAT. Pertimbangkan pemilih tanggal sendiri di W9 **(baru, W3a)**
+- [ ] **H166** Teks durasi berulang di formulir pesan ("2 Jam" di label opsi D100 dan "Lama pengerjaan 2 jam" di ringkasan). Dirapikan di W9 **(baru, W3a)**
 - [ ] **H82** Admin fee withdrawal berupa nilai flat yang mengikuti perkiraan biaya payout Xendit **(baru, D84)**. Untuk nominal di atas Rp250.000 biaya sebenarnya sedikit lebih besar dan selisihnya ditanggung platform
 
 ---
@@ -3064,7 +3088,7 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 | 5 | Diagram UML | Belum | Aktor jadi empat |
 | 6 | Diagram Konteks dan DFD | Belum | Aktor jadi empat, tambah entitas eksternal layanan email |
 | 7 | Conversation flow dan system prompt chatbot | Belum | |
-| 8 | Desain antarmuka | Selesai, Design System v2.10 | Design System dan mockup menggantikan Figma (D224). Layar per fase mengikuti Design System |
+| 8 | Desain antarmuka | Selesai, Design System v2.11 | Design System dan mockup menggantikan Figma (D224). Layar per fase mengikuti Design System |
 
 **Aset yang bisa dipakai ulang:** dokumen test case `PPL_A_2305551065_UAS.docx` berisi 127 test case pada 15 modul fungsional dan 1 modul performa.
 
@@ -3085,7 +3109,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 
 ## 11. Langkah Berikutnya
 
-1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.10 (D241 sampai D274). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. Urutan berikutnya: W3, W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
+1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.11 (D241 sampai D279). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3a (formulir pesan) selesai. Urutan berikutnya: W3b sampai W3d, W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
 2. Fase 9 selesai 17 November 2026 setelah evaluasi tiga run (Bagian 4AB dan 4AG). Fase 10 selesai 17 November 2026 (1.004 test lulus, D177 sampai D203), dengan uji sandbox 10a dan 10b lulus dan uji sandbox 10c dijalankan penyusun. Paralel: penyusun menyusun dataset 30 sampai 50 skenario berlabel (H15, D153) dan mencatat model serta batas kuota project Gemini di AI Studio
 3. Selesai: Fase 8 (15 November 2026, 751 test lulus, D131 sampai D150) beserta uji sandbox payout dan refund. Uji sandbox refund PARTIAL hasil putusan sengketa lulus. Sebelumnya Fase 7 (11 November 2026, 627 test lulus) beserta uji sandbox Xendit sungguhan (12 November 2026), sebelumnya audit hutang teknis (9 November 2026) dan sesi perapian (10 November 2026)
 4. Selesai: data simulasi Bali di Supabase dev (D204 sampai D209)
@@ -3157,6 +3181,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 | 2.55 | 25 November 2026 | Peta dan alamat W1c: Leaflet langsung tanpa react-leaflet (D264), bentuk peta (D265). Design System v2.8, PRD Frontend 2.2 direvisi. H149 ditutup, H150 sampai H152 baru. Tanpa migrasi |
 | 2.56 | 26 November 2026 | Halaman Asisten W8a: rekomendasi (D266), kerangka layar penuh (D267), komponen percakapan (D268), izin lokasi (D269), siklus percakapan (D270). Design System v2.9. H153 sampai H156 baru. Tanpa migrasi |
 | 2.57 | 27 November 2026 | Widget Asisten (D271), jarak bawah bersama (D272), klaim sesi tamu (D273), titik masuk lewat `?isi=` (D274). Fase W8 selesai. Design System v2.10. H157 sampai H161 baru. Tanpa migrasi |
+| 2.58 | 29 November 2026 | Formulir pesan W3a: satu halaman bernomor (D275), bentuk OptionPicker (D276), mode Sekarang tanpa cek awal (D277), pesan 409 per mode (D278), verifikasi email dan sumber lokasi (D279). Design System v2.11, PRD Frontend 5.3 direvisi. H162 sampai H166 baru. Tanpa migrasi |
 
 ---
 
