@@ -1,0 +1,222 @@
+"use client"
+
+import type { OrderActorType } from "@jasana/shared"
+import { ChevronLeft, MessagesSquare } from "lucide-react"
+import Link from "next/link"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { Countdown } from "@/components/shared/countdown"
+import { EmptyState } from "@/components/shared/empty-state"
+import { EscrowNote } from "@/components/shared/escrow-note"
+import { LINK_CLASS } from "@/components/shared/link-class"
+import { MapView } from "@/components/shared/map-view"
+import type { MapMarker } from "@/components/shared/map/leaflet-map"
+import { ModeBadge } from "@/components/shared/mode-badge"
+import { PriceBreakdown } from "@/components/shared/price-breakdown"
+import { StatusBadge } from "@/components/shared/status-badge"
+import { StatusBanner } from "@/components/shared/status-banner"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { formatDurasi } from "@/lib/format"
+import { formatTanggalJam } from "@/lib/time"
+import type { OrderDetail as Order } from "@/types/api/order"
+import { getOrderActions, type OrderActionId, type Viewer } from "../order-actions"
+import { getOrderBanner } from "../order-banner"
+import { OrderActionBar, OrderActionBarSpacer } from "./order-action-bar"
+import { OrderTimeline } from "./order-timeline"
+
+/** Usulan D283: aksi yang alurnya belum dibangun tetap tampil, nonaktif dengan alasan ini. */
+export const NOT_YET_REASON = "Menyusul di pembaruan berikutnya"
+
+export type OrderActionHandlers = Partial<Record<OrderActionId, () => Promise<string | void>>>
+
+const TABS = ["pesan", "riwayat"] as const
+// shortcut: bawaan Riwayat selama tab Pesan masih pemberitahuan; ganti ke "pesan" saat W3c membangun OrderMessagesPanel.
+const DEFAULT_TAB = "riwayat"
+
+/**
+ * Detail pesanan PRD 5.4, satu komponen untuk semua area. Perbedaan per penampil hanya dari `viewer`,
+ * getOrderActions, dan getOrderBanner. Pemuatan data, room order, dan handler aksi milik pembungkus
+ * per area (lihat ClientOrderDetail).
+ */
+export function OrderDetail({
+  order,
+  viewer,
+  self,
+  now,
+  handlers,
+  workerPosition,
+  back,
+}: {
+  order: Order
+  viewer: Viewer
+  /** Aktor penampil di riwayat, disebut "kamu". */
+  self: OrderActorType | null
+  now: Date
+  handlers: OrderActionHandlers
+  /** Dari `order:location_update`, hanya saat ON_THE_WAY (Matriks 3.5). */
+  workerPosition: { lat: number; lng: number } | null
+  back: { href: string; label: string }
+}) {
+  const actions = getOrderActions(order, viewer, now).map((action) =>
+    action.enabled && !handlers[action.id] ? { ...action, enabled: false, disabledReason: NOT_YET_REASON } : action,
+  )
+  const banner = getOrderBanner(order, viewer, now)
+
+  const service: MapMarker = { kind: "service", lat: order.service.latitude, lng: order.service.longitude }
+  const markers: [MapMarker, ...MapMarker[]] =
+    order.status === "ON_THE_WAY" && workerPosition ? [service, { kind: "worker", ...workerPosition }] : [service]
+
+  return (
+    <>
+      <div className="mx-auto grid w-full max-w-3xl gap-6 lg:max-w-none lg:grid-cols-5 lg:items-start lg:gap-8">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-3">
+          <header className="flex flex-col gap-3">
+            <Button asChild variant="ghost" className="-ml-3 self-start">
+              <Link href={back.href}>
+                <ChevronLeft aria-hidden />
+                {back.label}
+              </Link>
+            </Button>
+            <h1 className="text-h1 font-bold text-balance break-words">{order.listing.title}</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={order.status} />
+              <ModeBadge mode={order.booking_mode} />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Nomor pesanan{" "}
+              <span translate="no" className="font-semibold text-foreground tabular-nums">
+                {order.order_number}
+              </span>
+            </p>
+          </header>
+
+          {banner && (
+            <StatusBanner tone={banner.tone} title={banner.title}>
+              <p>{banner.body}</p>
+              {banner.countdown && <Countdown until={banner.countdown.until} label={banner.countdown.label} />}
+              {banner.waiting && <p className="font-medium">Menunggu sistem memperbarui status</p>}
+              {banner.escrow && <EscrowNote className="text-current" />}
+              {banner.link && (
+                <Link href={banner.link.href} className={LINK_CLASS}>
+                  {banner.link.label}
+                </Link>
+              )}
+            </StatusBanner>
+          )}
+
+          <section aria-labelledby="judul-rincian" className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 md:p-5">
+            <h2 id="judul-rincian" className="text-h3 font-semibold">
+              Rincian
+            </h2>
+            <div className="grid gap-5 md:grid-cols-2">
+              <dl className="flex flex-col gap-3 text-sm">
+                <Row term="Jasa">
+                  {/* Judul jasa sudah di h1; baris ini hanya jalan ke halamannya. */}
+                  <Link href={`/listing/${order.listing.id}`} className={LINK_CLASS}>
+                    Lihat halaman jasa
+                  </Link>
+                </Row>
+                {order.provider.business_name && <Row term="Penyedia">{order.provider.business_name}</Row>}
+                <Row term="Jadwal">
+                  {order.scheduled_at ? formatTanggalJam(order.scheduled_at) : `Sekarang, dipesan ${formatTanggalJam(order.created_at)}`}
+                </Row>
+                {order.duration_minutes !== null && <Row term="Lama pengerjaan">{formatDurasi(order.duration_minutes)}</Row>}
+                <Row term="Penanggung jawab">{order.assigned_worker?.name ?? "Belum ditentukan"}</Row>
+                <Row term="Alamat">
+                  <span className="break-words">{order.service.address}</span>
+                  {order.service.notes && <span className="block break-words text-muted-foreground">{order.service.notes}</span>}
+                </Row>
+              </dl>
+              <MapView
+                className="h-56"
+                label={markers.length > 1 ? "Peta lokasi layanan dan posisi penanggung jawab" : "Peta lokasi layanan"}
+                markers={markers}
+              />
+            </div>
+          </section>
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-5 rounded-lg border border-border bg-card p-4 md:p-5 lg:sticky lg:top-24 lg:col-span-2 lg:row-span-2">
+          <section aria-labelledby="judul-harga" className="flex flex-col gap-4">
+            <h2 id="judul-harga" className="text-h3 font-semibold">
+              Rincian harga
+            </h2>
+            <PriceBreakdown price={order.price} />
+          </section>
+          <OrderActionBar
+            actions={actions}
+            onRun={(action) => handlers[action.id]?.() ?? Promise.resolve()}
+          />
+        </aside>
+
+        <OrderTabs order={order} self={self} />
+      </div>
+      {actions.length > 0 && <OrderActionBarSpacer />}
+    </>
+  )
+}
+
+function Row({ term, children }: { term: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-muted-foreground">{term}</dt>
+      <dd className="font-medium">{children}</dd>
+    </div>
+  )
+}
+
+function OrderTabs({ order, self }: { order: Order; self: OrderActorType | null }) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const params = useSearchParams()
+  const fromUrl = params.get("tab")
+  const tab = TABS.some((t) => t === fromUrl) ? (fromUrl as string) : DEFAULT_TAB
+
+  function change(next: string) {
+    const q = new URLSearchParams(params.toString())
+    q.set("tab", next)
+    router.replace(`${pathname}?${q.toString()}`, { scroll: false })
+  }
+
+  return (
+    <Tabs value={tab} onValueChange={change} className="min-w-0 lg:col-span-3">
+      <TabsList aria-label="Pesan dan riwayat pesanan" className="w-full sm:w-auto">
+        <TabsTrigger value="pesan">Pesan</TabsTrigger>
+        <TabsTrigger value="riwayat">Riwayat</TabsTrigger>
+      </TabsList>
+      <TabsContent value="pesan" className="pt-2">
+        {/* shortcut: pesan dalam order dibangun di W3c (OrderMessagesPanel); sampai itu pemberitahuan jujur (usulan D283). */}
+        <EmptyState
+          icon={MessagesSquare}
+          title="Pesan menyusul"
+          description="Kirim pesan ke penyedia untuk pesanan ini bisa dipakai di pembaruan berikutnya."
+        />
+      </TabsContent>
+      <TabsContent value="riwayat" className="pt-2">
+        <OrderTimeline orderId={order.id} self={self} />
+      </TabsContent>
+    </Tabs>
+  )
+}
+
+export function OrderDetailSkeleton() {
+  return (
+    <div className="mx-auto grid w-full max-w-3xl gap-6 lg:max-w-none lg:grid-cols-5 lg:gap-8" aria-busy="true" aria-label="Memuat pesanan">
+      <div className="flex flex-col gap-6 lg:col-span-3">
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-11 w-36" />
+          <Skeleton className="h-9 w-3/4" />
+          <div className="flex gap-2">
+            <Skeleton className="h-7 w-40 rounded-full" />
+            <Skeleton className="h-7 w-24 rounded-full" />
+          </div>
+          <Skeleton className="h-5 w-64" />
+        </div>
+        <Skeleton className="h-28 w-full rounded-lg" />
+        <Skeleton className="h-80 w-full rounded-lg" />
+      </div>
+      <Skeleton className="h-64 w-full rounded-lg lg:col-span-2" />
+    </div>
+  )
+}

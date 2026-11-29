@@ -6,7 +6,7 @@ import type { OrderDetail, VerificationCodeDto } from "@/types/api/order"
 
 // Satu pintu tombol aksi order (D214, Matriks-UI-Order Bagian 7), padanan transitionOrder() di
 // backend. Murni: tanpa fetch, tanpa hook, tanpa Date.now(). Server tetap penentu; fungsi ini
-// hanya menentukan tombol yang DITAWARKAN.
+// hanya menentukan tombol yang DITAWARKAN. Batas waktu dibaca dari kolom OrderDto (H131).
 
 export type OrderActionId =
   | "cancel" | "accept" | "reject" | "claim" | "skip_offer"
@@ -27,6 +27,8 @@ export interface Viewer {
 export interface OrderAction {
   id: OrderActionId
   label: string
+  /** Label selama diproses, berakhiran "…" (DS 6.1). */
+  pendingLabel: string
   variant: "primary" | "secondary" | "destructive" | "now"
   enabled: boolean
   disabledReason?: string
@@ -35,33 +37,32 @@ export interface OrderAction {
   confirmText?: string
 }
 
-/** Data di luar OrderDto. `verification` dari GET /orders/:id/verification-code, hanya client. */
+/**
+ * Data di luar OrderDto. `verification` dari GET atau POST /orders/:id/verification-code (hanya
+ * client) lebih segar daripada kolom order di cache, jadi dipakai kalau ada.
+ */
 export interface OrderActionContext {
   verification?: VerificationCodeDto | null
 }
 
-// shortcut: salinan DEPART_EARLY_MINUTES di apps/api order-execution.service.ts (guard T8), karena
-// backend belum mengeksposnya. Ganti dengan field server begitu OrderDto memuatnya.
-export const DEPART_EARLY_MINUTES = 60
-
-const LABEL: Record<OrderActionId, string> = {
-  cancel: "Batalkan pesanan",
-  accept: "Terima",
-  reject: "Tolak",
-  claim: "Ambil",
-  skip_offer: "Lewati",
-  pay: "Bayar sekarang",
-  reassign: "Ganti penanggung jawab",
-  edit_crew: "Atur pendamping",
-  depart: "Berangkat",
-  check_in: "Saya sudah sampai",
-  start: "Mulai kerjakan",
-  finish: "Tandai selesai",
-  verify: "Verifikasi",
-  request_new_code: "Minta kode baru",
-  open_dispute: "Ajukan komplain",
-  add_evidence: "Tambah bukti",
-  review: "Beri ulasan",
+const LABEL: Record<OrderActionId, [label: string, pending: string]> = {
+  cancel: ["Batalkan pesanan", "Membatalkan…"],
+  accept: ["Terima", "Menerima…"],
+  reject: ["Tolak", "Menolak…"],
+  claim: ["Ambil", "Mengambil…"],
+  skip_offer: ["Lewati", "Melewati…"],
+  pay: ["Bayar sekarang", "Membuka pembayaran…"],
+  reassign: ["Ganti penanggung jawab", "Mengganti…"],
+  edit_crew: ["Atur pendamping", "Menyimpan…"],
+  depart: ["Berangkat", "Memproses…"],
+  check_in: ["Saya sudah sampai", "Mengecek lokasi…"],
+  start: ["Mulai kerjakan", "Memproses…"],
+  finish: ["Tandai selesai", "Memproses…"],
+  verify: ["Verifikasi", "Memeriksa…"],
+  request_new_code: ["Minta kode baru", "Meminta…"],
+  open_dispute: ["Ajukan komplain", "Mengajukan…"],
+  add_evidence: ["Tambah bukti", "Mengunggah…"],
+  review: ["Beri ulasan", "Mengirim…"],
 }
 
 // Urutan tampil. Aksi pelaksanaan di depan, sehingga saat dua kapabilitas sama-sama punya aksi
@@ -106,6 +107,7 @@ export function getViewer(order: OrderDetail, me: Me, opts: { offered?: boolean 
 }
 
 const passed = (iso: string | null, now: Date) => iso !== null && now.getTime() >= new Date(iso).getTime()
+const before = (iso: string | null, now: Date) => iso === null || now.getTime() <= new Date(iso).getTime()
 
 export function getOrderActions(
   order: OrderDetail,
@@ -115,7 +117,8 @@ export function getOrderActions(
 ): OrderAction[] {
   const out = new Map<OrderActionId, OrderAction>()
   const add = (id: OrderActionId, variant: OrderAction["variant"], extra: Partial<OrderAction> = {}) => {
-    if (!out.has(id)) out.set(id, { id, label: LABEL[id], variant, enabled: true, needsConfirm: false, ...extra })
+    const [label, pendingLabel] = LABEL[id]
+    if (!out.has(id)) out.set(id, { id, label, pendingLabel, variant, enabled: true, needsConfirm: false, ...extra })
   }
   const disabledIf = (cond: boolean, reason: string): Partial<OrderAction> =>
     cond ? { enabled: false, disabledReason: reason } : {}
@@ -123,6 +126,9 @@ export function getOrderActions(
   const { status } = order
   const business = viewer.providerType === "BUSINESS"
   const responseOver = disabledIf(passed(order.response_deadline_at, now), "Waktu respons habis")
+  // Kunci percobaan kode berlaku untuk Verifikasi (pekerja) dan Minta kode baru (client).
+  const lockedUntil = ctx.verification ? ctx.verification.locked_until : order.verification_locked_until
+  const locked = lockedUntil !== null && !passed(lockedUntil, now)
 
   switch (status) {
     case "PENDING_ACCEPTANCE":
@@ -141,11 +147,10 @@ export function getOrderActions(
       break
     case "PAID":
       if (viewer.isAssignee) {
-        const start = order.booking_mode === "SCHEDULED" && order.scheduled_at
-          ? new Date(new Date(order.scheduled_at).getTime() - DEPART_EARLY_MINUTES * 60_000)
-          : null
-        add("depart", "primary", start && now < start
-          ? { enabled: false, disabledReason: `Bisa berangkat mulai pukul ${formatJam(start.toISOString())}` }
+        // Null untuk Sekarang: langsung boleh berangkat. Jeda Terjadwal dihitung server (H131).
+        const start = order.depart_available_at
+        add("depart", "primary", start !== null && !passed(start, now)
+          ? { enabled: false, disabledReason: `Bisa berangkat mulai pukul ${formatJam(start)}` }
           : {})
       }
       break
@@ -164,23 +169,25 @@ export function getOrderActions(
       }
       break
     case "AWAITING_VERIFICATION": {
-      // OrderDto belum memuat verification_locked_until, jadi input pekerja tidak bisa dikunci di sini.
-      if (viewer.isAssignee) add("verify", "primary")
-      const code = ctx.verification
-      if (viewer.isClient && code && passed(code.expires_at, now)) {
-        const locked = code.locked_until !== null && !passed(code.locked_until, now)
+      if (viewer.isAssignee) {
+        add("verify", "primary", locked ? { enabled: false, disabledReason: `Bisa dicoba lagi mulai pukul ${formatJam(lockedUntil!)}` } : {})
+      }
+      const expiresAt = ctx.verification ? ctx.verification.expires_at : order.verification_expires_at
+      if (viewer.isClient && passed(expiresAt, now)) {
         add("request_new_code", "primary", locked
-          ? { enabled: false, disabledReason: `Bisa diminta lagi mulai pukul ${formatJam(code.locked_until!)}` }
+          ? { enabled: false, disabledReason: `Bisa diminta lagi mulai pukul ${formatJam(lockedUntil!)}` }
           : {})
       }
       break
     }
     case "COMPLETED":
     case "SETTLED":
-      // OrderDto belum memuat ada tidaknya ulasan; 409 REVIEW_ALREADY_EXISTS menyembunyikannya di W3.
-      if (viewer.isClient && order.completed_at) add("review", "primary")
+      if (viewer.isClient && order.completed_at && !order.has_review && before(order.review_deadline_at, now)) {
+        add("review", "primary")
+      }
       break
     case "DISPUTED":
+      // DISPUTED selalu berarti komplain ada (T13 sampai T19), jadi tidak perlu memeriksa `dispute`.
       if (viewer.isClient || viewer.isOwner) add("add_evidence", "secondary")
       break
   }
@@ -191,10 +198,10 @@ export function getOrderActions(
     if (order.booking_mode === "SCHEDULED") add("edit_crew", "secondary")
   }
 
-  // Komplain (Matriks 3.3). Membuka komplain selalu memindahkan order ke DISPUTED, jadi di status
-  // ini order pasti belum punya komplain.
-  const windowOpen = order.settlement_due_at === null || now.getTime() <= new Date(order.settlement_due_at).getTime()
-  if (DISPUTABLE.has(status) && windowOpen && (viewer.isClient || viewer.isOwner)) add("open_dispute", "secondary")
+  // Komplain (Matriks 3.3).
+  if (DISPUTABLE.has(status) && !order.dispute && before(order.settlement_due_at, now) && (viewer.isClient || viewer.isOwner)) {
+    add("open_dispute", "secondary")
+  }
 
   // Batalkan (Matriks 3.4). Pekerja yang bukan pemilik tidak pernah melihatnya.
   if (CANCEL_BY[status]?.(viewer)) {

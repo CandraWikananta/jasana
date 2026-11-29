@@ -116,6 +116,48 @@
     scroll-padding-bottom: var(--assistant-fab-clearance);
   }
 }
+/* Usulan D282: bar aksi pesanan menempel di bawah layar di bawah lg. Di HP berdiri di atas navigasi bawah
+   (yang sudah membawa ruang aman), antara md dan lg di tepi bawah dengan ruang amannya sendiri. Tingginya
+   tetap (py-3 + tombol 44 px + garis atas, ditambah satu baris alasan kalau ada), jadi toast, scroll-padding,
+   dan ruang akhir halaman mengikutinya tanpa JS dan tanpa geseran tata letak (pola D272). */
+:root {
+  --order-bar-bottom: 0px;
+  --order-bar-pad: env(safe-area-inset-bottom);
+  --order-bar-height: 0px;
+}
+@media (max-width: 47.98rem) {
+  :root:has([data-bottom-nav]) {
+    --order-bar-bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+    --order-bar-pad: 0px;
+  }
+}
+@media (max-width: 63.98rem) {
+  :root:has([data-order-action-bar]) {
+    --order-bar-height: calc(4.25rem + 1px);
+    --toast-offset-bottom: calc(var(--order-bar-bottom) + var(--order-bar-height) + var(--order-bar-pad) + 1rem);
+    scroll-padding-bottom: calc(var(--order-bar-bottom) + var(--order-bar-height) + var(--order-bar-pad));
+  }
+  :root:has([data-order-action-bar="note"]) {
+    --order-bar-height: calc(5.75rem + 1px);
+  }
+  /* Dua alasan sekaligus bisa dua baris di HP. */
+  :root:has([data-order-action-bar="note2"]) {
+    --order-bar-height: calc(6.75rem + 1px);
+  }
+}
+.order-action-bar {
+  bottom: var(--order-bar-bottom);
+  padding-bottom: var(--order-bar-pad);
+}
+.order-action-bar-spacer {
+  height: calc(var(--order-bar-height) + var(--order-bar-pad));
+}
+@media (min-width: 64rem) {
+  .order-action-bar {
+    padding-bottom: 0;
+  }
+}
+
 /* Panel widget terbuka (md ke atas): toast pindah ke kiri panel, bukan menutupi kotak tulisnya. */
 @media (min-width: 48rem) {
   :root:has([data-assistant-panel]:not([hidden])) {

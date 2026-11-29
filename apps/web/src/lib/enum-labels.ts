@@ -19,6 +19,7 @@ import {
   ShieldX,
   Undo2,
 } from "lucide-react"
+import type { OrderActorType } from "@jasana/shared"
 import type { ProviderVerificationStatus } from "@/types/api/auth"
 import type {
   DisputeStatus,
@@ -55,6 +56,18 @@ export const SORT_LABEL: Record<SearchSort, string> = {
 export const PROVIDER_TYPE_LABEL: Record<ProviderType, string> = {
   INDIVIDUAL: "Perorangan",
   BUSINESS: "Usaha",
+}
+
+/**
+ * Pelaku perubahan status order, dari sisi pihak ketiga (glosarium DS 9.2). Penampil yang sama
+ * dengan pelakunya disebut "kamu" oleh pemanggil.
+ */
+export const ORDER_ACTOR_LABEL: Record<OrderActorType, string> = {
+  CLIENT: "pelanggan",
+  PROVIDER: "penyedia",
+  WORKER: "penanggung jawab",
+  ADMIN: "admin",
+  SYSTEM: "sistem",
 }
 
 /** Status verifikasi usaha. */

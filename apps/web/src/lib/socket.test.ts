@@ -238,9 +238,9 @@ describe("klien Socket.IO", () => {
 
 describe("invalidationsFor (PRD Frontend 7.3)", () => {
   it.each([
-    ["order:status_changed", { order_id: "o-1", to_status: "PAID" }, [qk.orders.lists, qk.worker.orders, qk.orders.detail("o-1")]],
-    ["order:status_changed", { order_id: "o-1", to_status: "SETTLED" }, [qk.orders.lists, qk.worker.orders, qk.orders.detail("o-1"), qk.wallet]],
-    ["order:status_changed", { order_id: "o-1", to_status: "REFUNDED" }, [qk.orders.lists, qk.worker.orders, qk.orders.detail("o-1"), qk.wallet]],
+    ["order:status_changed", { order_id: "o-1", to_status: "PAID" }, [qk.orders.lists, qk.worker.orders, qk.orders.detail("o-1"), qk.orders.history("o-1")]],
+    ["order:status_changed", { order_id: "o-1", to_status: "SETTLED" }, [qk.orders.lists, qk.worker.orders, qk.orders.detail("o-1"), qk.orders.history("o-1"), qk.wallet]],
+    ["order:status_changed", { order_id: "o-1", to_status: "REFUNDED" }, [qk.orders.lists, qk.worker.orders, qk.orders.detail("o-1"), qk.orders.history("o-1"), qk.wallet]],
     ["order:assignment_changed", { order_id: "o-1" }, [qk.orders.detail("o-1"), qk.worker.orders]],
     ["order:message", { order_id: "o-1" }, [qk.orders.messages("o-1")]],
     ["order:offer", { order_id: "o-1" }, [qk.worker.orders, qk.orders.lists]],

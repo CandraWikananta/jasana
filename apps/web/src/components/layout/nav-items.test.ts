@@ -22,13 +22,17 @@ describe("bottomNavAt", () => {
 
 describe("assistantWidgetAt", () => {
   it("publik dan pelanggan", () => {
-    for (const path of ["/", "/cari", "/penyedia/abc", "/akun", "/akun/alamat", "/notifikasi", "/pesanan", "/pesanan/abc"]) {
+    for (const path of ["/", "/cari", "/penyedia/abc", "/akun", "/akun/alamat", "/notifikasi", "/pesanan"]) {
       expect(assistantWidgetAt(path), path).toBe("all")
     }
   })
 
   it("detail jasa mulai lg, karena bar Pesan", () => {
     expect(assistantWidgetAt("/listing/abc")).toBe("lg")
+  })
+
+  it("detail pesanan mulai lg, karena bar aksi pesanan (usulan D282)", () => {
+    expect(assistantWidgetAt("/pesanan/abc")).toBe("lg")
   })
 
   it("tidak di /asisten dan form pesan", () => {

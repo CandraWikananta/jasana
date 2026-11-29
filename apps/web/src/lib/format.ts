@@ -40,3 +40,14 @@ export function formatNilaiAtribut(value: unknown, unit: string | null): string 
   if (typeof value === "boolean") return value ? "Ya" : "Tidak"
   return unit ? `${String(value)} ${unit}` : String(value)
 }
+
+/** Hitung mundur DS 8: `23 jam 15 menit`, lalu `04:59` di bawah satu jam. Dari detik, tidak negatif. */
+export function formatSisa(detik: number): string {
+  const d = Math.max(0, Math.floor(detik))
+  if (d >= 3600) {
+    const jam = Math.floor(d / 3600)
+    const menit = Math.floor((d % 3600) / 60)
+    return menit === 0 ? `${jam} jam` : `${jam} jam ${menit} menit`
+  }
+  return `${String(Math.floor(d / 60)).padStart(2, "0")}:${String(d % 60).padStart(2, "0")}`
+}

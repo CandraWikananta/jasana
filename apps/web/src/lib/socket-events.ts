@@ -78,7 +78,7 @@ export function invalidationsFor(event: string, payload: unknown): QueryKey[] {
   switch (event) {
     case "order:status_changed": {
       const keys: QueryKey[] = [qk.orders.lists, qk.worker.orders]
-      if (id) keys.push(qk.orders.detail(id))
+      if (id) keys.push(qk.orders.detail(id), qk.orders.history(id))
       const to = (payload as Partial<OrderStatusChangedPayload>).to_status
       if (to === "SETTLED" || to === "REFUNDED") keys.push(qk.wallet)
       return keys

@@ -22,14 +22,19 @@ export const NOW = new Date("2026-11-18T02:00:00.000Z")
 
 export const at = (minutesFromNow: number) => new Date(NOW.getTime() + minutesFromNow * 60_000).toISOString()
 
+/** Sama dengan rumus server `depart_available_at` (orders.mapper.ts), hanya untuk data contoh. */
+const departFrom = (scheduledAt: string | null) =>
+  scheduledAt === null ? null : new Date(new Date(scheduledAt).getTime() - 60 * 60_000).toISOString()
+
 export function makeOrder(overrides: Partial<OrderDetail> = {}): OrderDetail {
+  const scheduledAt = overrides.scheduled_at !== undefined ? overrides.scheduled_at : at(24 * 60)
   return {
     id: IDS.order,
     order_number: "ORD-20261118-0001",
     status: "PAID",
     booking_mode: "SCHEDULED",
-    scheduled_at: at(24 * 60),
-    depart_available_at: at(23 * 60),
+    scheduled_at: scheduledAt,
+    depart_available_at: departFrom(scheduledAt),
     client_id: IDS.client,
     provider: { id: IDS.provider, business_name: "Lensa Dewata Production", provider_type: "BUSINESS" },
     listing: { id: "40000000-0000-4000-8000-000000000001", title: "Dokumentasi acara" },

@@ -78,6 +78,17 @@ export interface OrderDetail {
   updated_at: string
 }
 
+/** Satu baris GET /orders/:id/history (orders.mapper.ts toHistoryDto), urut naik dari server. */
+export interface OrderHistoryEntry {
+  id: string
+  from_status: OrderStatus | null
+  to_status: OrderStatus
+  actor: OrderActorType
+  changed_by_user_id: string | null
+  reason: string | null
+  created_at: string
+}
+
 /** GET dan POST /orders/:id/verification-code, hanya untuk client (D60, D111). */
 export interface VerificationCodeDto {
   code: string

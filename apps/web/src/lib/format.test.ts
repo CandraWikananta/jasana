@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatDelta, formatDurasi, formatJarak, formatNilaiAtribut, formatRating, formatRupiah } from "./format"
+import { formatDelta, formatDurasi, formatJarak, formatNilaiAtribut, formatRating, formatRupiah, formatSisa } from "./format"
 
 describe("formatRupiah", () => {
   it("memformat integer rupiah tanpa spasi", () => {
@@ -59,5 +59,16 @@ describe("formatNilaiAtribut", () => {
     expect(formatNilaiAtribut([], null)).toBeNull()
     expect(formatNilaiAtribut("", null)).toBeNull()
     expect(formatNilaiAtribut(undefined, null)).toBeNull()
+  })
+})
+
+describe("formatSisa", () => {
+  it("jam dan menit di atas satu jam, mm:ss di bawahnya", () => {
+    expect(formatSisa(83_700)).toBe("23 jam 15 menit")
+    expect(formatSisa(7200)).toBe("2 jam")
+    expect(formatSisa(3599)).toBe("59:59")
+    expect(formatSisa(299)).toBe("04:59")
+    expect(formatSisa(0)).toBe("00:00")
+    expect(formatSisa(-5)).toBe("00:00")
   })
 })

@@ -247,6 +247,58 @@ describe("aturan menyeluruh", () => {
   })
 })
 
+describe("kolom OrderDto H131", () => {
+  it("Berangkat mengikuti depart_available_at dari server, bukan scheduled_at", () => {
+    const order = orderIn("PAID", { scheduled_at: at(300), depart_available_at: at(5) })
+    expect(actionsFor(order, ME.worker)[0]).toMatchObject({ id: "depart", enabled: false, disabledReason: "Bisa berangkat mulai pukul 10.05 WITA" })
+    const boleh = orderIn("PAID", { scheduled_at: at(300), depart_available_at: at(0) })
+    expect(actionsFor(boleh, ME.worker)[0]).toMatchObject({ id: "depart", enabled: true })
+  })
+
+  it("Minta kode baru dari kolom order tanpa ctx", () => {
+    expect(ids(orderIn("AWAITING_VERIFICATION", { verification_expires_at: at(5) }), ME.client)).toEqual(["open_dispute"])
+    expect(actionsFor(orderIn("AWAITING_VERIFICATION", { verification_expires_at: at(-1) }), ME.client)[0]).toMatchObject({
+      id: "request_new_code",
+      enabled: true,
+    })
+    const terkunci = orderIn("AWAITING_VERIFICATION", { verification_expires_at: at(-1), verification_locked_until: at(15) })
+    expect(actionsFor(terkunci, ME.client)[0]).toMatchObject({ enabled: false, disabledReason: "Bisa diminta lagi mulai pukul 10.15 WITA" })
+  })
+
+  it("ctx kode yang lebih segar menang atas kolom order di cache", () => {
+    const order = orderIn("AWAITING_VERIFICATION", { verification_expires_at: at(-1) })
+    const segar: OrderActionContext = { verification: { code: "482915", expires_at: at(10), locked_until: null } }
+    expect(ids(order, ME.client, segar)).toEqual(["open_dispute"])
+  })
+
+  it("Verifikasi nonaktif selama verification_locked_until, aktif lagi setelahnya", () => {
+    const terkunci = actionsFor(orderIn("AWAITING_VERIFICATION", { verification_locked_until: at(15) }), ME.worker)[0]
+    expect(terkunci).toMatchObject({ id: "verify", enabled: false, disabledReason: "Bisa dicoba lagi mulai pukul 10.15 WITA" })
+    expect(actionsFor(orderIn("AWAITING_VERIFICATION", { verification_locked_until: at(-1) }), ME.worker)[0]).toMatchObject({
+      id: "verify",
+      enabled: true,
+    })
+  })
+
+  it("Ulasan hilang kalau has_review atau review_deadline_at sudah lewat", () => {
+    expect(ids(orderIn("SETTLED", { has_review: true }), ME.client)).toEqual([])
+    expect(ids(orderIn("SETTLED", { review_deadline_at: at(-1) }), ME.client)).toEqual([])
+    expect(ids(orderIn("SETTLED", { review_deadline_at: NOW.toISOString() }), ME.client)).toEqual(["review"])
+  })
+
+  it("Ajukan komplain hilang kalau order sudah punya komplain", () => {
+    const sudah = orderIn("COMPLETED", { dispute: { id: "50000000-0000-4000-8000-000000000001", status: "RESOLVED_RELEASE" } })
+    expect(ids(sudah, ME.client)).toEqual(["review"])
+    expect(ids(sudah, ME.owner)).toEqual([])
+  })
+
+  it("setiap aksi punya label proses berakhiran elipsis", () => {
+    for (const status of STATUSES) {
+      for (const action of actionsFor(orderIn(status), ME.client)) expect(action.pendingLabel).toMatch(/…$/)
+    }
+  })
+})
+
 describe("getViewer", () => {
   it("client", () => {
     expect(getViewer(orderIn("PAID"), ME.client)).toMatchObject({ isClient: true, isOwner: false, isAssignee: false, providerType: null })

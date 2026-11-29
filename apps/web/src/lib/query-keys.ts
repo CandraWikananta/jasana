@@ -11,6 +11,9 @@ export const qk = {
     list: (filter: Record<string, unknown>) => ["orders", "list", filter] as const,
     detail: (id: string) => ["orders", "detail", id] as const,
     messages: (id: string) => ["orders", "messages", id] as const,
+    history: (id: string) => ["orders", "history", id] as const,
+    /** Kunci mutasi aksi pada satu order, untuk membedakan perubahan milik tab ini (usulan D284). */
+    action: (id: string) => ["orders", "action", id] as const,
   },
   worker: { orders: ["worker", "orders"] as const },
   wallet: ["wallet"] as const,

@@ -1,0 +1,74 @@
+import { ALLOWED_TRANSITIONS, type OrderStatus } from "@jasana/shared"
+import { describe, expect, it } from "vitest"
+import type { OrderDetail } from "@/types/api/order"
+import { getViewer } from "./order-actions"
+import { ME, NOW, at, makeOrder } from "./order-actions.fixtures"
+import { getOrderBanner } from "./order-banner"
+
+const banner = (overrides: Partial<OrderDetail>, me = ME.client) => {
+  const order = makeOrder(overrides)
+  return getOrderBanner(order, getViewer(order, me), NOW)
+}
+
+describe("getOrderBanner, penampil client", () => {
+  it("setiap status punya banner dengan judul dan isi", () => {
+    for (const status of Object.keys(ALLOWED_TRANSITIONS) as OrderStatus[]) {
+      const b = banner({ status })
+      expect(b?.title, status).toBeTruthy()
+      expect(b?.body, status).toBeTruthy()
+    }
+  })
+
+  it("hitung mundur dari kolom server sesuai status", () => {
+    expect(banner({ status: "PENDING_ACCEPTANCE", response_deadline_at: at(30) })?.countdown).toEqual({ until: at(30), label: "Sisa waktu konfirmasi" })
+    expect(banner({ status: "ACCEPTED", payment_deadline_at: at(10) })?.countdown).toEqual({ until: at(10), label: "Batas bayar" })
+    expect(banner({ status: "COMPLETED", settlement_due_at: at(60) })?.countdown?.label).toBe("Batas ajukan komplain")
+    expect(banner({ status: "PAID", payment_deadline_at: at(10) })?.countdown).toBeUndefined()
+  })
+
+  it("batas lewat tapi status belum berubah: menunggu sistem, tanpa hitung mundur", () => {
+    const b = banner({ status: "ACCEPTED", payment_deadline_at: at(-1) })
+    expect(b).toMatchObject({ waiting: true })
+    expect(b?.countdown).toBeUndefined()
+  })
+
+  it("nada mengikuti Matriks: menunggu kuning, berjalan biru, selesai teal, komplain merah, berakhir abu", () => {
+    expect(banner({ status: "ACCEPTED" })?.tone).toBe("warning")
+    expect(banner({ status: "ON_THE_WAY" })?.tone).toBe("info")
+    expect(banner({ status: "COMPLETED" })?.tone).toBe("success")
+    expect(banner({ status: "DISPUTED", dispute: { id: "d", status: "UNDER_REVIEW" } })).toMatchObject({
+      tone: "destructive",
+      body: "Status komplain: Ditinjau admin.",
+    })
+    for (const status of ["REJECTED", "EXPIRED", "PAYMENT_EXPIRED", "CANCELLED", "REFUNDED"] as const) {
+      expect(banner({ status })?.tone, status).toBe("neutral")
+    }
+  })
+
+  it("PAID Terjadwal menyebut jadwal, Sekarang tidak; keduanya membawa EscrowNote", () => {
+    expect(banner({ status: "PAID", scheduled_at: "2026-11-19T02:00:00.000Z" })).toMatchObject({
+      title: "Terjadwal Kam, 19 Nov 2026, 10.00 WITA",
+      escrow: true,
+    })
+    expect(banner({ status: "PAID", booking_mode: "AVAILABLE_NOW", scheduled_at: null })).toMatchObject({ title: "Pekerja segera berangkat", escrow: true })
+  })
+
+  it("tautan Cari jasa lain dan Pesan ulang hanya ke halaman, tanpa membuat order", () => {
+    expect(banner({ status: "REJECTED" })?.link).toEqual({ href: "/cari", label: "Cari jasa lain" })
+    expect(banner({ status: "EXPIRED" })?.link?.href).toBe("/listing/40000000-0000-4000-8000-000000000001")
+    expect(banner({ status: "PAYMENT_EXPIRED" })?.link?.label).toBe("Pesan ulang")
+  })
+
+  it("pembatal disebut, dan pengembalian dana kalau sudah dibayar", () => {
+    expect(banner({ status: "CANCELLED", cancelled_by: "CLIENT", paid_at: null })?.body).toBe("Kamu membatalkan pesanan ini.")
+    expect(banner({ status: "CANCELLED", cancelled_by: "PROVIDER", paid_at: at(-60) })?.body).toBe(
+      "Penyedia membatalkan pesanan ini. Pengembalian dana sedang diproses.",
+    )
+    expect(banner({ status: "CANCELLED", cancelled_by: "SYSTEM", paid_at: null })?.body).toBe("Sistem membatalkan pesanan ini.")
+  })
+
+  it("penampil lain belum punya banner", () => {
+    expect(banner({ status: "PAID" }, ME.owner)).toBeNull()
+    expect(banner({ status: "PAID" }, ME.worker)).toBeNull()
+  })
+})

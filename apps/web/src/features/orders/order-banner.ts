@@ -1,0 +1,101 @@
+import type { BannerTone } from "@/components/shared/status-banner"
+import { DISPUTE_STATUS_META, ORDER_ACTOR_LABEL } from "@/lib/enum-labels"
+import { formatTanggalJam } from "@/lib/time"
+import type { OrderDetail } from "@/types/api/order"
+import type { Viewer } from "./order-actions"
+import { isAwaitingSystem } from "./order-timing"
+
+// Banner status detail pesanan (Matriks Bagian 2, kolom "Ditonjolkan"; usulan D281). Padanan
+// getOrderActions untuk teks: satu tempat, murni, diuji, tanpa if-else status di JSX.
+
+export interface OrderBanner {
+  tone: BannerTone
+  title: string
+  body: string
+  /** Hitung mundur dari kolom server. Tidak ada kalau batasnya sudah lewat (lihat `waiting`). */
+  countdown?: { until: string; label: string }
+  /** Batas waktu lewat tapi status belum diubah server: "Menunggu sistem memperbarui status". */
+  waiting?: boolean
+  escrow?: boolean
+  link?: { href: string; label: string }
+}
+
+/** Teks banner untuk penampil client. Penampil lain menyusul di W4 dan W5 (null = tanpa banner). */
+export function getOrderBanner(order: OrderDetail, viewer: Viewer, now: Date): OrderBanner | null {
+  // shortcut: banner baru untuk client; tambahkan cabang pemilik dan pekerja saat area W4 dan W5 memakai OrderDetail.
+  if (!viewer.isClient) return null
+  const waiting = isAwaitingSystem(order, now)
+  const timed = (until: string | null, label: string) =>
+    waiting ? { waiting: true } : until ? { countdown: { until, label } } : {}
+  const name = order.assigned_worker?.name ?? null
+  const pesanUlang = { href: `/listing/${order.listing.id}`, label: "Pesan ulang" }
+
+  switch (order.status) {
+    case "PENDING_ACCEPTANCE":
+      return {
+        tone: "warning",
+        title: "Menunggu konfirmasi penyedia",
+        body: "Kamu baru membayar setelah penyedia menerima pesanan.",
+        ...timed(order.response_deadline_at, "Sisa waktu konfirmasi"),
+      }
+    case "ACCEPTED":
+      return {
+        tone: "warning",
+        title: "Menunggu pembayaran",
+        body: name ? `Penyedia sudah menerima pesananmu. Penanggung jawab: ${name}.` : "Penyedia sudah menerima pesananmu.",
+        ...timed(order.payment_deadline_at, "Batas bayar"),
+      }
+    case "PAID":
+      return order.booking_mode === "SCHEDULED" && order.scheduled_at
+        ? { tone: "info", title: `Terjadwal ${formatTanggalJam(order.scheduled_at)}`, body: "Pembayaranmu sudah diterima.", escrow: true }
+        : { tone: "info", title: "Pekerja segera berangkat", body: "Pembayaranmu sudah diterima.", escrow: true }
+    case "ON_THE_WAY":
+      return { tone: "info", title: "Pekerja dalam perjalanan", body: `${name ?? "Pekerja"} sedang menuju lokasimu.` }
+    case "ARRIVED":
+      return { tone: "info", title: "Pekerja sudah tiba", body: `${name ?? "Pekerja"} sudah sampai di lokasimu.` }
+    case "IN_PROGRESS":
+      return { tone: "info", title: "Sedang dikerjakan", body: "Pekerjaan sedang berlangsung." }
+    case "AWAITING_VERIFICATION":
+      // shortcut: kode verifikasi tampil di W3c (VerificationCodeDisplay); sampai itu banner jujur bahwa kodenya menyusul.
+      return {
+        tone: "warning",
+        title: "Menunggu kode verifikasi",
+        body: "Pekerja menandai pekerjaan selesai. Tampilan kode verifikasi menyusul di pembaruan berikutnya.",
+      }
+    case "COMPLETED":
+      return {
+        tone: "success",
+        title: "Pesanan selesai",
+        body: "Kalau ada masalah, kamu masih bisa mengajukan komplain sampai batas waktunya.",
+        ...timed(order.settlement_due_at, "Batas ajukan komplain"),
+      }
+    case "SETTLED":
+      return { tone: "success", title: "Pesanan tuntas", body: "Dana sudah diteruskan ke penyedia." }
+    case "DISPUTED":
+      return {
+        tone: "destructive",
+        title: "Dalam komplain",
+        body: order.dispute ? `Status komplain: ${DISPUTE_STATUS_META[order.dispute.status].label}.` : "Komplainmu sedang ditangani.",
+      }
+    case "REJECTED":
+      return { tone: "neutral", title: "Ditolak penyedia", body: "Penyedia tidak bisa menerima pesanan ini.", link: { href: "/cari", label: "Cari jasa lain" } }
+    case "EXPIRED":
+      return { tone: "neutral", title: "Penyedia tidak merespons tepat waktu", body: "Pesanan berakhir tanpa konfirmasi.", link: pesanUlang }
+    case "PAYMENT_EXPIRED":
+      return { tone: "neutral", title: "Batas pembayaran lewat", body: "Pesanan berakhir karena belum dibayar.", link: pesanUlang }
+    case "CANCELLED": {
+      const by = order.cancelled_by === "CLIENT" ? "Kamu" : order.cancelled_by ? capitalize(ORDER_ACTOR_LABEL[order.cancelled_by]) : null
+      const who = by ? `${by} membatalkan pesanan ini.` : "Pesanan ini dibatalkan."
+      return {
+        tone: "neutral",
+        title: "Pesanan dibatalkan",
+        body: order.paid_at ? `${who} Pengembalian dana sedang diproses.` : who,
+      }
+    }
+    case "REFUNDED":
+      // shortcut: OrderDto belum membawa nominal refund (calon H167); tampilkan nominal begitu ada.
+      return { tone: "neutral", title: "Dana sudah dikembalikan", body: "Pembayaranmu untuk pesanan ini sudah dikembalikan." }
+  }
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
