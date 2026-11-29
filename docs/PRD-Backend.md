@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.30 |
+| Versi | 2.31 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -758,7 +758,7 @@ Query parameter `GET /listings`:
 | Method | Path | Akses | Transisi |
 |---|---|---|---|
 | POST | `/orders` | C | (buat) `PENDING_ACCEPTANCE` |
-| GET | `/orders` | C/PR/W | Daftar order sesuai peran |
+| GET | `/orders` | C/PR/W | Daftar order sesuai peran. Query `status` menerima satu atau beberapa status (`status=A,B` atau `status=A&status=B`), `status=` kosong sama dengan tanpa filter, nilai tak dikenal 422 (D280) |
 | GET | `/orders/:id` | C/PR/W/A | Detail order |
 | GET | `/orders/:id/history` | C/PR/W/A | Audit trail transisi |
 | POST | `/orders/:id/accept` | PR/W | T1 `-> ACCEPTED`. Scheduled oleh pemilik, Available Now oleh pekerja maupun pemilik |
@@ -1736,3 +1736,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.28 | 17 November 2026 | Sesi 10b. Kontrak pesan dalam order dengan tabel masa aktif per status (DISPUTED read-only), kontrak review dan balasan, dua endpoint admin review, parameter `review_window_days`, baris 27 sampai 29 tabel event (in-app saja), revisi V11, empat kode error review, cron retry dengan batas umur 24 jam dan backoff, format waktu WITA, dan tanggal `order_number` per hari WITA. Menunggu pencatatan usulan D187 sampai D197 dan H117 di register |
 | 2.29 | 17 November 2026 | Sesi 10c. Rentang parameter dan empat kunci yang tidak dibaca server (Bagian 3.5), kontrak `GET` dan `PATCH /admin/settings`, kontrak empat laporan admin beserta aturan periode per kejadian, V4 per bulan WITA (H121), kode error `SETTING_CONFLICTS_WITH_DATA`, dan status Fase 10 selesai. Menunggu pencatatan usulan D198 sampai D203 di register |
 | 2.30 | 17 November 2026 | Sesi data simulasi (H16). Bagian 8.4 merujuk `docs/Data-Simulasi.md`, dan baris pengujian beban di Bagian 2.4 menyebut data massal hanya di basis data lokal. Menunggu pencatatan usulan D204 sampai D208 di register |
+| 2.31 | 29 November 2026 | Filter `status` di `GET /orders` menerima beberapa status (D280, register v2.59) |

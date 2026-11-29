@@ -334,5 +334,6 @@ Uji frontend dengan server sungguhan menulis baris ke basis data dev yang sama d
 | W8b | 26 November 2026 | Sesi tamu yatim dari percobaan gagal | chat_sessions `dd88ce21-0f73-4504-8afd-01650af59135`, chat_messages 45 dan 46 |
 | Uji manual | 26 November 2026, 23.50 WITA | Percakapan Asisten dicoba langsung di browser oleh Candra | chat_sessions `a763fb36-afe4-47a0-bafd-cd4934a12767`, chat_messages 43 dan 44, user `b955133a…` |
 | W3a | 29 November 2026 | Pesanan uji dari `demo.client` ke Listrik Dewata, status awal PENDING_ACCEPTANCE, jadwal 2 Desember 2026 10.00 WITA | orders `2e3ec9ce-8610-48e3-94de-6f02f5af5264` (ORD-20261129-E6F2700A, alamat tersimpan) dan `bd44fa5a-df46-4bfa-ac0f-ef43411aa1a4` (ORD-20261129-DD815156, lokasi GPS) |
+| W3b | 29 November 2026 | Pembatalan oleh client lewat dialog | ORD-20261129-E6F2700A kini CANCELLED ("Oleh kamu"). ORD-20261129-DD815156 tetap PENDING_ACCEPTANCE, disimpan untuk W3c |
 
 Akun `demo.client` dan `klien.40` juga dipakai uji W1b, W1c, dan W8 (profil, kata sandi, alamat), tetapi seluruh perubahannya sudah dikembalikan ke keadaan semula.

@@ -2,7 +2,7 @@
 
 **Artefak frontend 2 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 2.11 (disetujui)**, 29 November 2026
+**Versi 2.12 (disetujui)**, 29 November 2026
 
 Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: warna, tipografi, jarak, komponen, label status, format angka dan waktu, serta glosarium. Tujuannya satu: **empat area (publik dan client, usaha, pekerja, admin) terlihat dan terbaca seperti satu produk**, walaupun dibangun dalam belasan sesi Claude Code yang terpisah.
 
@@ -145,8 +145,9 @@ Satu bentuk untuk semua nada: latar paling pucat, garis tepi 1 px, chip ikon bul
 | warning | `#FFFBEB` | `#FDE68A` | `#FDE68A` / `#B45309` | `#78350F` | `#92400E` |
 | info | `#EFF6FF` | `#BFDBFE` | `#BFDBFE` / `#1D4ED8` | `#1E3A8A` | `#1E40AF` |
 | destructive | `#FEF2F2` | `#FECACA` | `#FECACA` / `#B91C1C` | `#7F1D1D` | `#991B1B` |
+| neutral (D281) | `--neutral-subtle` `#F5F5F4` | `--border` `#E7E5E4` | `--border` `#E7E5E4` / `--neutral` `#57534E` | `--foreground` `#1C1917` | `--neutral-subtle-foreground` `#44403C` |
 
-Ikon chip memakai ikon lucide: `CircleCheck`, `TriangleAlert`, `Info`, `CircleX`. Tombol tutup (`X`) hanya untuk banner yang memang boleh ditutup, tidak untuk banner status pesanan.
+Ikon chip memakai ikon lucide: `CircleCheck`, `TriangleAlert`, `Info`, `CircleX`. Nada `neutral` (D281) khusus status akhir pesanan yang tidak berhasil (REJECTED, EXPIRED, PAYMENT_EXPIRED, CANCELLED, REFUNDED), memakai ikon `Info` dan token netral yang sudah ada, bukan token `-surface` sendiri. Chip-nya `--border` karena `--muted` sama dengan latarnya. Tombol tutup (`X`) hanya untuk banner yang memang boleh ditutup, tidak untuk banner status pesanan.
 
 ### 1.4c Rating
 
@@ -325,7 +326,7 @@ Dasar komponen dari **shadcn/ui** (disalin ke `src/components/ui`, berbasis Radi
 | `Table` / `DataTable` | | Area usaha dan admin. Header `caption` kapital, angka uang rata kanan dan `tabular-nums` |
 | `Skeleton` | | Mengikuti bentuk konten yang dimuat, bukan blok abu-abu tunggal |
 | `Toast` (sonner) | sukses, error, info | Pesan maksimal satu kalimat. Posisi bawah tengah di HP, kanan bawah di desktop. Jarak bawah lewat `--toast-offset-bottom`, supaya tidak menutupi navigasi bawah |
-| `Alert` / banner | success, info, warning, destructive | Banner status di atas halaman detail order (Bagian 1.4b) |
+| `Alert` / banner | success, info, warning, destructive, neutral (D281) | Banner status di atas halaman detail order (Bagian 1.4b) |
 | `Badge` | nada `warning`, `info`, `success`, `destructive`, `neutral` (lihat Bagian 7), `outline` (latar `--card`, garis `--border`, teks `--muted-foreground`), dan `now` (latar `--card`, garis `--brand`, titik live, teks `--foreground` 600) | Selalu teks + ikon atau titik. Teks `caption` 12 px bobot 600, tinggi 28 px |
 | `Avatar`, `Tooltip`, `Popover`, `Accordion`, `Pagination`, `Breadcrumb` | | Sesuai bawaan |
 
@@ -354,17 +355,18 @@ Setiap input punya `name` dan atribut berikut (D248), supaya isi otomatis browse
 | Komponen | Isi | Dipakai di |
 |---|---|---|
 | `StatusBadge` | Badge status order dari `ORDER_STATUS_META` | Semua daftar dan detail order |
+| `StatusBanner` | (D281) Banner Bagian 1.4b dengan lima nada termasuk `neutral`, `role=status`, slot `Countdown`, dan slot aksi (tautan "Cari jasa lain" atau "Pesan ulang"). Isinya dari `getOrderBanner`, tanpa percabangan status di JSX | Detail order |
 | `ModeBadge` | "Terjadwal" (varian `outline`, ikon `CalendarClock`) atau "Sekarang" (varian `now`: putih bergaris hijau dengan titik live) | Kartu listing (hanya Sekarang, D246), kartu dan detail pesanan (keduanya), kartu tawaran, toggle |
 | `MoneyText` | Rupiah terformat, `tabular-nums` | Seluruh angka uang |
 | `PriceBreakdown` | Baris harga dasar, tiap opsi beserta deltanya, total. Prop `estimate` menambahkan label "Perkiraan" | Form pesan (perkiraan), detail order (dari server) |
-| `Countdown` | Sisa waktu dari timestamp server, ikon `Clock` abu dan angka `--foreground`. Di bawah 5 menit angkanya `--destructive` | Tawaran, batas bayar, batas komplain, kode |
+| `Countdown` | Sisa waktu dari timestamp server, ikon `Clock` abu dan angka `--foreground`. Di bawah 5 menit angkanya `--destructive`. (D285) Angka berdetak `aria-hidden`; pembaca layar mendapat kalimat tetap berisi batas waktu WITA serta pemberitahuan 5 menit, 1 menit, dan habis. Kalau batas lewat tapi status belum berubah, diganti "Menunggu sistem memperbarui status" | Tawaran, batas bayar, batas komplain, kode |
 | `DateTimeText` | Tanggal dan jam WITA dengan label | Seluruh tampilan waktu |
 | `ListingCard` | Foto 4:3, judul (maksimal 2 baris, `line-clamp-2`), nama usaha (1 baris, `truncate` dengan `min-w-0`), rating, "Mulai Rp...", jarak, `ModeBadge` hanya untuk mode Sekarang (D246). **Varian `compact`** (D254): baris horizontal, foto 4:3 lebar 112 px di kiri (`radius-md`), di kanan judul `body` bobot 600 `line-clamp-2`, nama usaha `body-sm` `--muted-foreground` `truncate`, baris rating dan harga, badge Sekarang kalau ada; padding 12 px, seluruh kartu satu tautan | Pencarian, beranda, rekomendasi Asisten. Varian `compact` dipakai di hasil `/cari`. Pergantiannya lewat container query: kartu tampil compact selama lebar daftar hasil di bawah 36rem (sekitar layar 608 px), sehingga server dan browser menghasilkan tampilan yang sama dan tidak ada kilasan tata letak. Beranda tetap varian biasa |
 | `ActiveFilters` | Baris chip `removable` untuk setiap filter aktif (lokasi, kategori, mode, bisa datang sekarang), membungkus ke baris berikutnya, hanya tampil kalau ada filter aktif. Kata kunci tidak ikut, karena punya tombol "Hapus kata kunci" sendiri (D253) | `/cari`, di antara baris judul dan hasil, di semua lebar layar |
 | `OptionPicker` | (D276) Perender atribut OPTION berdasarkan definisi (PRD Frontend Bagian 6). Satu `fieldset` per atribut, `legend` berisi label dan "Wajib" kalau wajib. SELECT dan MULTISELECT: baris radio atau checkbox dalam satu panel bergaris pemisah, berisi nilai, durasi opsi (D100), dan delta di kanan (nol tampil "Termasuk"); seluruh baris adalah label dengan area sentuh minimal 44 px; baris terpilih memakai penanda pucat dengan garis 2 px `--brand` (6.4); SELECT opsional mendapat baris "Tidak perlu". BOOLEAN: satu baris dengan `Switch` dan delta. NUMBER PER_UNIT: tombol `outline` `icon` `Minus` dan `Plus` mengapit angka `tabular-nums` dan satuannya, dalam batas `validation_rule`, bilangan bulat saja (D89). Hanya nilai yang ada di harga opsi listing yang tampil; atribut wajib tanpa nilai yang ditawarkan membuat jasa tampil "belum bisa dipesan" | Form pesan |
 | `AttributeFields` | Perender atribut SPEC untuk editor listing | Editor jasa |
-| `OrderActionBar` | Merender hasil `getOrderActions()`. Tidak punya logika sendiri | Detail order semua area |
-| `OrderTimeline` | Riwayat status dari `GET /orders/:id/history` | Detail order |
+| `OrderActionBar` | Merender hasil `getOrderActions()`. Tidak punya logika sendiri. (D282) Mulai `lg` tombol bertumpuk penuh lebar di `aside` sticky di bawah Rincian harga. Di bawah `lg` menempel di bawah layar (di atas navigasi bawah di bawah `md`), tombol `flex-1` ukuran `md`, alasan nonaktif berupa `caption` di atas tombol, tinggi tetap per jumlah baris alasan (Bagian 13). Aksi destructive tampil `outline`, merah hanya di tombol konfirmasi `AlertDialog` | Detail order semua area |
+| `OrderTimeline` | Riwayat status dari `GET /orders/:id/history`, terbaru di atas, label status, aktor ("Oleh kamu", "Oleh penyedia", dan seterusnya), dan waktu WITA. Alasan mentah DISPUTED disembunyikan (H171) | Detail order |
 | `OfferCard` | Kartu tawaran Available Now sesuai Bagian 1.3b: kartu putih biasa, label "Tawaran baru", `ModeBadge` Sekarang di kanan atas, `Countdown` di bawah judul, tombol Ambil (pekerja) atau Terima (pemilik) varian `now`, dan Lewati atau Tolak varian `outline`. Saat waktu habis dan tombol jadi nonaktif ketika sedang difokus, fokus dipindah ke teks status (Bagian 10) | Area pekerja, dashboard usaha |
 | `VerificationCodeDisplay` | Kode `code-xl`, sisa waktu, peringatan | Detail order sisi client |
 | `VerificationCodeInput` | `InputOTP` + tombol Verifikasi + status percobaan | Detail order sisi pekerja |
@@ -815,6 +817,17 @@ Ganti isi `src/app/globals.css` dengan isi berikut. Tailwind v4 memakai konfigur
   }
 }
 
+/* Bar aksi pesanan (D282). Di bawah lg bar menempel di bawah layar: di atas navigasi
+   bawah di bawah md, di tepi bawah dengan ruang aman antara md dan lg. Tingginya tetap
+   per jumlah baris alasan ([data-order-action-bar], "note", "note2"), sehingga toast,
+   scroll-padding-bottom, dan spacer akhir halaman mengikutinya tanpa JS.
+   Nilai lengkapnya di globals.css. */
+:root {
+  --order-bar-bottom: 0px;
+  --order-bar-pad: env(safe-area-inset-bottom);
+  --order-bar-height: 0px; /* 4.25rem, 5.75rem, atau 6.75rem (+1px garis) saat bar tampil */
+}
+
 /* Ruang aman layar (D256). Bernilai 0 di desktop dan di HP tanpa notch */
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
@@ -948,3 +961,4 @@ Untuk sesi Claude Code yang memindahkan kode W0 dan W2 ke v2.1. Struktur kompone
 | 2.9 | 26 November 2026 | Dari W8a. Rekomendasi Asisten (D266), kerangka `/asisten` (D267), komponen percakapan (D268), dan indikator mengetik di Bagian 12 |
 | 2.10 | 27 November 2026 | Dari W8b. `AssistantWidget` (D271) dan jarak bawah bersama untuk tombol melayang, toast, dan `scroll-padding-bottom` (D272) |
 | 2.11 | 29 November 2026 | Dari W3a. Bentuk `OptionPicker` (D276) |
+| 2.12 | 29 November 2026 | Dari W3b. Nada banner `neutral` di 1.4b (D281), `StatusBanner`, `Countdown`, `OrderActionBar`, dan `OrderTimeline` di 6.2 (D281, D282, D285), variabel bar aksi pesanan di Bagian 13 (D282) |

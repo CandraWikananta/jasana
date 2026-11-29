@@ -2,7 +2,7 @@
 
 **Artefak frontend 3 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 1.1**, 19 November 2026
+**Versi 1.2**, 29 November 2026
 
 Dokumen ini menurunkan `State-Machine-Order.md` ke sisi antarmuka: untuk setiap status order, apa yang dilihat tiap penampil, tombol apa yang ditawarkan, endpoint mana yang dipanggil, dan kapan tombol itu muncul.
 
@@ -384,7 +384,7 @@ Paling banyak **satu** aksi bervarian `primary` per hasil. Kalau penampil punya 
 
 ---
 
-**Signature yang berjalan (D237).** `getViewer(order, me, opts?: { offered?: boolean })` dan `getOrderActions(order, viewer, now, ctx?: { verification?: VerificationCodeDto | null })`. `ctx.verification` diambil dari `GET /orders/:id/verification-code` sampai `OrderDto` memuat `verification_expires_at` dan `verification_locked_until` (H131). `OrderAction` punya field opsional `confirmText`, karena teks dialog batal berbeda sebelum dan sesudah bayar (Bagian 3.4), sehingga dialog tidak perlu memeriksa status. Batas berangkat SCHEDULED sementara memakai konstanta `DEPART_EARLY_MINUTES = 60` yang sama dengan backend, sampai `depart_available_at` tersedia (H131). Tombol Ulasan tampil di COMPLETED dan SETTLED, dan disembunyikan setelah 409 `REVIEW_ALREADY_EXISTS` sampai `has_review` tersedia.
+**Signature yang berjalan (D237, diperbarui setelah H131 ditutup).** `getViewer(order, me, opts?: { offered?: boolean })` dan `getOrderActions(order, viewer, now, ctx?: { verification?: VerificationCodeDto | null })`. Sejak `OrderDto` membawa field H131, `getOrderActions` membaca `depart_available_at` untuk batas berangkat SCHEDULED (konstanta `DEPART_EARLY_MINUTES` di frontend dihapus), `verification_expires_at` dan `verification_locked_until` untuk Minta kode baru dan Verifikasi (keduanya nonaktif selama terkunci), `has_review` dan `review_deadline_at` untuk tombol Ulasan, serta `dispute` untuk Komplain dan Tambah bukti. `ctx.verification` tetap boleh diberikan karena lebih segar, tapi tidak wajib. `OrderAction` punya field opsional `confirmText`, karena teks dialog batal berbeda sebelum dan sesudah bayar (Bagian 3.4), sehingga dialog tidak perlu memeriksa status. Banner per penampil diturunkan dengan cara yang sama lewat `getOrderBanner` (D281).
 
 ---
 
@@ -394,3 +394,4 @@ Paling banyak **satu** aksi bervarian `primary` per hasil. Kalau penampil punya 
 |---|---|---|
 | 1.0 | 17 November 2026 | Versi awal (draf). Diturunkan dari State Machine v2.6 dan register v2.11, ditambah D102, D106, D111, D112, D114, D115, D119. Perlu dicocokkan dengan register v2.39 di repo |
 | 1.1 | 19 November 2026 | Dicocokkan dengan backend saat W0 bagian 4: kapabilitas memakai bentuk `/auth/me` yang sebenarnya, sumber daftar pekerja `GET /orders?as=worker`, endpoint tolak tawaran dan minta kode baru, `order:join` (D236), invalidasi setelah tersambung ulang (D238), dan signature `getViewer` serta `getOrderActions` (D237). Celah H131 sampai H134 |
+| 1.2 | 29 November 2026 | Catatan signature D237 diperbarui setelah H131 ditutup: field `OrderDto` menggantikan konstanta batas berangkat, `ctx.verification` jadi opsional, dan ulasan memakai `has_review`. Rujukan `getOrderBanner` (D281) |
