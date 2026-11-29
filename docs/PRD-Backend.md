@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.31 |
+| Versi | 2.32 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -759,7 +759,7 @@ Query parameter `GET /listings`:
 |---|---|---|---|
 | POST | `/orders` | C | (buat) `PENDING_ACCEPTANCE` |
 | GET | `/orders` | C/PR/W | Daftar order sesuai peran. Query `status` menerima satu atau beberapa status (`status=A,B` atau `status=A&status=B`), `status=` kosong sama dengan tanpa filter, nilai tak dikenal 422 (D280) |
-| GET | `/orders/:id` | C/PR/W/A | Detail order |
+| GET | `/orders/:id` | C/PR/W/A | Detail order. `OrderDto` memuat field turunan H131 (`depart_available_at`, `verification_expires_at`, `verification_locked_until`, `has_review`, `review_deadline_at`, `dispute`) serta `refund` dan `late_payment` (D290). Bentuk yang sama dipakai `GET /orders` |
 | GET | `/orders/:id/history` | C/PR/W/A | Audit trail transisi |
 | POST | `/orders/:id/accept` | PR/W | T1 `-> ACCEPTED`. Scheduled oleh pemilik, Available Now oleh pekerja maupun pemilik |
 | POST | `/orders/:id/reject` | PR | T2 `-> REJECTED`, pemilik saja di kedua mode (D102) |
@@ -787,7 +787,7 @@ Query parameter `GET /listings`:
 | Method | Path | Akses | Fungsi |
 |---|---|---|---|
 | GET | `/orders/:id/payment` | C | Payment terbaru beserta `invoice_url`, apa pun statusnya. 404 kalau order belum punya payment (D123) |
-| POST | `/orders/:id/payment` | C | Buat invoice untuk payment PENDING yang belum punya invoice, atau payment PENDING baru kalau tidak ada. Invoice yang masih berlaku dikembalikan apa adanya. Hanya saat `ACCEPTED` dan sebelum `payment_deadline_at` (D123, D124) |
+| POST | `/orders/:id/payment` | C | Buat invoice untuk payment PENDING yang belum punya invoice, atau payment PENDING baru kalau tidak ada. Invoice yang masih berlaku dikembalikan apa adanya. Hanya saat `ACCEPTED` dan sebelum `payment_deadline_at` (D123, D124). Invoice membawa `success_redirect_url` ke `/pesanan/{id}?bayar=1` dan `failure_redirect_url` ke `/pesanan/{id}`, dari `APP_BASE_URL` (D291) |
 | POST | `/webhooks/xendit/invoice` | S | Callback status pembayaran |
 | POST | `/webhooks/xendit/payout` | S | Callback status pencairan. Dicocokkan lewat `data.reference_id` = id withdrawal, dan satu-satunya penentu COMPLETED atau FAILED (D137) |
 | POST | `/webhooks/xendit/refund` | S | Callback status refund. Dicocokkan lewat `data.reference_id` = id refund (D136) |
@@ -1208,7 +1208,7 @@ Satu kunci gagal berarti tidak ada yang tertulis. Relasi antarkunci dinilai terh
 | SLA miss pekerja | `order_offers.sla_missed_at` |
 | Tawaran masuk dan ditolak | `order_offers.offered_at` dan `declined_at` |
 | Check-in | `order_checkins.created_at` |
-| Sengketa dibuka | `disputes.created_at` |
+| Komplain dibuka | `disputes.created_at` |
 
 Uang dalam integer rupiah. Uang yang menyangkut penyedia dibaca dari ledger `wallet_transactions` lewat `order_id`, bukan lewat waktu baris ledger.
 
@@ -1457,7 +1457,7 @@ Autentikasi koneksi memakai access token yang sama. Room yang dipakai:
 
 | Event | Arah | Isi |
 |---|---|---|
-| `order:status_changed` | server ke room order | `order_id`, `from_status`, `to_status`, `timestamp` |
+| `order:status_changed` | server ke room order | `order_id`, `from_status`, `to_status`, `actor`, `timestamp` |
 | `order:offer` | server ke pekerja terpilih dan ke room provider | Ringkasan order Available Now beserta sisa waktu respons |
 | `order:offer_closed` | server ke pekerja terpilih dan ke room provider | Order sudah diklaim pihak lain, kartunya dihapus dari layar |
 | `order:assignment_changed` | server ke room order | Penanggung jawab diganti, beserta nama lama dan baru |
@@ -1492,7 +1492,7 @@ Notifikasi hanya untuk event yang butuh perhatian pihak tertentu, bukan untuk se
 | 15 | Order selesai | C, P, W | ORDER_STATUS / order | in-app + email |
 | 16 | Dana order cair | P | ORDER_STATUS / order | in-app + email |
 | 17 | Refund selesai | C | ORDER_STATUS / order | in-app + email |
-| 18 | Sengketa dibuka | Admin aktif dan pihak lawan | DISPUTE / order | in-app + email |
+| 18 | Komplain dibuka | Admin aktif dan pihak lawan | DISPUTE / order | in-app + email |
 | 19 | Sengketa diputus | C, P | DISPUTE / order | in-app + email |
 | 20 | Withdrawal berhasil, ditolak, gagal, atau dikembalikan bank | P | WITHDRAWAL / withdrawal | in-app + email |
 | 21 | Pengajuan provider disetujui atau ditolak | Pemohon | KYC / provider_profile | in-app + email |
@@ -1737,3 +1737,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.29 | 17 November 2026 | Sesi 10c. Rentang parameter dan empat kunci yang tidak dibaca server (Bagian 3.5), kontrak `GET` dan `PATCH /admin/settings`, kontrak empat laporan admin beserta aturan periode per kejadian, V4 per bulan WITA (H121), kode error `SETTING_CONFLICTS_WITH_DATA`, dan status Fase 10 selesai. Menunggu pencatatan usulan D198 sampai D203 di register |
 | 2.30 | 17 November 2026 | Sesi data simulasi (H16). Bagian 8.4 merujuk `docs/Data-Simulasi.md`, dan baris pengujian beban di Bagian 2.4 menyebut data massal hanya di basis data lokal. Menunggu pencatatan usulan D204 sampai D208 di register |
 | 2.31 | 29 November 2026 | Filter `status` di `GET /orders` menerima beberapa status (D280, register v2.59) |
+| 2.32 | 29 November 2026 | Sesi pra-W3d (register v2.61): `refund` dan `late_payment` di `OrderDto` (D290), URL kembali invoice (D291), `actor` di `order:status_changed` (H170), label "Komplain dibuka" (D292) |
