@@ -226,6 +226,18 @@ export async function createOrder(userId: string, body: CreateOrderBody): Promis
     if (scheduled) {
       const emails = await notifyUsers(tx, [listing.providerProfile.userId], order, 'Order baru masuk',
         `Ada order terjadwal baru untuk "${listing.title}". Terima atau tolak sebelum ${formatWita(responseDeadlineAt)}.`);
+      // H186: dashboard usaha ikut diperbarui realtime, pola order:offer ke room provider. Ringkasan saja,
+      // klien tetap mengambil ulang daftar lewat REST (Socket.IO hanya pemicu).
+      afterCommit(() =>
+        emit(`provider:${listing.providerProfileId}`, 'order:created', {
+          order_id: order.id,
+          order_number: order.orderNumber,
+          listing_title: listing.title,
+          booking_mode: order.bookingMode,
+          scheduled_at: scheduledAt!.toISOString(),
+          response_deadline_at: responseDeadlineAt.toISOString(),
+        }),
+      );
       afterCommit(() => void dispatchNotifications(emails));
       return order.id;
     }

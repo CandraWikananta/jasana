@@ -13,6 +13,8 @@ export const PAYMENT_SELECT = { status: true, amount: true, invoiceUrl: true, ex
 
 export const ORDER_INCLUDE = {
   providerProfile: { select: { id: true, businessName: true, providerType: true } },
+  // H187: nama pelanggan untuk sisi usaha (pemilik, penanggung jawab, pendamping). Nama saja, tanpa kontak.
+  client: { select: { fullName: true } },
   crew: { select: { worker: { select: { id: true, displayName: true } } }, orderBy: { createdAt: 'asc' } },
   payments: { select: PAYMENT_SELECT, orderBy: { createdAt: 'desc' }, take: 1 },
   dispute: { select: { id: true, status: true } },
@@ -54,6 +56,7 @@ export function toOrderDto(row: OrderRow, reviewWindowDays: number) {
     // Null untuk AVAILABLE_NOW: tidak ada batas berangkat (State Machine 7).
     depart_available_at: shift(row.scheduledAt, -DEPART_EARLY_MINUTES * MINUTE_MS),
     client_id: row.clientId,
+    client_name: row.client.fullName,
     provider: { id: row.providerProfile.id, business_name: row.providerProfile.businessName, provider_type: row.providerProfile.providerType },
     listing: { id: row.listingId, title: row.snapshotListingTitle },
     assigned_worker: row.assignedWorkerId ? { id: row.assignedWorkerId, name: row.snapshotAssigneeName } : null,
