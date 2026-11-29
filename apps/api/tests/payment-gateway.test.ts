@@ -22,6 +22,8 @@ const input = (expiresAt = new Date(NOW.getTime() + 9 * 60_000 + 30_500)) => ({
   description: 'Order ORD-20261110-ABCDEF12',
   payerEmail: 'client@uji.test',
   expiresAt,
+  successRedirectUrl: 'https://app.uji.test/pesanan/o-1?bayar=1',
+  failureRedirectUrl: 'https://app.uji.test/pesanan/o-1',
 });
 
 /** Galat gateway apa pun tidak boleh membawa kunci, dalam bentuk asli maupun base64. */
@@ -63,6 +65,9 @@ describe('xenditGateway (sesi 7a)', () => {
       currency: 'IDR',
       // 9 menit 30,5 detik dibulatkan ke atas.
       invoice_duration: 571,
+      // H175: penanda D287 hanya di jalur berhasil.
+      success_redirect_url: 'https://app.uji.test/pesanan/o-1?bayar=1',
+      failure_redirect_url: 'https://app.uji.test/pesanan/o-1',
     });
     expect(invoice).toMatchObject({
       invoiceId: 'inv-1',
@@ -215,6 +220,16 @@ describe('xenditGateway refund dan payout (sesi 8a)', () => {
   ] as const)('balasan 200 %s ditolak', async (_label, call, body) => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(200, body));
     await expectSafeGatewayError(call());
+  });
+});
+
+describe('fakeGateway createInvoice (H175)', () => {
+  it('raw membawa redirect URL dengan nama field Xendit', async () => {
+    const invoice = await fakeGateway.createInvoice(input(NOW));
+    expect(invoice.raw).toMatchObject({
+      success_redirect_url: 'https://app.uji.test/pesanan/o-1?bayar=1',
+      failure_redirect_url: 'https://app.uji.test/pesanan/o-1',
+    });
   });
 });
 

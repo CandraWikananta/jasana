@@ -135,7 +135,7 @@ describe.skipIf(!hasTestDatabase)('Socket.IO', () => {
     const changes = collect(client, 'order:status_changed');
     await api().post(`/api/v1/orders/${orderId}/accept`).set(...auth(w.owner)).send({ assigned_worker_id: w.w2.workerId }).expect(200);
     await settle();
-    expect(changes).toEqual([expect.objectContaining({ order_id: orderId, from_status: 'PENDING_ACCEPTANCE', to_status: 'ACCEPTED' })]);
+    expect(changes).toEqual([expect.objectContaining({ order_id: orderId, from_status: 'PENDING_ACCEPTANCE', to_status: 'ACCEPTED', actor: 'PROVIDER' })]);
   });
 
   it('setelah penanggung jawab diganti, pekerja lama tidak lagi menerima order:status_changed (D44, usulan D109)', async () => {

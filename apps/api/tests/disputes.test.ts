@@ -136,12 +136,25 @@ describe.skipIf(!hasTestDatabase)('sengketa (8d)', () => {
       const dto = (await request(app).get(`/api/v1/orders/${orderId}`).set(...auth(as))).body.data;
       expect(dto.dispute).toEqual({ id: res.body.data.id, status: 'OPEN' });
       const history = await prisma.orderStatusHistory.findFirstOrThrow({ where: { orderId, toStatus: 'DISPUTED' } });
-      expect(history).toMatchObject({ fromStatus: stage, actor: who === 'client' ? 'CLIENT' : 'PROVIDER', changedByUserId: as.id });
-      const notified = await prisma.notification.findMany({ where: { channel: 'EMAIL', referenceId: orderId, title: { startsWith: 'Sengketa dibuka' } } });
+      // H171: alasan netral, kategori di metadata.
+      expect(history).toMatchObject({
+        fromStatus: stage,
+        actor: who === 'client' ? 'CLIENT' : 'PROVIDER',
+        changedByUserId: as.id,
+        reason: 'Komplain dibuka',
+        metadata: { category: 'POOR_QUALITY' },
+      });
+      const notified = await prisma.notification.findMany({ where: { channel: 'EMAIL', referenceId: orderId, title: { startsWith: 'Komplain dibuka' } } });
+      // H171: teks email memakai glosarium Design System 9.2, tanpa kode kategori mentah.
+      for (const n of notified) {
+        expect(n.body).toBe(`Komplain dibuka oleh ${who === 'client' ? 'pelanggan' : 'penyedia'} dan menunggu pemeriksaan admin.`);
+        // Subjek email dibentuk dari title (order-notify.ts).
+        expect(`${n.title} ${n.body}`).not.toMatch(/sengketa|dispute|client|POOR_QUALITY/i);
+      }
       // D178: pihak lawan ikut diberi tahu, bukan hanya admin.
       const counterpart = who === 'client' ? w.owner.id : w.client.id;
       expect(notified.map((n) => [n.userId, n.type]).sort()).toEqual([[admin.id, 'DISPUTE'], [counterpart, 'DISPUTE']].sort());
-      expect(await prisma.notification.count({ where: { channel: 'IN_APP', userId: counterpart, referenceId: orderId, title: { startsWith: 'Sengketa dibuka' } } })).toBe(1);
+      expect(await prisma.notification.count({ where: { channel: 'IN_APP', userId: counterpart, referenceId: orderId, title: { startsWith: 'Komplain dibuka' } } })).toBe(1);
     });
 
     it('penanggung jawab dan orang luar: 403, tanpa baris dispute', async () => {
@@ -358,7 +371,7 @@ describe.skipIf(!hasTestDatabase)('sengketa (8d)', () => {
       expect([after.balanceAvailable.toNumber(), after.balancePending.toNumber()]).toEqual([450000, 0]);
       const history = await prisma.orderStatusHistory.findFirstOrThrow({ where: { orderId, toStatus: 'SETTLED' } });
       expect(history).toMatchObject({ fromStatus: 'DISPUTED', actor: 'ADMIN', changedByUserId: admin.id });
-      const notified = await prisma.notification.findMany({ where: { channel: 'EMAIL', referenceId: orderId, title: { startsWith: 'Sengketa diputus' } } });
+      const notified = await prisma.notification.findMany({ where: { channel: 'EMAIL', referenceId: orderId, title: { startsWith: 'Komplain diputus' } } });
       expect(notified.map((n) => n.userId).sort()).toEqual([w.client.id, w.owner.id].sort());
     });
 

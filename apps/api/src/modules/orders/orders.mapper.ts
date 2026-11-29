@@ -17,6 +17,7 @@ export const ORDER_INCLUDE = {
   payments: { select: PAYMENT_SELECT, orderBy: { createdAt: 'desc' }, take: 1 },
   dispute: { select: { id: true, status: true } },
   review: { select: { id: true } },
+  refunds: { select: { amount: true, status: true, initiatedBy: true }, orderBy: { createdAt: 'desc' } },
 } as const satisfies Prisma.OrderInclude;
 
 export type OrderRow = Prisma.OrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
@@ -40,6 +41,9 @@ export function toPaymentDto(payment: Prisma.PaymentGetPayload<{ select: typeof 
 /** `reviewWindowDays` dari platform_settings `review_window_days`, dibaca sekali per request oleh pemanggil (H131). */
 export function toOrderDto(row: OrderRow, reviewWindowDays: number) {
   const payment = row.payments[0];
+  // initiated_by null hanya refund pembayaran telat D119 (usulan D141), sisanya pembatalan atau putusan komplain.
+  const refund = row.refunds.find((r) => r.initiatedBy !== null);
+  const lateRefund = row.refunds.find((r) => r.initiatedBy === null);
   return {
     id: row.id,
     order_number: row.orderNumber,
@@ -82,6 +86,8 @@ export function toOrderDto(row: OrderRow, reviewWindowDays: number) {
     verification_expires_at: iso(row.verificationExpiresAt),
     verification_locked_until: iso(row.verificationLockedUntil),
     dispute: row.dispute ? { id: row.dispute.id, status: row.dispute.status } : null,
+    refund: refund ? { amount: rupiah(refund.amount), status: refund.status } : null,
+    late_payment: lateRefund ? { amount: rupiah(lateRefund.amount), refund_status: lateRefund.status } : null,
     has_review: row.review !== null,
     // Rumus yang sama dengan createReview (reviews.service.ts).
     review_deadline_at: shift(row.completedAt, reviewWindowDays * DAY_MS),

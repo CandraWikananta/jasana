@@ -100,7 +100,9 @@ export async function openDispute(access: OrderAccess, body: OpenDisputeBody): P
       toStatus: 'DISPUTED',
       actor,
       actorUserId: access.userId,
-      reason: `Sengketa dibuka: ${body.category}`,
+      // H171: teks netral untuk riwayat yang tampil di UI, kategori di metadata.
+      reason: 'Komplain dibuka',
+      metadata: { category: body.category },
       guard: async (_tx, order) => {
         // Batasnya settlement_due_at (State Machine 6). Null berarti belum COMPLETED.
         if (order.settlementDueAt && order.settlementDueAt < new Date()) {
@@ -121,8 +123,9 @@ export async function openDispute(access: OrderAccess, body: OpenDisputeBody): P
         // D178: pihak lawan ikut diberi tahu, sesuai peta D58 (sebelumnya hanya admin).
         const who = await parties(tx, orderId);
         const counterpart = actor === 'CLIENT' ? who.providerProfile.userId : order.clientId;
-        const emails = await notifyUsers(tx, [...admins.map((a) => a.id), counterpart], order, 'Sengketa dibuka',
-          `Sengketa ${body.category} dibuka oleh ${actor === 'CLIENT' ? 'client' : 'penyedia'} dan menunggu pemeriksaan admin.`, 'DISPUTE');
+        const emails = await notifyUsers(tx, [...admins.map((a) => a.id), counterpart], order, 'Komplain dibuka',
+          // H171: kosakata glosarium Design System 9.2. Kategori mentah tidak ikut, tersedia di detail komplain.
+          `Komplain dibuka oleh ${actor === 'CLIENT' ? 'pelanggan' : 'penyedia'} dan menunggu pemeriksaan admin.`, 'DISPUTE');
         afterCommit(() => void dispatchNotifications(emails));
       },
     });
@@ -354,13 +357,13 @@ export async function resolveDispute(adminId: string, id: string, body: ResolveD
           await writeEscrow(tx, order, 'REFUND_DEDUCTION', split.providerShare);
           await writeEscrow(tx, order, 'ESCROW_RELEASE', split.release);
           await createRefund(tx, afterCommit, { orderId, payment, initiatedBy: adminId, reason, type: 'PARTIAL', amount: split.amount });
-          note = `Sebagian dana, Rp${body.refund_amount.toLocaleString('id-ID')}, dikembalikan ke client dan sisanya dilepas ke penyedia.`;
+          note = `Sebagian dana, Rp${body.refund_amount.toLocaleString('id-ID')}, dikembalikan ke pelanggan dan sisanya dilepas ke penyedia.`;
         } else {
           // T21. D29: platform fee ikut dikembalikan penuh.
           await tx.order.update({ where: { id: orderId }, data: { platformFeeRefunded: order.platformFee } });
           await writeEscrow(tx, order, 'REFUND_DEDUCTION');
           await createRefund(tx, afterCommit, { orderId, payment, initiatedBy: adminId, reason });
-          note = 'Dana dikembalikan penuh ke client.';
+          note = 'Dana dikembalikan penuh ke pelanggan.';
         }
 
         await tx.dispute.update({
@@ -374,7 +377,7 @@ export async function resolveDispute(adminId: string, id: string, body: ResolveD
           },
         });
         const who = await parties(tx, orderId);
-        const emails = await notifyUsers(tx, [order.clientId, who.providerProfile.userId], order, 'Sengketa diputus',
+        const emails = await notifyUsers(tx, [order.clientId, who.providerProfile.userId], order, 'Komplain diputus',
           `${note} Catatan admin: ${body.resolution_note}`, 'DISPUTE');
         afterCommit(() => void dispatchNotifications(emails));
       },

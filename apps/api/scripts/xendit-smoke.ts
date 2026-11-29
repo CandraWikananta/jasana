@@ -41,6 +41,9 @@ async function main() {
     description: 'Jasana smoke test sesi 7a',
     payerEmail: 'smoke@example.com',
     expiresAt: new Date(Date.now() + 10 * 60_000),
+    // H175: smoke tidak punya halaman pesanan, cukup kembali ke frontend.
+    successRedirectUrl: env.APP_BASE_URL,
+    failureRedirectUrl: env.APP_BASE_URL,
   };
   const created: Invoice[] = [];
 

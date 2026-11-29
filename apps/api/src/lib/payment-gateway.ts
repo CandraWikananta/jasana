@@ -18,6 +18,9 @@ export interface CreateInvoiceInput {
   description: string;
   payerEmail: string;
   expiresAt: Date;
+  /** H175: tujuan kembali dari halaman invoice, ke halaman pesanan di frontend. */
+  successRedirectUrl: string;
+  failureRedirectUrl: string;
 }
 
 export interface Invoice {
@@ -96,7 +99,7 @@ export const fakeGateway: PaymentGateway = {
       invoiceId,
       invoiceUrl: `https://fake-gateway.invalid/invoices/${invoiceId}`,
       expiresAt: input.expiresAt,
-      raw: { gateway: 'fake', ...input },
+      raw: { gateway: 'fake', ...input, success_redirect_url: input.successRedirectUrl, failure_redirect_url: input.failureRedirectUrl },
     };
   },
   async expireInvoice() {},
@@ -210,6 +213,8 @@ export const xenditGateway: PaymentGateway = {
       payer_email: input.payerEmail,
       currency: 'IDR',
       invoice_duration: Math.ceil((input.expiresAt.getTime() - Date.now()) / 1000),
+      success_redirect_url: input.successRedirectUrl,
+      failure_redirect_url: input.failureRedirectUrl,
     });
     const { id, invoice_url: invoiceUrl, expiry_date: expiryDate } = payload;
     if (typeof id !== 'string' || typeof invoiceUrl !== 'string' || typeof expiryDate !== 'string') {

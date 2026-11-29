@@ -4,8 +4,8 @@
 **Nama sistem:** Jasana
 **Penyusun:** I Nyoman Gede Candra Wikananta (2305551065)
 **Bidang Keahlian:** Sistem Informasi, Teknologi Informasi, Universitas Udayana
-**Versi:** 2.60
-**Terakhir diperbarui:** 29 November 2026 (versi 2.60)
+**Versi:** 2.61
+**Terakhir diperbarui:** 29 November 2026 (versi 2.61)
 **Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.13 (D241 sampai D289); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3a, W3b, dan W3c. Berikutnya W3d, W5, W4, W6, W7, W9, lalu stress test k6 dan UAT
 
 ---
@@ -75,7 +75,12 @@
 | Frontend: formulir pesan (D275 sampai D279) | 5 | 0 |
 | Frontend: daftar dan detail pesanan (D280 sampai D285) | 6 | 0 |
 | Frontend: bayar, kode verifikasi, dan pesan dalam order (D286 sampai D289) | 4 | 0 |
+| Backend pra-W3d: refund di OrderDto, URL kembali invoice, alasan riwayat netral (D290 sampai D292) | 3 | 0 |
 | Keputusan terbuka tanpa nomor D (Bagian 7) | | 0 |
+
+**Perubahan pada versi 2.61:**
+
+1. Sesi backend pra-W3d di `main` (D290 sampai D292, Bagian 4BB). H167, H168, H170, H171, H173, dan H175 ditutup, H180 baru. PRD Backend naik ke v2.32. Tanpa migrasi
 
 **Perubahan pada versi 2.60:**
 
@@ -2423,6 +2428,20 @@ Dari W3c (detail pesanan sisi client), 29 November 2026. Tanpa perubahan backend
 
 ---
 
+## 4BB. Keputusan Versi 2.61 (D290 sampai D292): Hutang Backend Pra-W3d
+
+Dari sesi backend di `main`, 29 November 2026, untuk hutang yang dibutuhkan tampilan client di W3d. Tanpa migrasi. Suite backend 1.017 test lulus. Payload `order:status_changed` kini juga membawa `actor` (H170), dengan field lama tetap ada.
+
+| # | Keputusan | Alasan |
+|---|---|---|
+| D290 | **`OrderDto` membawa `refund: { amount, status } \| null` dan `late_payment: { amount, refund_status } \| null`.** Keduanya dari relasi `refunds` dan dibedakan lewat `initiated_by`: refund pembayaran telat D119 adalah satu-satunya yang kolom itu bernilai null (D141). `refund` adalah refund terbaru yang `initiated_by` terisi (pembatalan T9 atau T11, atau putusan komplain), `late_payment` adalah refund terbaru yang `initiated_by` null, dengan nominal sama dengan `paid_amount`. Untuk order biasa keduanya null | Banner REFUNDED dan CANCELLED setelah bayar perlu nominal pengembalian (Matriks 2.10), dan client yang membayar setelah batas perlu penjelasan. Membedakan lewat kolom yang sudah ada menghindari migrasi. Relasinya dibaca dalam satu kueri per halaman, jadi tidak menambah N+1 |
+| D291 | **Invoice Xendit kembali ke detail pesanan.** `success_redirect_url` ke `/pesanan/{id}?bayar=1` dan `failure_redirect_url` ke `/pesanan/{id}` tanpa penanda, keduanya dari `APP_BASE_URL`, untuk invoice T1 maupun yang dibuat ulang. Gateway palsu menyimpan dua key yang sama di `raw_response` | Pengguna kembali ke tempat yang tepat tanpa tombol Back, dan penanda D287 langsung aktif setelah membayar. Invoice yang gagal atau kedaluwarsa tidak boleh menampilkan "Menunggu konfirmasi pembayaran" karena itu tidak jujur |
+| D292 | **Alasan riwayat ditulis netral dengan kosakata glosarium, dan kode mentah disimpan di `metadata`.** Komplain dibuka tercatat sebagai "Komplain dibuka" dengan `metadata.category`. Email komplain memakai "Komplain dibuka" dan "Komplain diputus", menyebut "pelanggan", dan tidak membawa kode enum | `reason` tampil di riwayat pesanan yang dibaca pengguna, sehingga terikat Design System 9.2. Kode enum tetap tersedia untuk admin dan laporan lewat `metadata` |
+
+**Juga dari sesi ini:** cleanup test kini menunggu email latar selesai (`settleDeliveries()`), produksi tetap tidak menunggu email. Sisa 19 baris `prisma:error` di suite berasal dari test negatif yang sengaja memicu constraint. Skrip `xendit-smoke.ts` dan `xendit-smoke-8a.ts` ikut mengisi URL kembali supaya typecheck lulus.
+
+---
+
 ## 5. Alur Sistem End-to-End
 
 ### 5.1 Onboarding
@@ -3115,19 +3134,20 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [ ] **H164** `LISTING_NOT_AVAILABLE` dipakai untuk empat sebab (di luar radius, tidak ada pekerja, mode tidak didukung, durasi kosong), dan `NOT_FOUND` untuk alamat maupun listing. Perlu kode atau `details` yang berbeda supaya pesan bisa tepat. Sementara memakai D278 **(baru, W3a)**
 - [ ] **H165** Format tampilan input tanggal dan jam mengikuti bahasa browser (di browser berbahasa Inggris tampil mm/dd/yyyy dan 10:00 AM). Nilai yang dikirim tetap benar dan ringkasan memakai format Indonesia, tapi bisa membingungkan responden UAT. Pertimbangkan pemilih tanggal sendiri di W9 **(baru, W3a)**
 - [ ] **H166** Teks durasi berulang di formulir pesan ("2 Jam" di label opsi D100 dan "Lama pengerjaan 2 jam" di ringkasan). Dirapikan di W9 **(baru, W3a)**
-- [ ] **H167** `OrderDto` belum membawa nominal refund, sehingga banner REFUNDED hanya menyebut "Dana sudah dikembalikan" tanpa angka (Matriks 2.10). Dikerjakan di `main` sebelum W3d **(baru, W3b)**
-- [ ] **H168** `OrderDto` belum membawa penanda pembayaran telat (D119, Matriks 2.10), sehingga client yang membayar setelah batas tidak melihat penjelasannya. Dikerjakan di `main` **(baru, W3b)**
+- [x] **H167** **(ditutup 29 November 2026 di `main`, D290: field `refund`)** `OrderDto` belum membawa nominal refund, sehingga banner REFUNDED hanya menyebut "Dana sudah dikembalikan" tanpa angka (Matriks 2.10). Dikerjakan di `main` sebelum W3d **(baru, W3b)**
+- [x] **H168** **(ditutup 29 November 2026 di `main`, D290: field `late_payment`)** `OrderDto` belum membawa penanda pembayaran telat (D119, Matriks 2.10), sehingga client yang membayar setelah batas tidak melihat penjelasannya. Dikerjakan di `main` **(baru, W3b)**
 - [ ] **H169** `OrderActionBar` di HP dirancang untuk paling banyak dua aksi. Penampil pemilik di W4 dan W5 bisa punya lebih banyak (Terima, Tolak, Tugaskan), perlu pola tambahan seperti menu "Lainnya" **(baru, W3b)**
-- [ ] **H170** `order:status_changed` tidak membawa aktor, sehingga "pihak lain" di D284 ditebak dari mutasi lokal dan toast tidak bisa menyebut siapa yang mengubah. Tambahkan `actor` dari baris history ke payload, dikerjakan di `main` **(baru, W3b)**
-- [ ] **H171** Alasan riwayat untuk DISPUTED berupa kode mentah yang memuat kata terlarang glosarium ("Sengketa dibuka: POOR_QUALITY"). Sementara frontend menyembunyikannya. Sebaiknya backend menyimpan `reason` netral dan kategori di `metadata` **(baru, W3b)**
+- [x] **H170** **(ditutup 29 November 2026 di `main`: `actor` di payload `order:status_changed`, field lama tetap ada)** `order:status_changed` tidak membawa aktor, sehingga "pihak lain" di D284 ditebak dari mutasi lokal dan toast tidak bisa menyebut siapa yang mengubah. Tambahkan `actor` dari baris history ke payload, dikerjakan di `main` **(baru, W3b)**
+- [x] **H171** **(ditutup 29 November 2026 di `main`, D292. Enam baris riwayat DISPUTED lama di basis data dev masih berbentuk "Sengketa dibuka: KATEGORI" dan tidak dimigrasi; frontend tetap menyembunyikannya)** Alasan riwayat untuk DISPUTED berupa kode mentah yang memuat kata terlarang glosarium ("Sengketa dibuka: POOR_QUALITY"). Sementara frontend menyembunyikannya. Sebaiknya backend menyimpan `reason` netral dan kategori di `metadata` **(baru, W3b)**
 - [x] **H172** **(ditutup 29 November 2026 di W3c, D289)** Tab bawaan detail pesanan pindah ke Pesan begitu pesan dalam order dibangun di W3c (D283) **(baru, W3b)**
-- [ ] **H173** Suite backend mencetak baris `prisma:error` dari email latar yang memperbarui baris yang sudah dihapus cleanup test. Semua test lulus, tapi output yang kotor bisa menutupi error asli. Tunggu atau matikan antrean email di test **(baru, W3b)**
+- [x] **H173** **(ditutup 29 November 2026 di `main`: `resetDatabase()` menunggu `settleDeliveries()`. Skrip simulasi `shiftOrderTimes` masih bisa memicu galat yang sama saat dijalankan sungguhan, hanya test-nya yang ditutup)** Suite backend mencetak baris `prisma:error` dari email latar yang memperbarui baris yang sudah dihapus cleanup test. Semua test lulus, tapi output yang kotor bisa menutupi error asli. Tunggu atau matikan antrean email di test **(baru, W3b)**
 - [ ] **H174** Banner peraga di `/dev/ds` masih salinan sendiri, belum memakai `StatusBanner` bersama, dan komponen baru W3b (`StatusBanner`, `Countdown`, `OrderActionBar`, `OrderTimeline`) belum masuk galeri `/dev/ui`. Dirapikan di W9 **(baru, W3b)**
-- [ ] **H175** Invoice Xendit belum mengisi `success_redirect_url` dan `failure_redirect_url` ke `/pesanan/{id}`, sehingga setelah membayar pengguna harus kembali lewat tombol Back. **Dikerjakan di `main` sebelum W3d** **(baru, W3c)**
+- [x] **H175** **(ditutup 29 November 2026 di `main`, D291)** Invoice Xendit belum mengisi `success_redirect_url` dan `failure_redirect_url` ke `/pesanan/{id}`, sehingga setelah membayar pengguna harus kembali lewat tombol Back. **Dikerjakan di `main` sebelum W3d** **(baru, W3c)**
 - [ ] **H176** `PATCH /orders/:id/messages/read` tidak mengirim event socket, sehingga tanda "Dibaca" baru sampai ke pengirim saat refetch berikutnya (pesan baru, fokus jendela, atau sambung ulang) **(baru, W3c)**
 - [ ] **H177** Parameter `order_message_max_length` (100 sampai 2.000) tidak diekspos ke frontend, sehingga penghitung memakai plafon 2.000 dan mengandalkan 422 dari server kalau parameternya lebih kecil **(baru, W3c)**
 - [ ] **H178** Percobaan kode yang salah, lockout, dan pembaruan kode tidak mengirim event, sehingga client baru melihat status terkunci atau kode baru setelah refetch **(baru, W3c)**
 - [ ] **H179** Tidak ada cron untuk order Terjadwal yang sudah PAID tapi pekerjanya tidak berangkat. Order tetap PAID tanpa batas waktu dan escrow tertahan, dengan jalan keluar hanya pembatalan (T9) oleh client, pemilik, atau admin yang memicu refund FULL. Putuskan sebelum W5: tambahkan cron no-show, atau cukup tampilkan ajakan batal ke client setelah jadwal lewat dan tulis otomatisasinya sebagai saran pengembangan **(baru, W3c)**
+- [ ] **H180** Kata terlarang glosarium masih ada di teks backend yang dibaca pengguna: judul dan subjek email di `order-notify.ts` (termasuk "Nomor order:"), judul notifikasi "Order diterima, ditolak, dibatalkan, kedaluwarsa", "Dana order cair", "Order baru masuk", "Tawaran order sekarang" (`order-actions.service.ts`, `order-expiry.service.ts`, `orders.service.ts`), "ke client" (`order-actions.service.ts`), "Client memberi rating" (`reviews.service.ts`), alasan refund "Putusan sengketa" (`disputes.service.ts`), dan pesan galat "Sengketa tidak ditemukan". Grep hanya menangkap teks satu baris, jadi periksa juga teks yang terpecah. Dikerjakan di `main` sebelum W9 **(baru, sesi pra-W3d)**
 - [ ] **H82** Admin fee withdrawal berupa nilai flat yang mengikuti perkiraan biaya payout Xendit **(baru, D84)**. Untuk nominal di atas Rp250.000 biaya sebenarnya sedikit lebih besar dan selisihnya ditanggung platform
 
 ---
@@ -3164,7 +3184,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 
 ## 11. Langkah Berikutnya
 
-1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.13 (D241 sampai D289). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3a (formulir pesan), W3b (daftar dan detail pesanan), dan W3c (bayar, kode verifikasi, pesan dalam order) selesai. Sebelum W3d, kerjakan H175 di `main`. Urutan berikutnya: W3d, W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
+1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.13 (D241 sampai D289). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3a (formulir pesan), W3b (daftar dan detail pesanan), dan W3c (bayar, kode verifikasi, pesan dalam order) selesai. Hutang backend pra-W3d (H167, H168, H170, H171, H173, H175) selesai di `main`. Urutan berikutnya: W3d, W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
 2. Fase 9 selesai 17 November 2026 setelah evaluasi tiga run (Bagian 4AB dan 4AG). Fase 10 selesai 17 November 2026 (1.004 test lulus, D177 sampai D203), dengan uji sandbox 10a dan 10b lulus dan uji sandbox 10c dijalankan penyusun. Paralel: penyusun menyusun dataset 30 sampai 50 skenario berlabel (H15, D153) dan mencatat model serta batas kuota project Gemini di AI Studio
 3. Selesai: Fase 8 (15 November 2026, 751 test lulus, D131 sampai D150) beserta uji sandbox payout dan refund. Uji sandbox refund PARTIAL hasil putusan sengketa lulus. Sebelumnya Fase 7 (11 November 2026, 627 test lulus) beserta uji sandbox Xendit sungguhan (12 November 2026), sebelumnya audit hutang teknis (9 November 2026) dan sesi perapian (10 November 2026)
 4. Selesai: data simulasi Bali di Supabase dev (D204 sampai D209)
@@ -3239,6 +3259,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 | 2.58 | 29 November 2026 | Formulir pesan W3a: satu halaman bernomor (D275), bentuk OptionPicker (D276), mode Sekarang tanpa cek awal (D277), pesan 409 per mode (D278), verifikasi email dan sumber lokasi (D279). Design System v2.11, PRD Frontend 5.3 direvisi. H162 sampai H166 baru. Tanpa migrasi |
 | 2.59 | 29 November 2026 | Daftar dan detail pesanan W3b: tab disaring di server lewat `GET /orders?status=A,B` (D280), banner client dan nada neutral (D281), bentuk detail dan bar aksi (D282), jembatan aksi yang belum dibangun (D283), toast perubahan pihak lain (D284), waktu dan polling (D285). Design System v2.12, PRD Frontend 5.4, PRD Backend 2.31, Matriks UI Order 1.2. H167 sampai H174 baru. Tanpa migrasi |
 | 2.60 | 29 November 2026 | Bayar, kode verifikasi, dan pesan dalam order W3c: selalu POST untuk bayar (D286), penanda kembali dari invoice (D287), kartu kode verifikasi (D288), panel pesan (D289). Design System v2.13, PRD Frontend 5.4, 5.5, 5.14, Matriks UI Order 1.3. H172 ditutup, H175 sampai H179 baru. Tanpa migrasi |
+| 2.61 | 29 November 2026 | Hutang backend pra-W3d di `main`: `refund` dan `late_payment` di `OrderDto` (D290), URL kembali invoice (D291), alasan riwayat netral (D292), `actor` di event status. H167, H168, H170, H171, H173, H175 ditutup, H180 baru. PRD Backend v2.32. Tanpa migrasi |
 
 ---
 

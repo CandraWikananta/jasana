@@ -15,6 +15,7 @@ import type { Express } from 'express';
 import { prisma } from '@jasana/database';
 import { createApp } from '../src/app';
 import { witaDateKey } from '../src/lib/wita';
+import { settleDeliveries } from '../src/modules/notifications/email-outbox';
 import { assertTarget, findForeignLinks, resetSimulation, shiftOrderTimes, SIM_DOMAIN } from '../scripts/sim/lib';
 import { hasTestDatabase, resetDatabase } from './helpers/integration';
 import { acceptedScheduledOrder, fundWallet, HOUR, newUser, newWorld, type World } from './helpers/orders';
@@ -101,6 +102,8 @@ describe.skipIf(!hasTestDatabase)('seed simulasi: data', () => {
 
     const offset = 10 * DAY + 3 * HOUR;
     const gap = DAY + 45 * 60_000;
+    // H173: shiftOrderTimes menghapus notifikasi order, jadi email latar dari fundWallet dibiarkan selesai dulu.
+    await settleDeliveries();
     await shiftOrderTimes(order.id, offset, gap);
     const after = await snapshot();
 

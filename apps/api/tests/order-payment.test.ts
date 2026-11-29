@@ -80,6 +80,24 @@ describe.skipIf(!hasTestDatabase)('pembayaran order (7a)', () => {
       expect(after[0]).toMatchObject({ id: before!.id, xenditInvoiceId: `fake-inv-${before!.xenditExternalId}` });
     });
 
+    it('H175: invoice T1 dan invoice yang dibuat ulang kembali ke /pesanan/{id}, penanda D287 hanya di jalur berhasil', async () => {
+      const create = vi.spyOn(paymentGateway, 'createInvoice');
+      const id = await acceptedOrder();
+      const [old] = await payments(id);
+      await prisma.payment.update({ where: { id: old!.id }, data: { status: 'EXPIRED' } });
+      expect((await renew(id)).status).toBe(200);
+
+      const redirects = {
+        successRedirectUrl: new URL(`/pesanan/${id}?bayar=1`, env.APP_BASE_URL).toString(),
+        failureRedirectUrl: new URL(`/pesanan/${id}`, env.APP_BASE_URL).toString(),
+      };
+      expect(create).toHaveBeenCalledTimes(2);
+      for (const [input] of create.mock.calls) expect(input).toMatchObject(redirects);
+      // Gateway palsu ikut menyimpan bentuk Xendit di raw_response.
+      const fresh = (await payments(id))[1]!;
+      expect(fresh.rawResponse).toMatchObject({ success_redirect_url: redirects.successRedirectUrl, failure_redirect_url: redirects.failureRedirectUrl });
+    });
+
     it('invoice yang masih berlaku dikembalikan tanpa membuat invoice baru', async () => {
       const id = await acceptedOrder();
       const [payment] = await payments(id);
