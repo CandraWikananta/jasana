@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.34 |
+| Versi | 2.35 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -759,7 +759,7 @@ Query parameter `GET /listings`:
 |---|---|---|---|
 | POST | `/orders` | C | (buat) `PENDING_ACCEPTANCE` |
 | GET | `/orders` | C/PR/W | Daftar order sesuai peran. Query `status` menerima satu atau beberapa status (`status=A,B` atau `status=A&status=B`), `status=` kosong sama dengan tanpa filter, nilai tak dikenal 422 (D280) |
-| GET | `/orders/:id` | C/PR/W/A | Detail order. `OrderDto` memuat field turunan H131 (`depart_available_at`, `verification_expires_at`, `verification_locked_until`, `has_review`, `review_deadline_at`, `dispute`) serta `refund` dan `late_payment` (D290), dan `review` milik order beserta balasan penyedia (D293). Bentuk yang sama dipakai `GET /orders` |
+| GET | `/orders/:id` | C/PR/W/A | Detail order. `OrderDto` memuat field turunan H131 (`depart_available_at`, `verification_expires_at`, `verification_locked_until`, `has_review`, `review_deadline_at`, `dispute`) serta `refund` dan `late_payment` (D290), `review` milik order beserta balasan penyedia (D293), dan `client_name` untuk pemilik, penanggung jawab, dan pendamping (D314). Bentuk yang sama dipakai `GET /orders` |
 | GET | `/orders/:id/history` | C/PR/W/A | Audit trail transisi. Pendamping boleh membaca (D300) |
 | GET | `/orders/:id/offers` | PR | Daftar penerima tawaran Available Now: `worker_id`, nama, `distance_meters`, `offered_at`, status `OFFERED`, `DECLINED`, atau `SLA_MISSED`, urut dari yang terdekat. Hanya pemilik (D301) |
 | POST | `/orders/:id/accept` | PR/W | T1 `-> ACCEPTED`. Scheduled oleh pemilik, Available Now oleh pekerja maupun pemilik |
@@ -1460,6 +1460,7 @@ Autentikasi koneksi memakai access token yang sama. Room yang dipakai:
 |---|---|---|
 | `order:status_changed` | server ke room order | `order_id`, `from_status`, `to_status`, `actor`, `timestamp` |
 | `order:offer` | server ke pekerja terpilih dan ke room provider | Ringkasan order Available Now beserta sisa waktu respons |
+| `order:created` | server ke room provider | Order Terjadwal baru masuk, untuk memuat ulang daftar pesanan usaha (D314) |
 | `order:offer_closed` | server ke pekerja terpilih dan ke room provider | Order sudah diklaim pihak lain, kartunya dihapus dari layar |
 | `order:assignment_changed` | server ke room order | Penanggung jawab diganti, beserta nama lama dan baru |
 | `order:location_update` | pekerja ke server ke client | Posisi pekerja saat `ON_THE_WAY`, hanya dari penanggung jawab. Hanya diteruskan, tidak menulis basis data (D112) |
@@ -1741,3 +1742,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.32 | 29 November 2026 | Sesi pra-W3d (register v2.61): `refund` dan `late_payment` di `OrderDto` (D290), URL kembali invoice (D291), `actor` di `order:status_changed` (H170), label "Komplain dibuka" (D292) |
 | 2.33 | 29 November 2026 | `review` di `OrderDto` (D293, register v2.62) |
 | 2.34 | 30 November 2026 | Sesi pra-W5 (register v2.63): akses baca pendamping (D300), `GET /orders/:id/offers` (D301), format `service_address` (D302) |
+| 2.35 | 30 November 2026 | `client_name` di `OrderDto` dan event `order:created` (D314, register v2.64) |

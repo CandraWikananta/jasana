@@ -707,7 +707,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | 4 | Endpoint keputusan lanjutan yang menyentuh UI: tolak tawaran (D102), minta kode baru (D111), dan seluruh keputusan Fase 6 sampai 10 (D100 sampai D203). **Dicek di W0 bagian 4:** `POST /orders/:id/decline-offer` dan `POST /orders/:id/verification-code`, dicatat di Matriks v1.1 | W3, W5 | Tombol di Matriks memanggil endpoint yang salah |
 | 5 | Endpoint yang mengekspos parameter publik: minimum dan biaya pencairan, ambang lokasi pekerja, jeda boleh berangkat | W5, W6 | Angka terpaksa ditulis di frontend |
 | 6 | Nilai enum `location_source`, status pencairan, status refund, status dan putusan komplain, daftar bank tujuan | W3, W6 | Label dan formulir tidak cocok |
-| 7 | Ada tidaknya endpoint daftar kandidat pekerja yang sudah tersaring untuk dialog Terima | W5 | Kalau tidak ada, dialog memakai pekerja terpetakan dan mengandalkan 409 |
+| 7 | Ada tidaknya endpoint daftar kandidat pekerja yang sudah tersaring untuk dialog Terima | W5 | Kalau tidak ada, dialog memakai pekerja terpetakan dan mengandalkan 409. **Dicek di W5a:** tidak ada, kandidat disaring di client dari `GET /providers/me/workers` (register 4BE) |
 | 8 | Semantik filter bernilai banyak di `GET /listings`. Belum terpakai, karena filter atribut dinamis di `/cari` belum dibuat | W2 lanjutan | Hasil filter membingungkan |
 | 9 | Bentuk respons rekomendasi Asisten (D151 sampai D155) | W8 | Kartu rekomendasi tidak bisa dirender |
 | 10 | Jalur unggah avatar | W1 | Avatar cukup inisial |
