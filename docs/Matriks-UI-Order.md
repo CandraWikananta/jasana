@@ -2,7 +2,7 @@
 
 **Artefak frontend 3 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 1.3**, 29 November 2026
+**Versi 1.4**, 29 November 2026
 
 Dokumen ini menurunkan `State-Machine-Order.md` ke sisi antarmuka: untuk setiap status order, apa yang dilihat tiap penampil, tombol apa yang ditawarkan, endpoint mana yang dipanggil, dan kapan tombol itu muncul.
 
@@ -185,16 +185,16 @@ Penanggung jawab tidak bisa membuka maupun menambah bukti komplain, kecuali dia 
 
 | Status | C | O | W dan K |
 |---|---|---|---|
-| `SETTLED` | "Tuntas". Ulasan kalau belum dan backend masih mengizinkan | "Dana sudah masuk saldo" + tautan ke halaman saldo | "Tuntas" |
+| `SETTLED` | "Tuntas". Ulasan kalau belum dan backend masih mengizinkan. Kalau komplain diputus PARTIAL: "Sebagian dana ({Rp}) dikembalikan kepadamu" (D297) | "Dana sudah masuk saldo" + tautan ke halaman saldo | "Tuntas" |
 | `REJECTED` | "Ditolak penyedia" + tombol **Cari jasa lain** | "Kamu menolak pesanan ini" | Tidak muncul |
 | `EXPIRED` | "Penyedia tidak merespons tepat waktu" + **Pesan ulang** (tautan ke listing) | "Kedaluwarsa tanpa respons" | Tidak muncul |
 | `PAYMENT_EXPIRED` | "Batas pembayaran lewat" + **Pesan ulang** | "Client tidak membayar" | "Dibatalkan sistem" |
 | `CANCELLED` | Siapa yang membatalkan (`cancelled_by`). Kalau sudah dibayar: "Pengembalian dana sedang diproses" | Siapa yang membatalkan | "Dibatalkan" |
-| `REFUNDED` | "Dana sudah dikembalikan" + nominal refund kalau tersedia | "Dana dikembalikan ke client" | "Dibatalkan" |
+| `REFUNDED` | "{Rp} sudah dikembalikan" dari `refund.amount` (D290, D297) | "Dana dikembalikan ke client" | "Dibatalkan" |
 
 Pesan ulang **hanya tautan** ke halaman listing. Tidak ada pembuatan order otomatis dari order lama.
 
-Pembayaran yang telat (D119) tercatat PAID tanpa menghidupkan order, lalu direfund. Kalau detail order memuat penanda ini, tampilkan ke client: "Pembayaranmu masuk setelah batas waktu. Dana akan dikembalikan." Bentuk datanya dicek di route Fase 7 dan 8.
+Pembayaran yang telat (D119) tercatat PAID tanpa menghidupkan order, lalu direfund. Kalau detail order memuat penanda ini, tampilkan ke client: "Pembayaranmu masuk setelah batas waktu. Dana {Rp} akan dikembalikan." Datanya dari `late_payment` (D290, D297).
 
 ---
 
@@ -396,3 +396,4 @@ Paling banyak **satu** aksi bervarian `primary` per hasil. Kalau penampil punya 
 | 1.1 | 19 November 2026 | Dicocokkan dengan backend saat W0 bagian 4: kapabilitas memakai bentuk `/auth/me` yang sebenarnya, sumber daftar pekerja `GET /orders?as=worker`, endpoint tolak tawaran dan minta kode baru, `order:join` (D236), invalidasi setelah tersambung ulang (D238), dan signature `getViewer` serta `getOrderActions` (D237). Celah H131 sampai H134 |
 | 1.2 | 29 November 2026 | Catatan signature D237 diperbarui setelah H131 ditutup: field `OrderDto` menggantikan konstanta batas berangkat, `ctx.verification` jadi opsional, dan ulasan memakai `has_review`. Rujukan `getOrderBanner` (D281) |
 | 1.3 | 29 November 2026 | Bayar selalu lewat `POST /orders/:id/payment` (D286), kunci kode cukup 429 (D111), batas pesan dari parameter (H177). Dari W3c |
+| 1.4 | 29 November 2026 | Teks SETTLED dengan refund sebagian, REFUNDED, dan pembayaran telat memakai `refund` dan `late_payment` (D297). Dari W3d |

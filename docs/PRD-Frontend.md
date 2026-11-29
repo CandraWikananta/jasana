@@ -437,12 +437,12 @@ Kalau pilihan yang dibutuhkan tidak tersedia, tautan "Usulkan pilihan" membuka f
 ### 5.12 Komplain
 
 - Dibuka dari detail pesanan oleh client atau pemilik (Matriks Bagian 3.3): alasan dan penjelasan, lalu bukti opsional
-- Bukti: multipart, JPEG, PNG, atau PDF, maksimal 5 MB per berkas
-- Halaman komplain menampilkan status, bukti dari kedua pihak, dan putusan admin. Admin juga melihat seluruh pesan dalam order sebagai bukti (D79)
+- Bukti: multipart, JPEG, PNG, atau PDF, satu berkas per request, paling banyak lima per pihak. Batas ukuran dari parameter `dispute_evidence_max_size_mb` (bawaan 5 MB), tidak ditulis sebagai angka di frontend (H181)
+- Formulir dibuka di tempat di detail pesanan, tanpa halaman terpisah (D295). Kartu komplain di detail menampilkan status, bukti dari kedua pihak, dan putusan admin. Admin juga melihat seluruh pesan dalam order sebagai bukti (D79)
 
 ### 5.13 Ulasan
 
-Rating 1 sampai 5 dan teks, dari detail pesanan setelah COMPLETED. Pemilik bisa membalas sekali dari halaman jasa (`POST /providers/me/reviews/:id/reply`).
+Rating 1 sampai 5 dan teks, dari kartu ulasan di detail pesanan setelah COMPLETED (D294). Ulasan sendiri beserta balasan penyedia dibaca dari `OrderDto.review` (D293). Pemilik bisa membalas sekali dari halaman jasa (`POST /providers/me/reviews/:id/reply`).
 
 ### 5.14 Pesan dalam Order
 

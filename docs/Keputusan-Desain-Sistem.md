@@ -4,9 +4,9 @@
 **Nama sistem:** Jasana
 **Penyusun:** I Nyoman Gede Candra Wikananta (2305551065)
 **Bidang Keahlian:** Sistem Informasi, Teknologi Informasi, Universitas Udayana
-**Versi:** 2.61
-**Terakhir diperbarui:** 29 November 2026 (versi 2.61)
-**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.13 (D241 sampai D289); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3a, W3b, dan W3c. Berikutnya W3d, W5, W4, W6, W7, W9, lalu stress test k6 dan UAT
+**Versi:** 2.62
+**Terakhir diperbarui:** 29 November 2026 (versi 2.62)
+**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.14 (D241 sampai D298); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, dan W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung). Berikutnya W5, W4, W6, W7, W9, lalu stress test k6 dan UAT
 
 ---
 
@@ -76,7 +76,12 @@
 | Frontend: daftar dan detail pesanan (D280 sampai D285) | 6 | 0 |
 | Frontend: bayar, kode verifikasi, dan pesan dalam order (D286 sampai D289) | 4 | 0 |
 | Backend pra-W3d: refund di OrderDto, URL kembali invoice, alasan riwayat netral (D290 sampai D292) | 3 | 0 |
+| Frontend: ulasan, komplain, dan banner refund (D293 sampai D298) | 6 | 0 |
 | Keputusan terbuka tanpa nomor D (Bagian 7) | | 0 |
+
+**Perubahan pada versi 2.62:**
+
+1. Enam keputusan dari W3d (D293 sampai D298, Bagian 4BC). Fase W3 selesai, termasuk uji Xendit sandbox ujung ke ujung. `OrderDto` membawa `review` (di `main`). Design System naik ke v2.14, PRD Frontend 5.12 dan 5.13, PRD Backend 2.33, dan Matriks UI Order 1.4 diperbarui. H181 sampai H183 baru
 
 **Perubahan pada versi 2.61:**
 
@@ -2442,6 +2447,23 @@ Dari sesi backend di `main`, 29 November 2026, untuk hutang yang dibutuhkan tamp
 
 ---
 
+## 4BC. Keputusan Versi 2.62 (D293 sampai D298): Ulasan, Komplain, dan Banner Refund
+
+Dari W3d, 29 November 2026, penutup fase W3. Satu perubahan backend di `main` (D293). **Kriteria PRD Frontend 11 untuk W3 terpenuhi:** skenario client ujung ke ujung berjalan dengan Xendit sandbox sungguhan (ORD-20261129-8B725642: dipesan lewat UI, diterima, dibayar lewat invoice sandbox, kembali lewat D291, PAID dari webhook, dikerjakan, kode diberikan, COMPLETED, lalu diulas dan dibalas), dan perkiraan harga sama dengan angka server sejak W3a. Ringkasan dari sembilan usulan sesi (D293 sampai D301 di laporan sesi) menjadi enam keputusan.
+
+| # | Keputusan | Alasan |
+|---|---|---|
+| D293 | **`OrderDto` membawa `review: { id, rating, comment, provider_reply, provider_replied_at, created_at } \| null`**, di samping `has_review`. Terbaca oleh semua peserta order | Tanpa field ini client tidak bisa melihat ulasannya sendiri setelah halaman dimuat ulang, dan balasan penyedia tidak pernah sampai ke client. Mapper sudah memilih relasi review, jadi tanpa kueri tambahan. Ulasan yang disembunyikan admin tetap terbaca di sini (H183) |
+| D294 | **Kartu ulasan tampil otomatis di bawah banner** selama aksi ulasan tersedia. Tombol di bar aksi menggulir ke kartu dan memfokuskan bintang pertama. **`RatingInput`**: `fieldset` berisi lima radio asli yang tersembunyi secara visual dengan label bintang 32 px bertarget 44 px, warna Design System 1.4c, dan teks "n dari 5, kata" yang selalu terlihat. Komentar opsional sampai 1.000 karakter dengan penghitung mulai 800. Setelah terkirim, kartu "Ulasanmu" menampilkan rating, komentar, tanggal WITA, dan balasan penyedia | Mengundang ulasan di saat yang tepat tanpa dialog. Radio asli memberi semantik dan navigasi tombol panah tanpa kode tambahan, dan teks membuat pilihan tidak bergantung pada warna saja. Formulir di tempat mengikuti D263 |
+| D295 | **Formulir komplain dibuka di tempat** setelah "Ajukan komplain" ditekan (komplain tidak diundang), dengan tombol Batal, lalu dikirim lewat `AlertDialog` konfirmasi ("Dana pesanan ditahan sampai admin memutuskan"). Urutannya: komplain dibuat lewat JSON, lalu bukti diunggah berurutan satu per request; bukti yang gagal tetap di antrean dan bisa dicoba lagi tanpa membatalkan komplain. **Kategori berlabel** (Pekerjaan tidak dikerjakan, Hasil kurang baik, Penyedia tidak datang, Pelanggan tidak ada di lokasi, Masalah pembayaran, Lainnya), dan daftarnya menyesuaikan penampil: client tanpa "Pelanggan tidak ada di lokasi", pemilik tanpa "Penyedia tidak datang". Kartu ringkasan komplain menampilkan status, kategori, penjelasan, bukti kedua pihak, dan putusan admin. "Tambah bukti" nonaktif saat jatah lima bukti per pihak habis (`ctx.evidenceLeft`) | Formulir dengan unggahan berkas tidak cocok di dialog pada layar HP (D263). Backend memisahkan pembuatan komplain dan unggah bukti, sehingga kegagalan satu berkas tidak boleh menggagalkan komplain. Kategori yang tidak masuk akal untuk penampilnya hanya membingungkan |
+| D296 | **`FileDropzone` varian multipart**: `label` yang membungkus `input type=file` (terjangkau keyboard, di HP cukup sebagai tombol) ditambah area seret, daftar berkas dengan ikon jenis, nama, ukuran, tombol Hapus, dan status per berkas (Menunggu, Mengunggah, Terunggah, Gagal dengan Coba lagi). Jenis dicek di client hanya untuk kenyamanan (FE12), ukuran tidak dicek karena berasal dari parameter `dispute_evidence_max_size_mb` (H181). `api-client` tidak memasang `Content-Type` JSON untuk `FormData` | Status per berkas penting untuk bukti komplain. Magic bytes tetap diperiksa server, dan angka batas yang ditulis di frontend bisa salah begitu parameternya diubah admin |
+| D297 | **Teks banner refund.** CANCELLED setelah bayar: "Pengembalian dana {Rp}: {status}"; REFUNDED: "{Rp} sudah dikembalikan"; SETTLED dengan refund sebagian (putusan PARTIAL): "Sebagian dana ({Rp}) dikembalikan kepadamu"; pembayaran telat (D119): "Pembayaranmu masuk setelah batas waktu. Dana {Rp} akan dikembalikan", atau "sudah dikembalikan" setelah refund-nya selesai. Kalau `refund` belum ada, teks lama dipakai | Memakai field D290 sehingga client melihat nominal dan status pengembalian, bukan kalimat umum. SETTLED dengan refund sebagian belum diatur Matriks 2.10 |
+| D298 | **Toast D284 memakai `actor` dari event** (`actor !== "CLIENT"` untuk penampil client), menggantikan tebakan dari mutasi lokal. **Jembatan D283 dihapus**: tidak ada lagi aksi client bertuliskan "Menyusul di pembaruan berikutnya". Aksi tanpa handler tidak dirender, disertai `console.warn` khusus development yang menyebut nama aksi dan penampilnya, dan sebuah test memastikan setiap aksi client punya handler | Client di satu order hanya satu orang, jadi `actor` cukup untuk membedakan pihak lain. Peringatan development mencegah aksi yang terlewat di W4 dan W5 hilang diam-diam |
+
+**Juga dari W3d:** galeri `/dev/ds` mendapat `RatingInput` dan `FileDropzone`. Pesan `PAYLOAD_TOO_LARGE` kini tanpa angka. Order B (ORD-20261129-8A817AE5) kini DISPUTED dengan komplain OPEN yang disimpan untuk uji admin W7; order C (ORD-20261129-8B725642) COMPLETED dan diulas (Data-Simulasi Bagian 11). Banner refund hanya diuji lewat respons tiruan karena belum ada refund sungguhan di data uji; komplain yang diajukan pemilik diuji di W5.
+
+---
+
 ## 5. Alur Sistem End-to-End
 
 ### 5.1 Onboarding
@@ -3148,6 +3170,9 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [ ] **H178** Percobaan kode yang salah, lockout, dan pembaruan kode tidak mengirim event, sehingga client baru melihat status terkunci atau kode baru setelah refetch **(baru, W3c)**
 - [ ] **H179** Tidak ada cron untuk order Terjadwal yang sudah PAID tapi pekerjanya tidak berangkat. Order tetap PAID tanpa batas waktu dan escrow tertahan, dengan jalan keluar hanya pembatalan (T9) oleh client, pemilik, atau admin yang memicu refund FULL. Putuskan sebelum W5: tambahkan cron no-show, atau cukup tampilkan ajakan batal ke client setelah jadwal lewat dan tulis otomatisasinya sebagai saran pengembangan **(baru, W3c)**
 - [ ] **H180** Kata terlarang glosarium masih ada di teks backend yang dibaca pengguna: judul dan subjek email di `order-notify.ts` (termasuk "Nomor order:"), judul notifikasi "Order diterima, ditolak, dibatalkan, kedaluwarsa", "Dana order cair", "Order baru masuk", "Tawaran order sekarang" (`order-actions.service.ts`, `order-expiry.service.ts`, `orders.service.ts`), "ke client" (`order-actions.service.ts`), "Client memberi rating" (`reviews.service.ts`), alasan refund "Putusan sengketa" (`disputes.service.ts`), dan pesan galat "Sengketa tidak ditemukan". Grep hanya menangkap teks satu baris, jadi periksa juga teks yang terpecah. Dikerjakan di `main` sebelum W9 **(baru, sesi pra-W3d)**
+- [ ] **H181** Batas ukuran unggah (`dispute_evidence_max_size_mb`, dan nantinya batas berkas lain) tidak terbaca frontend, sehingga pesan `PAYLOAD_TOO_LARGE` tidak menyebut angka. Usulan: `details.max_size_mb` di respons 413 atau parameter publik **(baru, W3d)**
+- [ ] **H182** Tidak ada event socket untuk perubahan komplain (UNDER_REVIEW, bukti dari pihak lawan, putusan), sehingga kartu komplain mengandalkan polling, fokus jendela, dan refetch berkala **(baru, W3d)**
+- [ ] **H183** `OrderDto.review` tetap memuat ulasan yang disembunyikan admin, sehingga peserta order masih melihatnya di detail pesanan. Putuskan apakah ulasan tersembunyi diberi penanda atau dikosongkan untuk penampil selain admin, sebelum W7 **(baru, W3d)**
 - [ ] **H82** Admin fee withdrawal berupa nilai flat yang mengikuti perkiraan biaya payout Xendit **(baru, D84)**. Untuk nominal di atas Rp250.000 biaya sebenarnya sedikit lebih besar dan selisihnya ditanggung platform
 
 ---
@@ -3184,7 +3209,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 
 ## 11. Langkah Berikutnya
 
-1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.13 (D241 sampai D289). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3a (formulir pesan), W3b (daftar dan detail pesanan), dan W3c (bayar, kode verifikasi, pesan dalam order) selesai. Hutang backend pra-W3d (H167, H168, H170, H171, H173, H175) selesai di `main`. Urutan berikutnya: W3d, W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
+1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.14 (D241 sampai D298). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Sebelum W5, putuskan H179 dan kerjakan hutang backend H92, H141, H150, H132, H133 di `main`. Urutan berikutnya: W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
 2. Fase 9 selesai 17 November 2026 setelah evaluasi tiga run (Bagian 4AB dan 4AG). Fase 10 selesai 17 November 2026 (1.004 test lulus, D177 sampai D203), dengan uji sandbox 10a dan 10b lulus dan uji sandbox 10c dijalankan penyusun. Paralel: penyusun menyusun dataset 30 sampai 50 skenario berlabel (H15, D153) dan mencatat model serta batas kuota project Gemini di AI Studio
 3. Selesai: Fase 8 (15 November 2026, 751 test lulus, D131 sampai D150) beserta uji sandbox payout dan refund. Uji sandbox refund PARTIAL hasil putusan sengketa lulus. Sebelumnya Fase 7 (11 November 2026, 627 test lulus) beserta uji sandbox Xendit sungguhan (12 November 2026), sebelumnya audit hutang teknis (9 November 2026) dan sesi perapian (10 November 2026)
 4. Selesai: data simulasi Bali di Supabase dev (D204 sampai D209)
@@ -3260,6 +3285,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 | 2.59 | 29 November 2026 | Daftar dan detail pesanan W3b: tab disaring di server lewat `GET /orders?status=A,B` (D280), banner client dan nada neutral (D281), bentuk detail dan bar aksi (D282), jembatan aksi yang belum dibangun (D283), toast perubahan pihak lain (D284), waktu dan polling (D285). Design System v2.12, PRD Frontend 5.4, PRD Backend 2.31, Matriks UI Order 1.2. H167 sampai H174 baru. Tanpa migrasi |
 | 2.60 | 29 November 2026 | Bayar, kode verifikasi, dan pesan dalam order W3c: selalu POST untuk bayar (D286), penanda kembali dari invoice (D287), kartu kode verifikasi (D288), panel pesan (D289). Design System v2.13, PRD Frontend 5.4, 5.5, 5.14, Matriks UI Order 1.3. H172 ditutup, H175 sampai H179 baru. Tanpa migrasi |
 | 2.61 | 29 November 2026 | Hutang backend pra-W3d di `main`: `refund` dan `late_payment` di `OrderDto` (D290), URL kembali invoice (D291), alasan riwayat netral (D292), `actor` di event status. H167, H168, H170, H171, H173, H175 ditutup, H180 baru. PRD Backend v2.32. Tanpa migrasi |
+| 2.62 | 29 November 2026 | Penutup W3 (W3d): `review` di `OrderDto` (D293), kartu ulasan dan `RatingInput` (D294), formulir komplain di tempat (D295), `FileDropzone` multipart (D296), teks banner refund (D297), toast dari `actor` dan jembatan D283 dihapus (D298). Uji Xendit sandbox ujung ke ujung lulus. Design System v2.14, PRD Frontend 5.12 dan 5.13, PRD Backend 2.33, Matriks UI Order 1.4. H181 sampai H183 baru. Tanpa migrasi |
 
 ---
 

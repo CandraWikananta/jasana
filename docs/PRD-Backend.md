@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.32 |
+| Versi | 2.33 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -759,7 +759,7 @@ Query parameter `GET /listings`:
 |---|---|---|---|
 | POST | `/orders` | C | (buat) `PENDING_ACCEPTANCE` |
 | GET | `/orders` | C/PR/W | Daftar order sesuai peran. Query `status` menerima satu atau beberapa status (`status=A,B` atau `status=A&status=B`), `status=` kosong sama dengan tanpa filter, nilai tak dikenal 422 (D280) |
-| GET | `/orders/:id` | C/PR/W/A | Detail order. `OrderDto` memuat field turunan H131 (`depart_available_at`, `verification_expires_at`, `verification_locked_until`, `has_review`, `review_deadline_at`, `dispute`) serta `refund` dan `late_payment` (D290). Bentuk yang sama dipakai `GET /orders` |
+| GET | `/orders/:id` | C/PR/W/A | Detail order. `OrderDto` memuat field turunan H131 (`depart_available_at`, `verification_expires_at`, `verification_locked_until`, `has_review`, `review_deadline_at`, `dispute`) serta `refund` dan `late_payment` (D290), dan `review` milik order beserta balasan penyedia (D293). Bentuk yang sama dipakai `GET /orders` |
 | GET | `/orders/:id/history` | C/PR/W/A | Audit trail transisi |
 | POST | `/orders/:id/accept` | PR/W | T1 `-> ACCEPTED`. Scheduled oleh pemilik, Available Now oleh pekerja maupun pemilik |
 | POST | `/orders/:id/reject` | PR | T2 `-> REJECTED`, pemilik saja di kedua mode (D102) |
@@ -1738,3 +1738,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.30 | 17 November 2026 | Sesi data simulasi (H16). Bagian 8.4 merujuk `docs/Data-Simulasi.md`, dan baris pengujian beban di Bagian 2.4 menyebut data massal hanya di basis data lokal. Menunggu pencatatan usulan D204 sampai D208 di register |
 | 2.31 | 29 November 2026 | Filter `status` di `GET /orders` menerima beberapa status (D280, register v2.59) |
 | 2.32 | 29 November 2026 | Sesi pra-W3d (register v2.61): `refund` dan `late_payment` di `OrderDto` (D290), URL kembali invoice (D291), `actor` di `order:status_changed` (H170), label "Komplain dibuka" (D292) |
+| 2.33 | 29 November 2026 | `review` di `OrderDto` (D293, register v2.62) |

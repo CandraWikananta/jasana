@@ -2,7 +2,7 @@
 
 **Artefak frontend 2 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 2.13 (disetujui)**, 29 November 2026
+**Versi 2.14 (disetujui)**, 29 November 2026
 
 Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: warna, tipografi, jarak, komponen, label status, format angka dan waktu, serta glosarium. Tujuannya satu: **empat area (publik dan client, usaha, pekerja, admin) terlihat dan terbaca seperti satu produk**, walaupun dibangun dalam belasan sesi Claude Code yang terpisah.
 
@@ -372,7 +372,8 @@ Setiap input punya `name` dan atribut berikut (D248), supaya isi otomatis browse
 | `VerificationCodeInput` | `InputOTP` + tombol Verifikasi + status percobaan | Detail order sisi pekerja |
 | `OrderMessagesPanel` | (D289) Mengalir di halaman tanpa area gulir sendiri: terlama di atas, kotak tulis terakhir, tombol `ghost` "Muat pesan sebelumnya" di atas. Gelembung dan kotak tulis memakai ulang komponen percakapan Asisten (D268) lewat prop, dengan baris `caption` label pengirim dan jam WITA di atas tiap gelembung, dan "Terkirim" (`Check`) atau "Dibaca" (`CheckCheck`) di bawah pesan sendiri. Penghitung mulai 1.600 karakter. Saat tidak bisa mengirim, kotak tulis diganti satu baris `--muted-foreground`. Lencana belum dibaca di pemicu tab Pesan | Detail order |
 | `MapView`, `MapPicker` | Peta baca saja dan peta pemilih pin. Dimuat dinamis tanpa SSR | Form pesan, alamat, detail order, profil usaha |
-| `FileDropzone` | Varian `multipart` (e-KYC, bukti) dan `signedUrl` (foto listing) | Pendaftaran penyedia, komplain, editor jasa |
+| `FileDropzone` | Varian `multipart` (e-KYC, bukti) dan `signedUrl` (foto listing). (D296) Varian multipart: `label` yang membungkus `input type=file` (terjangkau keyboard, di HP cukup sebagai tombol) ditambah area seret bergaris putus, teks jenis berkas ("JPG, PNG, atau PDF"), daftar berkas dengan ikon jenis, nama, ukuran, tombol Hapus, dan status per berkas (Menunggu, Mengunggah, Terunggah, Gagal dengan Coba lagi), serta penghitung "Kamu sudah mengunggah n dari 5 bukti". Ukuran tidak ditulis sebagai angka (H181) | Pendaftaran penyedia, komplain, editor jasa |
+| `RatingInput` | (D294) `fieldset` dengan `legend` "Rating", lima radio asli yang tersembunyi secara visual, label berupa bintang 32 px dengan target 44 px. Bintang sampai pilihan terisi warna rating (1.4c). Teks "n dari 5, kata" (Sangat buruk, Buruk, Cukup, Bagus, Sangat bagus) selalu terlihat, galat di bawahnya | Kartu ulasan di detail order |
 | `AvailabilityToggle` | Toggle besar "Siap terima pesanan sekarang" sesuai Bagian 1.3b, dengan status izin lokasi | Area pekerja |
 | `EscrowNote` | Ikon `ShieldCheck` dan satu kalimat "Dana ditahan sampai pekerjaan selesai", `body-sm`, nada netral (`--muted-foreground`), tanpa kotak berwarna (D250) | Form pesan, halaman bayar, banner `PAID`, dan **detail jasa** (D255): di panel harga di bawah tombol Pesan (desktop) dan di blok "Cara memesan" (HP) |
 | `RoleSwitcher` | Pindah area: Pelanggan, Usaha, Pekerja, Admin, hanya yang dimiliki | Menu avatar di header |
@@ -963,3 +964,4 @@ Untuk sesi Claude Code yang memindahkan kode W0 dan W2 ke v2.1. Struktur kompone
 | 2.11 | 29 November 2026 | Dari W3a. Bentuk `OptionPicker` (D276) |
 | 2.12 | 29 November 2026 | Dari W3b. Nada banner `neutral` di 1.4b (D281), `StatusBanner`, `Countdown`, `OrderActionBar`, dan `OrderTimeline` di 6.2 (D281, D282, D285), variabel bar aksi pesanan di Bagian 13 (D282) |
 | 2.13 | 29 November 2026 | Dari W3c. Komposisi `VerificationCodeDisplay` (D288) dan `OrderMessagesPanel` (D289) di 6.2 |
+| 2.14 | 29 November 2026 | Dari W3d. `RatingInput` baru (D294) dan varian multipart `FileDropzone` (D296) di 6.2 |
