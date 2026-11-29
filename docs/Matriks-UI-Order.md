@@ -2,7 +2,7 @@
 
 **Artefak frontend 3 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 1.2**, 29 November 2026
+**Versi 1.3**, 29 November 2026
 
 Dokumen ini menurunkan `State-Machine-Order.md` ke sisi antarmuka: untuk setiap status order, apa yang dilihat tiap penampil, tombol apa yang ditawarkan, endpoint mana yang dipanggil, dan kapan tombol itu muncul.
 
@@ -82,7 +82,7 @@ Aturan tampilan:
 
 | Penampil | Ditonjolkan | Aksi | Endpoint dan transisi |
 |---|---|---|---|
-| C | "Menunggu pembayaran" + nama penanggung jawab (`snapshot_assignee_name`) + rincian harga dari server + hitung mundur `payment_deadline_at` | **Bayar sekarang** (aksi utama). Batalkan | `GET /orders/:id/payment` lalu buka `invoice_url`. Kalau invoice kedaluwarsa tapi order masih ACCEPTED dan batas bayar belum lewat: `POST /orders/:id/payment`. Batalkan: `POST /orders/:id/cancel` (T7) |
+| C | "Menunggu pembayaran" + nama penanggung jawab (`snapshot_assignee_name`) + rincian harga dari server + hitung mundur `payment_deadline_at` | **Bayar sekarang** (aksi utama). Batalkan | `POST /orders/:id/payment` lalu buka `invoice_url` (D286). Endpoint itu idempoten: invoice yang masih berlaku dikembalikan, invoice baru dibuat kalau yang lama kedaluwarsa dan batas bayar belum lewat. Batalkan: `POST /orders/:id/cancel` (T7) |
 | O | "Menunggu pembayaran client" | Batalkan. Ganti penanggung jawab. Atur pendamping (**SCHEDULED saja**) | T7. `PATCH /orders/:id/assignment`. `PUT /orders/:id/crew` |
 | W | "Kamu ditugaskan. Menunggu pembayaran client" | | |
 | K | "Kamu ikut sebagai pendamping" | | |
@@ -145,7 +145,7 @@ Mulai dari status ini, **pembatalan tidak tersedia lagi** untuk siapa pun. Jalur
 
 | Penampil | Ditonjolkan | Aksi | Endpoint dan transisi |
 |---|---|---|---|
-| C | **Kode verifikasi 6 digit berukuran besar** + sisa waktu `verification_expires_at` + peringatan "Berikan kode ini hanya kalau pekerjaan sudah selesai dan sesuai" | Minta kode baru (hanya setelah kode kedaluwarsa, D111). Ajukan komplain | `GET /orders/:id/verification-code`. `POST /orders/:id/verification-code` (D111): kode lama dikembalikan selama masih berlaku, 409 atau 429 `VERIFICATION_LOCKED` selama terkunci. T17 |
+| C | **Kode verifikasi 6 digit berukuran besar** + sisa waktu `verification_expires_at` + peringatan "Berikan kode ini hanya kalau pekerjaan sudah selesai dan sesuai" | Minta kode baru (hanya setelah kode kedaluwarsa, D111). Ajukan komplain | `GET /orders/:id/verification-code`. `POST /orders/:id/verification-code` (D111): kode lama dikembalikan selama masih berlaku, 429 `VERIFICATION_LOCKED` selama terkunci (D111). T17 |
 | O | "Menunggu client memberikan kode" | Ajukan komplain | T17 |
 | W | Input 6 kotak angka | **Verifikasi** | `POST /orders/:id/verify` dengan `{ code }` (T16) |
 | A | Baca saja | | |
@@ -225,7 +225,7 @@ Aturan:
 | Admin | Membaca saja, dan hanya dari halaman komplain |
 | Label pengirim | "Kamu", "[Nama usaha]" untuk pemilik, "[Nama], penanggung jawab" untuk pekerja |
 | Tanda dibaca | Satu tanda per pesan, artinya sudah dibaca **sisi lawan** (client lawan sisi penyedia), bukan per orang |
-| Batas | 1 sampai 2000 karakter dengan penghitung. `429 RATE_LIMIT_EXCEEDED`: "Terlalu banyak pesan. Tunggu sebentar." |
+| Batas | 1 sampai `order_message_max_length` karakter (bawaan 2000, H177), penghitung tampil mulai 80 persen (D289). `429 RATE_LIMIT_EXCEEDED`: "Terlalu banyak pesan. Tunggu sebentar." |
 | Saat ditutup | Input diganti teks "Percakapan sudah ditutup" |
 | Penamaan | Tab berlabel **"Pesan"**. Kata "chat" hanya untuk Asisten (D79) |
 
@@ -395,3 +395,4 @@ Paling banyak **satu** aksi bervarian `primary` per hasil. Kalau penampil punya 
 | 1.0 | 17 November 2026 | Versi awal (draf). Diturunkan dari State Machine v2.6 dan register v2.11, ditambah D102, D106, D111, D112, D114, D115, D119. Perlu dicocokkan dengan register v2.39 di repo |
 | 1.1 | 19 November 2026 | Dicocokkan dengan backend saat W0 bagian 4: kapabilitas memakai bentuk `/auth/me` yang sebenarnya, sumber daftar pekerja `GET /orders?as=worker`, endpoint tolak tawaran dan minta kode baru, `order:join` (D236), invalidasi setelah tersambung ulang (D238), dan signature `getViewer` serta `getOrderActions` (D237). Celah H131 sampai H134 |
 | 1.2 | 29 November 2026 | Catatan signature D237 diperbarui setelah H131 ditutup: field `OrderDto` menggantikan konstanta batas berangkat, `ctx.verification` jadi opsional, dan ulasan memakai `has_review`. Rujukan `getOrderBanner` (D281) |
+| 1.3 | 29 November 2026 | Bayar selalu lewat `POST /orders/:id/payment` (D286), kunci kode cukup 429 (D111), batas pesan dari parameter (H177). Dari W3c |
