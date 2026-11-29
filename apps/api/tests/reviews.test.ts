@@ -61,11 +61,17 @@ describe.skipIf(!hasTestDatabase)('review (10b)', () => {
     // H131: has_review dan review_deadline_at = completed_at + review_window_days (default 14).
     const before = await orderDto();
     expect(before.has_review).toBe(false);
+    expect(before.review).toBeNull();
     expect(new Date(before.review_deadline_at).getTime()).toBe(new Date(before.completed_at).getTime() + 14 * DAY);
 
     const res = await review(id, w.client);
     expect(res.status, JSON.stringify(res.body)).toBe(201);
-    expect((await orderDto()).has_review).toBe(true);
+    const after = await orderDto();
+    expect(after.has_review).toBe(true);
+    // Usulan D293: ulasan sendiri terbaca lagi dari detail order.
+    expect(after.review).toEqual({
+      id: res.body.data.id, rating: 4, comment: 'Rapi dan tepat waktu', provider_reply: null, provider_replied_at: null, created_at: res.body.data.created_at,
+    });
     expect(res.body.data).toMatchObject({ order_id: id, listing_id: w.listingId, rating: 4, comment: 'Rapi dan tepat waktu', is_visible: true, provider_reply: null });
     expect(await cache()).toEqual({ listing: [4, 1], provider: [4, 1] });
     const notes = await prisma.notification.findMany({ where: { type: 'REVIEW' } });
@@ -153,6 +159,9 @@ describe.skipIf(!hasTestDatabase)('review (10b)', () => {
     expect((await reply(reviewId, other.owner)).status).toBe(404);
     const first = await reply(reviewId, w.owner).expect(200);
     expect(first.body.data).toMatchObject({ provider_reply: 'Terima kasih', provider_replied_at: expect.any(String) });
+    // Usulan D293: balasan ikut di detail order untuk client.
+    const dto = (await request(app).get(`/api/v1/orders/${id}`).set(...auth(w.client))).body.data;
+    expect(dto.review).toMatchObject({ id: reviewId, provider_reply: 'Terima kasih', provider_replied_at: first.body.data.provider_replied_at });
     const second = await reply(reviewId, w.owner, 'Balasan kedua');
     expect(second.status).toBe(409);
     expect(second.body.error.code).toBe('REVIEW_ALREADY_REPLIED');

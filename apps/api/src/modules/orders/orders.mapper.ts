@@ -16,7 +16,8 @@ export const ORDER_INCLUDE = {
   crew: { select: { worker: { select: { id: true, displayName: true } } }, orderBy: { createdAt: 'asc' } },
   payments: { select: PAYMENT_SELECT, orderBy: { createdAt: 'desc' }, take: 1 },
   dispute: { select: { id: true, status: true } },
-  review: { select: { id: true } },
+  // Usulan D293: ulasan milik order ikut, supaya client bisa membaca ulasannya dan balasan penyedia setelah reload.
+  review: { select: { id: true, rating: true, comment: true, providerReply: true, providerRepliedAt: true, createdAt: true } },
   refunds: { select: { amount: true, status: true, initiatedBy: true }, orderBy: { createdAt: 'desc' } },
 } as const satisfies Prisma.OrderInclude;
 
@@ -89,6 +90,16 @@ export function toOrderDto(row: OrderRow, reviewWindowDays: number) {
     refund: refund ? { amount: rupiah(refund.amount), status: refund.status } : null,
     late_payment: lateRefund ? { amount: rupiah(lateRefund.amount), refund_status: lateRefund.status } : null,
     has_review: row.review !== null,
+    review: row.review
+      ? {
+          id: row.review.id,
+          rating: row.review.rating,
+          comment: row.review.comment,
+          provider_reply: row.review.providerReply,
+          provider_replied_at: iso(row.review.providerRepliedAt),
+          created_at: row.review.createdAt.toISOString(),
+        }
+      : null,
     // Rumus yang sama dengan createReview (reviews.service.ts).
     review_deadline_at: shift(row.completedAt, reviewWindowDays * DAY_MS),
     cancelled_at: iso(row.cancelledAt),

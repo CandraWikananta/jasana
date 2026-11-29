@@ -105,6 +105,8 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
         refund: null,
         late_payment: null,
         has_review: false,
+        // Usulan D293
+        review: null,
         review_deadline_at: null,
       });
       expect(new Date(order.depart_available_at as string).getTime()).toBe(new Date(order.scheduled_at as string).getTime() - 60 * 60_000);
