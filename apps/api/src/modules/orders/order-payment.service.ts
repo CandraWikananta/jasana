@@ -13,6 +13,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { prisma, Prisma, type Order } from '@jasana/database';
+import { env } from '../../config/env';
 import { AppError } from '../../lib/errors';
 import { actorFrom, type OrderAccess } from '../access/access.service';
 import { logger } from '../../lib/logger';
@@ -53,6 +54,9 @@ export async function issueInvoice(paymentId: string): Promise<void> {
     description: `Order ${payment.order.orderNumber}`,
     payerEmail: payment.order.client.email,
     expiresAt: payment.expiresAt!,
+    // H175: hanya jalur berhasil yang membawa penanda D287, supaya invoice gagal atau kedaluwarsa tidak menampilkan "Menunggu konfirmasi".
+    successRedirectUrl: new URL(`/pesanan/${payment.orderId}?bayar=1`, env.APP_BASE_URL).toString(),
+    failureRedirectUrl: new URL(`/pesanan/${payment.orderId}`, env.APP_BASE_URL).toString(),
   });
   const filled = await prisma.payment.updateMany({
     where: { id: paymentId, status: 'PENDING', xenditInvoiceId: null },

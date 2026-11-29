@@ -103,6 +103,9 @@ describe.skipIf(!hasTestDatabase)('refund (8c)', () => {
       expect(refundApi).toHaveBeenCalledOnce();
       expect(refundApi).toHaveBeenCalledWith({ referenceId: refund.id, invoiceId: payment.xenditInvoiceId, amount: refund.amount.toNumber(), reason: 'CANCELLATION' });
       expect(refund).toMatchObject({ status: 'PROCESSING', xenditRefundId: `fake-ref-${refund.id}`, reason: 'Acara batal' });
+      // H167: banner CANCELLED setelah bayar membaca nominal dan status refund dari OrderDto.
+      const dto = (await request(app).get(`/api/v1/orders/${id}`).set(...auth(w.client))).body.data;
+      expect(dto).toMatchObject({ refund: { amount: refund.amount.toNumber(), status: 'PROCESSING' }, late_payment: null });
 
       // Slot w2 lepas (H26): order baru di jam yang sama bisa ditugaskan ke w2.
       await expect(paidScheduledOrder(app, w, { scheduledAt })).resolves.toBeTruthy();
@@ -229,6 +232,9 @@ describe.skipIf(!hasTestDatabase)('refund (8c)', () => {
       expect(res.body.data.completed_at).not.toBeNull();
 
       expect((await orderOf(id)).status).toBe('REFUNDED');
+      // H167: banner REFUNDED.
+      const dto = (await request(app).get(`/api/v1/orders/${id}`).set(...auth(w.client))).body.data;
+      expect(dto).toMatchObject({ refund: { amount: refund.amount.toNumber(), status: 'COMPLETED' }, late_payment: null });
       const t22 = await prisma.orderStatusHistory.findFirstOrThrow({ where: { orderId: id, toStatus: 'REFUNDED' } });
       expect(t22).toMatchObject({ fromStatus: 'CANCELLED', actor: 'SYSTEM', changedByUserId: null });
       expect(t22.metadata).toEqual({ operation: 'REFUND_COMPLETED_MANUALLY', admin_user_id: admin.id, refund_id: refund.id });

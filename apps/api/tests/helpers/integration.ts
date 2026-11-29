@@ -11,6 +11,7 @@ import request from 'supertest';
 import { expect, vi, type MockInstance } from 'vitest';
 import { prisma } from '@jasana/database';
 import { mailer, type MailMessage } from '../../src/lib/mailer';
+import { settleDeliveries } from '../../src/modules/notifications/email-outbox';
 import { SETTING_KEYS } from '../../src/modules/settings/settings.service';
 
 export const hasTestDatabase = Boolean(process.env.TEST_DATABASE_URL);
@@ -37,6 +38,8 @@ if (!hasTestDatabase) {
 const UNREGISTERED_SETTING_KEYS = ['access_token_ttl_minutes', 'refresh_token_ttl_days', 'worker_location_move_threshold_meters', 'worker_location_max_interval_minutes'];
 
 export async function resetDatabase(): Promise<void> {
+  // H173: email latar dari kasus sebelumnya dibiarkan selesai dulu, kalau tidak update statusnya mencetak prisma:error.
+  await settleDeliveries();
   await prisma.$transaction([
     // Sesi tamu (user_id NULL) tidak ikut terhapus cascade dari users (9b).
     prisma.chatSession.deleteMany(),

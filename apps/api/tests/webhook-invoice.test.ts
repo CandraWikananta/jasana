@@ -242,6 +242,9 @@ describe.skipIf(!hasTestDatabase)('webhook invoice Xendit (7b)', () => {
     expect(await orderStatus(id)).toBe('PAYMENT_EXPIRED');
     expect(await prisma.walletTransaction.count({ where: { orderId: id } })).toBe(0);
     expect((await event(`invoice:${payment.xenditInvoiceId}:PAID`)).errorMessage).toContain(refunds[0]!.id);
+    // H168: penanda pembayaran telat di OrderDto, terpisah dari refund biasa (H167).
+    const dto = (await request(app).get(`/api/v1/orders/${id}`).set(...auth(w.client))).body.data;
+    expect(dto).toMatchObject({ late_payment: { amount: 500000, refund_status: 'REQUESTED' }, refund: null });
   });
 
   it('D135: pembayaran telat e-wallet untuk order yang dibatalkan (T7) di-refund lewat API setelah commit, sebesar paid_amount', async () => {

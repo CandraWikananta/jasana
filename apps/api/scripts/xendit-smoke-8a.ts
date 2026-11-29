@@ -59,6 +59,9 @@ async function invoice(amountArg?: string) {
     description: 'Jasana smoke test sesi 8a',
     payerEmail: 'smoke@example.com',
     expiresAt: new Date(Date.now() + 60 * 60_000),
+    // H175: smoke tidak punya halaman pesanan, cukup kembali ke frontend.
+    successRedirectUrl: env.APP_BASE_URL,
+    failureRedirectUrl: env.APP_BASE_URL,
   });
   console.log('Invoice dibuat, bayar di checkout mode test:');
   console.log(`  id          ${created.invoiceId}`);

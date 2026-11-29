@@ -101,6 +101,9 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
         verification_expires_at: null,
         verification_locked_until: null,
         dispute: null,
+        // H167, H168
+        refund: null,
+        late_payment: null,
         has_review: false,
         review_deadline_at: null,
       });

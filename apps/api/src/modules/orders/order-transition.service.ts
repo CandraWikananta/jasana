@@ -73,6 +73,7 @@ export async function recordTransition(tx: Tx, afterCommit: (task: AfterCommitTa
       order_id: record.orderId,
       from_status: record.fromStatus,
       to_status: record.toStatus,
+      actor: record.actor,
       timestamp: history.createdAt.toISOString(),
     }),
   );

@@ -143,6 +143,9 @@ export async function markFailed(notificationId: bigint, message: string): Promi
     .catch((updateError: unknown) => logger.error({ err: updateError }, 'Gagal mencatat status email FAILED'));
 }
 
+/** Pengiriman latar yang belum selesai. `deliver` tidak pernah melempar, jadi tidak ada rejection yang tertelan. */
+const inFlight = new Set<Promise<void>>();
+
 /**
  * Dipanggil SETELAH commit. Tidak di-await oleh service pemanggil.
  *
@@ -154,7 +157,15 @@ export function dispatchNotifications(items: Outgoing[]): Promise<void> {
   for (const item of items) {
     if ('dto' in item) emit(`user:${item.userId}`, 'notification:new', item.dto);
   }
-  return Promise.all(items.filter((item): item is OutgoingEmail => 'to' in item).map(deliver)).then(() => undefined);
+  const delivery = Promise.all(items.filter((item): item is OutgoingEmail => 'to' in item).map(deliver)).then(() => undefined);
+  inFlight.add(delivery);
+  void delivery.finally(() => inFlight.delete(delivery));
+  return delivery;
+}
+
+/** H173: cleanup test menunggu email latar, supaya update status tidak mengenai baris yang sudah dihapus. */
+export async function settleDeliveries(): Promise<void> {
+  await Promise.allSettled([...inFlight]);
 }
 
 /** Bentuk singkat untuk pemanggil yang sudah punya template email lengkap (title, body, subject, text). */
