@@ -20,8 +20,15 @@ export interface OrderBanner {
   link?: { href: string; label: string }
 }
 
+/** Kembali dari halaman invoice (usulan D287): menunggu PAID dari server, lalu belum terkonfirmasi setelah 2 menit. */
+export type PaymentReturn = "waiting" | "unconfirmed"
+
+export interface OrderBannerContext {
+  payment?: PaymentReturn | null
+}
+
 /** Teks banner untuk penampil client. Penampil lain menyusul di W4 dan W5 (null = tanpa banner). */
-export function getOrderBanner(order: OrderDetail, viewer: Viewer, now: Date): OrderBanner | null {
+export function getOrderBanner(order: OrderDetail, viewer: Viewer, now: Date, ctx: OrderBannerContext = {}): OrderBanner | null {
   // shortcut: banner baru untuk client; tambahkan cabang pemilik dan pekerja saat area W4 dan W5 memakai OrderDetail.
   if (!viewer.isClient) return null
   const waiting = isAwaitingSystem(order, now)
@@ -39,11 +46,19 @@ export function getOrderBanner(order: OrderDetail, viewer: Viewer, now: Date): O
         ...timed(order.response_deadline_at, "Sisa waktu konfirmasi"),
       }
     case "ACCEPTED":
+      // Halaman sukses Xendit bukan bukti (aturan web 5): yang ditunggu tetap status dari server.
+      if (ctx.payment === "waiting" && !waiting) {
+        return { tone: "info", title: "Menunggu konfirmasi pembayaran", body: "Status pesanan berubah otomatis begitu pembayaranmu diterima." }
+      }
+      if (ctx.payment === "unconfirmed" && !waiting) {
+        return { tone: "warning", title: "Pembayaran belum terkonfirmasi", body: "Kalau sudah membayar, status akan berubah otomatis." }
+      }
       return {
         tone: "warning",
         title: "Menunggu pembayaran",
         body: name ? `Penyedia sudah menerima pesananmu. Penanggung jawab: ${name}.` : "Penyedia sudah menerima pesananmu.",
         ...timed(order.payment_deadline_at, "Batas bayar"),
+        escrow: true,
       }
     case "PAID":
       return order.booking_mode === "SCHEDULED" && order.scheduled_at
@@ -56,11 +71,11 @@ export function getOrderBanner(order: OrderDetail, viewer: Viewer, now: Date): O
     case "IN_PROGRESS":
       return { tone: "info", title: "Sedang dikerjakan", body: "Pekerjaan sedang berlangsung." }
     case "AWAITING_VERIFICATION":
-      // shortcut: kode verifikasi tampil di W3c (VerificationCodeDisplay); sampai itu banner jujur bahwa kodenya menyusul.
+      // Kode dan peringatannya ada di VerificationCodeDisplay tepat di bawah banner (usulan D288).
       return {
         tone: "warning",
-        title: "Menunggu kode verifikasi",
-        body: "Pekerja menandai pekerjaan selesai. Tampilan kode verifikasi menyusul di pembaruan berikutnya.",
+        title: "Pekerja menandai pekerjaan selesai",
+        body: "Periksa hasilnya dulu, lalu berikan kode di bawah ke penanggung jawab.",
       }
     case "COMPLETED":
       return {

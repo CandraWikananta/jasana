@@ -93,6 +93,9 @@ export const LOGIN_RATE_LIMITED_MESSAGE = "Terlalu banyak percobaan masuk."
  */
 export const RATE_LIMITED_MESSAGE = "Terlalu banyak permintaan."
 
+/** 429 saat mengirim pesan dalam order (Matriks 3.2). */
+export const ORDER_MESSAGE_RATE_LIMITED_MESSAGE = "Terlalu banyak pesan. Tunggu sebentar."
+
 /** "Coba lagi dalam N menit" (atau jam: ganti email dibatasi per hari) untuk 429 yang membawa Retry-After (PRD Frontend 7.2). */
 export function retryAfterMessage(seconds: number | null): string | null {
   if (seconds === null || seconds <= 0) return null

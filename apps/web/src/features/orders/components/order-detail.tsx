@@ -1,11 +1,10 @@
 "use client"
 
 import type { OrderActorType } from "@jasana/shared"
-import { ChevronLeft, MessagesSquare } from "lucide-react"
+import { ChevronLeft } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Countdown } from "@/components/shared/countdown"
-import { EmptyState } from "@/components/shared/empty-state"
 import { EscrowNote } from "@/components/shared/escrow-note"
 import { LINK_CLASS } from "@/components/shared/link-class"
 import { MapView } from "@/components/shared/map-view"
@@ -20,19 +19,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatDurasi } from "@/lib/format"
 import { formatTanggalJam } from "@/lib/time"
 import type { OrderDetail as Order } from "@/types/api/order"
-import { getOrderActions, type OrderActionId, type Viewer } from "../order-actions"
-import { getOrderBanner } from "../order-banner"
+import { getOrderActions, type OrderActionContext, type OrderActionId, type Viewer } from "../order-actions"
+import { getOrderBanner, type OrderBannerContext } from "../order-banner"
+import { unreadFromOtherSide, mergeMessages } from "../order-messages"
+import { useOrderMessages } from "../queries"
+import { OrderMessagesPanel } from "./order-messages-panel"
 import { OrderActionBar, OrderActionBarSpacer } from "./order-action-bar"
 import { OrderTimeline } from "./order-timeline"
 
-/** Usulan D283: aksi yang alurnya belum dibangun tetap tampil, nonaktif dengan alasan ini. */
+/** Usulan D283: aksi yang alurnya belum dibangun (ulasan dan komplain, W3d) tetap tampil, nonaktif dengan alasan ini. */
 export const NOT_YET_REASON = "Menyusul di pembaruan berikutnya"
 
 export type OrderActionHandlers = Partial<Record<OrderActionId, () => Promise<string | void>>>
 
 const TABS = ["pesan", "riwayat"] as const
-// shortcut: bawaan Riwayat selama tab Pesan masih pemberitahuan; ganti ke "pesan" saat W3c membangun OrderMessagesPanel.
-const DEFAULT_TAB = "riwayat"
+// H172: Pesan jadi tab bawaan sejak OrderMessagesPanel ada (W3c).
+const DEFAULT_TAB = "pesan"
 
 /**
  * Detail pesanan PRD 5.4, satu komponen untuk semua area. Perbedaan per penampil hanya dari `viewer`,
@@ -43,25 +45,34 @@ export function OrderDetail({
   order,
   viewer,
   self,
+  meId,
   now,
   handlers,
+  ctx = {},
+  afterBanner,
   workerPosition,
   back,
 }: {
   order: Order
   viewer: Viewer
+  /** Id user penampil, untuk label "Kamu" di pesan. */
+  meId: string
   /** Aktor penampil di riwayat, disebut "kamu". */
   self: OrderActorType | null
   now: Date
   handlers: OrderActionHandlers
+  /** Data di luar OrderDto: kode verifikasi (D237) dan kembali dari halaman invoice (usulan D287). */
+  ctx?: OrderActionContext & OrderBannerContext
+  /** Isi tepat di bawah banner, misalnya VerificationCodeDisplay sisi client. */
+  afterBanner?: React.ReactNode
   /** Dari `order:location_update`, hanya saat ON_THE_WAY (Matriks 3.5). */
   workerPosition: { lat: number; lng: number } | null
   back: { href: string; label: string }
 }) {
-  const actions = getOrderActions(order, viewer, now).map((action) =>
+  const actions = getOrderActions(order, viewer, now, ctx).map((action) =>
     action.enabled && !handlers[action.id] ? { ...action, enabled: false, disabledReason: NOT_YET_REASON } : action,
   )
-  const banner = getOrderBanner(order, viewer, now)
+  const banner = getOrderBanner(order, viewer, now, ctx)
 
   const service: MapMarker = { kind: "service", lat: order.service.latitude, lng: order.service.longitude }
   const markers: [MapMarker, ...MapMarker[]] =
@@ -104,6 +115,8 @@ export function OrderDetail({
               )}
             </StatusBanner>
           )}
+
+          {afterBanner}
 
           <section aria-labelledby="judul-rincian" className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 md:p-5">
             <h2 id="judul-rincian" className="text-h3 font-semibold">
@@ -150,7 +163,7 @@ export function OrderDetail({
           />
         </aside>
 
-        <OrderTabs order={order} self={self} />
+        <OrderTabs order={order} viewer={viewer} self={self} meId={meId} now={now} />
       </div>
       {actions.length > 0 && <OrderActionBarSpacer />}
     </>
@@ -166,12 +179,27 @@ function Row({ term, children }: { term: string; children: React.ReactNode }) {
   )
 }
 
-function OrderTabs({ order, self }: { order: Order; self: OrderActorType | null }) {
+function OrderTabs({
+  order,
+  viewer,
+  self,
+  meId,
+  now,
+}: {
+  order: Order
+  viewer: Viewer
+  self: OrderActorType | null
+  meId: string
+  now: Date
+}) {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
   const fromUrl = params.get("tab")
   const tab = TABS.some((t) => t === fromUrl) ? (fromUrl as string) : DEFAULT_TAB
+  // Kunci yang sama dengan panel: satu permintaan, dipakai untuk lencana saat tab Pesan tertutup.
+  const messages = useOrderMessages(order.id)
+  const unread = unreadFromOtherSide(mergeMessages(messages.data?.pages.map((p) => p.data) ?? []), viewer, meId).length
 
   function change(next: string) {
     const q = new URLSearchParams(params.toString())
@@ -182,16 +210,21 @@ function OrderTabs({ order, self }: { order: Order; self: OrderActorType | null 
   return (
     <Tabs value={tab} onValueChange={change} className="min-w-0 lg:col-span-3">
       <TabsList aria-label="Pesan dan riwayat pesanan" className="w-full sm:w-auto">
-        <TabsTrigger value="pesan">Pesan</TabsTrigger>
+        <TabsTrigger value="pesan">
+          Pesan
+          {tab !== "pesan" && unread > 0 && (
+            <>
+              <span aria-hidden className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-subtle px-1.5 text-xs font-semibold text-brand-subtle-foreground tabular-nums">
+                {unread}
+              </span>
+              <span className="sr-only">{`, ${unread} pesan belum dibaca`}</span>
+            </>
+          )}
+        </TabsTrigger>
         <TabsTrigger value="riwayat">Riwayat</TabsTrigger>
       </TabsList>
       <TabsContent value="pesan" className="pt-2">
-        {/* shortcut: pesan dalam order dibangun di W3c (OrderMessagesPanel); sampai itu pemberitahuan jujur (usulan D283). */}
-        <EmptyState
-          icon={MessagesSquare}
-          title="Pesan menyusul"
-          description="Kirim pesan ke penyedia untuk pesanan ini bisa dipakai di pembaruan berikutnya."
-        />
+        <OrderMessagesPanel order={order} viewer={viewer} meId={meId} now={now} visible={tab === "pesan"} />
       </TabsContent>
       <TabsContent value="riwayat" className="pt-2">
         <OrderTimeline orderId={order.id} self={self} />

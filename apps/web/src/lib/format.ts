@@ -8,6 +8,9 @@ export function formatRupiah(amount: number): string {
   return `${amount < 0 ? "-" : ""}Rp${ribuan.format(Math.abs(amount))}`
 }
 
+/** Bilangan bulat dengan pemisah ribuan: `2.000`. */
+export const formatAngka = (value: number): string => ribuan.format(value)
+
 /** Delta opsi: `+Rp25.000`, `-Rp10.000`, nol menjadi `Termasuk`. */
 export function formatDelta(amount: number): string {
   if (amount === 0) return "Termasuk"

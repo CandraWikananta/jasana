@@ -169,6 +169,16 @@ describe("batas waktu", () => {
     expect(actions[1]).toMatchObject({ id: "cancel", enabled: true })
   })
 
+  it("kembali dari halaman invoice (D287): Bayar tetap bisa, outline, berlabel buka lagi", () => {
+    const order = orderIn("ACCEPTED")
+    const [pay] = actionsFor(order, ME.client, { paymentReturned: true })
+    expect(pay).toMatchObject({ id: "pay", enabled: true, variant: "secondary", label: "Lanjut bayar" })
+    expect(actionsFor(order, ME.client)[0]).toMatchObject({ id: "pay", variant: "primary", label: "Bayar sekarang" })
+    // Batas bayar tetap menang.
+    const lewat = orderIn("ACCEPTED", { payment_deadline_at: at(-1) })
+    expect(actionsFor(lewat, ME.client, { paymentReturned: true })[0]).toMatchObject({ enabled: false, disabledReason: "Batas pembayaran habis" })
+  })
+
   describe("Minta kode baru (D111)", () => {
     const code = (expiresIn: number, lockedIn: number | null): OrderActionContext => ({
       verification: { code: "482915", expires_at: at(expiresIn), locked_until: lockedIn === null ? null : at(lockedIn) } satisfies VerificationCodeDto,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { NOW, at, makeOrder } from "./order-actions.fixtures"
-import { DETAIL_POLL_MS, detailPollInterval, isAwaitingSystem, msToNextBoundary } from "./order-timing"
+import { DETAIL_POLL_MS, PAYMENT_POLL_MS, detailPollInterval, isAwaitingSystem, msToNextBoundary } from "./order-timing"
 
 describe("msToNextBoundary", () => {
   it("batas terdekat yang belum lewat, plus satu detik", () => {
@@ -36,6 +36,13 @@ describe("detailPollInterval", () => {
     expect(detailPollInterval(makeOrder({ status: "CANCELLED" }), "disconnected", NOW, true)).toBe(false)
     const lewat = makeOrder({ status: "ACCEPTED", payment_deadline_at: at(-1) })
     expect(detailPollInterval(lewat, "connected", NOW, true)).toBe(DETAIL_POLL_MS)
+  })
+
+  it("menunggu PAID setelah kembali dari invoice: 5 detik, hanya saat ACCEPTED dan halaman aktif", () => {
+    const accepted = makeOrder({ status: "ACCEPTED", payment_deadline_at: at(30) })
+    expect(detailPollInterval(accepted, "connected", NOW, true, true)).toBe(PAYMENT_POLL_MS)
+    expect(detailPollInterval(accepted, "connected", NOW, false, true)).toBe(false)
+    expect(detailPollInterval(paid, "connected", NOW, true, true)).toBe(false)
   })
 
   it("halaman yang ditinggalkan tidak pernah polling", () => {

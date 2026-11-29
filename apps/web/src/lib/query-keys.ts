@@ -12,6 +12,8 @@ export const qk = {
     detail: (id: string) => ["orders", "detail", id] as const,
     messages: (id: string) => ["orders", "messages", id] as const,
     history: (id: string) => ["orders", "history", id] as const,
+    /** Kode verifikasi client (D60): tidak pernah disimpan setelah halaman ditinggal (Matriks 2.7). */
+    verification: (id: string) => ["orders", "verification", id] as const,
     /** Kunci mutasi aksi pada satu order, untuk membedakan perubahan milik tab ini (usulan D284). */
     action: (id: string) => ["orders", "action", id] as const,
   },

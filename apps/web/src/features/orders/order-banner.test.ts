@@ -67,6 +67,26 @@ describe("getOrderBanner, penampil client", () => {
     expect(banner({ status: "CANCELLED", cancelled_by: "SYSTEM", paid_at: null })?.body).toBe("Sistem membatalkan pesanan ini.")
   })
 
+  it("kembali dari invoice (D287): menunggu, lalu belum terkonfirmasi, hanya saat ACCEPTED", () => {
+    const order = makeOrder({ status: "ACCEPTED", payment_deadline_at: at(30) })
+    const viewer = getViewer(order, ME.client)
+    expect(getOrderBanner(order, viewer, NOW, { payment: "waiting" })).toMatchObject({ tone: "info", title: "Menunggu konfirmasi pembayaran" })
+    expect(getOrderBanner(order, viewer, NOW, { payment: "unconfirmed" })).toMatchObject({
+      title: "Pembayaran belum terkonfirmasi",
+      body: "Kalau sudah membayar, status akan berubah otomatis.",
+    })
+    expect(getOrderBanner(order, viewer, NOW)).toMatchObject({ title: "Menunggu pembayaran", escrow: true })
+    // Batas bayar lewat: menunggu sistem, bukan menunggu pembayaran.
+    const lewat = makeOrder({ status: "ACCEPTED", payment_deadline_at: at(-1) })
+    expect(getOrderBanner(lewat, getViewer(lewat, ME.client), NOW, { payment: "waiting" })).toMatchObject({ waiting: true })
+    const paid = makeOrder({ status: "PAID" })
+    expect(getOrderBanner(paid, getViewer(paid, ME.client), NOW, { payment: "waiting" })?.title).toBe("Terjadwal Kam, 19 Nov 2026, 10.00 WITA")
+  })
+
+  it("AWAITING_VERIFICATION tidak lagi menyebut kode menyusul (D288)", () => {
+    expect(banner({ status: "AWAITING_VERIFICATION" })).toMatchObject({ title: "Pekerja menandai pekerjaan selesai" })
+  })
+
   it("penampil lain belum punya banner", () => {
     expect(banner({ status: "PAID" }, ME.owner)).toBeNull()
     expect(banner({ status: "PAID" }, ME.worker)).toBeNull()

@@ -47,13 +47,22 @@ export function isAwaitingSystem(order: OrderDetail, now: Date): boolean {
 const TERMINAL = new Set<OrderStatus>(["SETTLED", "REJECTED", "EXPIRED", "PAYMENT_EXPIRED", "CANCELLED", "REFUNDED"])
 
 export const DETAIL_POLL_MS = 15_000
+/** PRD Frontend 5.5: menunggu PAID setelah kembali dari halaman invoice. */
+export const PAYMENT_POLL_MS = 5_000
 
 /**
  * Polling cadangan detail order: socket putus pada order yang masih hidup (PRD Frontend 8), atau
  * menunggu sistem memperbarui status. Halaman yang tidak sedang dibuka tidak pernah polling.
  */
-export function detailPollInterval(order: OrderDetail | undefined, realtime: RealtimeStatus, now: Date, active: boolean): number | false {
+export function detailPollInterval(
+  order: OrderDetail | undefined,
+  realtime: RealtimeStatus,
+  now: Date,
+  active: boolean,
+  paymentWaiting = false,
+): number | false {
   if (!active || !order) return false
+  if (paymentWaiting && order.status === "ACCEPTED") return PAYMENT_POLL_MS
   if (isAwaitingSystem(order, now)) return DETAIL_POLL_MS
   return realtime === "disconnected" && !TERMINAL.has(order.status) ? DETAIL_POLL_MS : false
 }

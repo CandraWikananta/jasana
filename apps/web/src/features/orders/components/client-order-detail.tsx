@@ -1,6 +1,7 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { ErrorState } from "@/components/shared/error-state"
@@ -15,10 +16,17 @@ import { qk } from "@/lib/query-keys"
 import { joinOrderRoom, onSocketEvent, useRealtimeStatus } from "@/lib/socket"
 import type { OrderDetail as Order } from "@/types/api/order"
 import { getViewer } from "../order-actions"
+import type { PaymentReturn } from "../order-banner"
 import { detailPollInterval } from "../order-timing"
-import { useCancelOrder, useOrder } from "../queries"
+import { useCancelOrder, useOrder, useRenewPayment, useRenewVerificationCode, useVerificationCode } from "../queries"
 import { useOrderNow } from "../use-order-now"
 import { OrderDetail, OrderDetailSkeleton } from "./order-detail"
+import { VerificationCodeDisplay } from "./verification-code-display"
+
+/** Penanda kembali dari halaman invoice (usulan D287), ditulis ke riwayat browser sebelum pergi. */
+const PAY_PARAM = "bayar"
+/** PRD Frontend 5.5: menunggu PAID paling lama 2 menit, lalu "belum terkonfirmasi". */
+const PAYMENT_WAIT_MS = 120_000
 
 /**
  * /pesanan/[id] untuk penampil client. ResetOnLeave (pola H149): Cache Components menyimpan halaman
@@ -47,12 +55,25 @@ function Detail({ id }: { id: string }) {
   }, [])
 
   const { data: me } = useMe()
+  // Ref: dibaca refetchInterval, yang dibuat sebelum usePaymentReturn tahu statusnya.
+  const paymentWaiting = useRef(false)
   const { data: order, error, refetch } = useOrder(id, (query) =>
-    detailPollInterval(query.state.data, realtime, new Date(), active.current),
+    detailPollInterval(query.state.data, realtime, new Date(), active.current, paymentWaiting.current),
   )
   const now = useOrderNow(order)
   const position = useWorkerPosition(id, order?.status === "ON_THE_WAY")
+  const payment = usePaymentReturn(order)
+  useEffect(() => {
+    paymentWaiting.current = payment === "waiting"
+    // Interval baru dihitung ulang setelah fetch berikutnya, jadi ambil sekali sekarang: sekaligus
+    // status terbaru tepat saat kembali dari halaman invoice.
+    if (payment === "waiting") void refetch()
+  }, [payment, refetch])
   const cancel = useCancelOrder(id)
+  const renewPayment = useRenewPayment(id)
+  const renewCode = useRenewVerificationCode(id)
+  const viewer = order && me ? getViewer(order, me) : null
+  const verification = useVerificationCode(id, viewer?.isClient === true && order?.status === "AWAITING_VERIFICATION")
 
   useEffect(() => joinOrderRoom(id), [id])
 
@@ -81,36 +102,113 @@ function Detail({ id }: { id: string }) {
   }
   if (!order || !me) return <OrderDetailSkeleton />
 
-  // Matriks 6: 409 berarti kondisi sudah berubah, tampil sebagai pesan biasa lalu refetch. 403: token
-  // bisa memuat kapabilitas lama, jadi /auth/me ikut diambil ulang. Selain itu pesan tetap di dialog.
+  // Matriks 6: 409 (dan 429 kode terkunci) berarti kondisi sudah berubah, tampil sebagai pesan biasa
+  // lalu refetch. 403: token bisa memuat kapabilitas lama, jadi /auth/me ikut diambil ulang. Selain itu
+  // pesannya dikembalikan: aksi berdialog menampilkannya di dialog, aksi tanpa dialog lewat toast.
+  function handleActionError(err: unknown): string | void {
+    const code = err instanceof ApiError ? err.code : null
+    if (err instanceof ApiError && (err.status === 409 || err.status === 403 || code === "VERIFICATION_LOCKED")) {
+      toast(getErrorMessage(code))
+      void client.invalidateQueries({ queryKey: qk.orders.detail(id) })
+      void client.invalidateQueries({ queryKey: qk.orders.history(id) })
+      void client.invalidateQueries({ queryKey: qk.orders.verification(id) })
+      if (err.status === 403) void client.invalidateQueries({ queryKey: qk.me })
+      return
+    }
+    return getErrorMessage(code)
+  }
+
   async function runCancel(): Promise<string | void> {
     try {
       await cancel.mutateAsync()
       toast.success("Pesanan dibatalkan")
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : null
-      if (err instanceof ApiError && (err.status === 409 || err.status === 403)) {
-        toast(getErrorMessage(code))
-        void client.invalidateQueries({ queryKey: qk.orders.detail(id) })
-        void client.invalidateQueries({ queryKey: qk.orders.history(id) })
-        if (err.status === 403) void client.invalidateQueries({ queryKey: qk.me })
-        return
-      }
-      return getErrorMessage(code)
+      return handleActionError(err)
+    }
+  }
+
+  // Usulan D286: POST selalu, server yang memutuskan invoice lama atau baru. Penanda ditulis ke entri
+  // riwayat ini sebelum pergi, supaya tombol Kembali dari Xendit mendarat di keadaan menunggu.
+  async function runPay(): Promise<void> {
+    try {
+      const { invoice_url } = await renewPayment.mutateAsync()
+      if (!invoice_url) return void toast.error(getErrorMessage(null))
+      const url = new URL(window.location.href)
+      url.searchParams.set(PAY_PARAM, "1")
+      window.history.replaceState(window.history.state, "", url)
+      window.location.assign(invoice_url)
+    } catch (err) {
+      const message = handleActionError(err)
+      if (message) toast.error(message)
+    }
+  }
+
+  async function runRequestCode(): Promise<void> {
+    try {
+      await renewCode.mutateAsync()
+      toast.success("Kode baru sudah dibuat")
+    } catch (err) {
+      const message = handleActionError(err)
+      if (message) toast.error(message)
     }
   }
 
   return (
     <OrderDetail
       order={order}
-      viewer={getViewer(order, me)}
+      viewer={viewer!}
       self="CLIENT"
+      meId={me.id}
       now={now}
-      handlers={{ cancel: runCancel }}
+      handlers={{ cancel: runCancel, pay: runPay, request_new_code: runRequestCode }}
+      ctx={{ verification: verification.data, paymentReturned: payment !== null, payment }}
+      afterBanner={
+        viewer!.isClient && order.status === "AWAITING_VERIFICATION" ? (
+          <VerificationCodeDisplay
+            verification={verification.data}
+            loading={verification.isPending}
+            failed={verification.isError}
+            onRetry={() => void verification.refetch()}
+            now={now}
+          />
+        ) : undefined
+      }
       workerPosition={position}
       back={{ href: "/pesanan", label: "Pesanan saya" }}
     />
   )
+}
+
+/**
+ * Usulan D287: `?bayar=1` di order ACCEPTED berarti baru kembali dari halaman invoice. Dua menit
+ * pertama menunggu PAID (polling 5 detik), sesudahnya "belum terkonfirmasi". Waktunya dihitung sejak
+ * halaman dibuka, karena ini lama menunggu di UI, bukan batas waktu server. Begitu status bukan lagi
+ * ACCEPTED, penanda dibuang dari URL.
+ */
+function usePaymentReturn(order: Order | undefined): PaymentReturn | null {
+  const params = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+  const marked = params.get(PAY_PARAM) === "1"
+  const status = order?.status
+  const [expired, setExpired] = useState(false)
+
+  useEffect(() => {
+    if (!marked || status !== "ACCEPTED") return
+    const timer = setTimeout(() => setExpired(true), PAYMENT_WAIT_MS)
+    return () => clearTimeout(timer)
+  }, [marked, status])
+
+  useEffect(() => {
+    if (!marked || status === undefined || status === "ACCEPTED") return
+    const q = new URLSearchParams(params.toString())
+    q.delete(PAY_PARAM)
+    const rest = q.toString()
+    router.replace(rest ? `${pathname}?${rest}` : pathname, { scroll: false })
+  }, [marked, status, params, pathname, router])
+
+  if (!marked || status !== "ACCEPTED") return null
+  return expired ? "unconfirmed" : "waiting"
 }
 
 /** Posisi penanggung jawab dari `order:location_update` (D112, hanya relay). Dibuang di luar ON_THE_WAY. */

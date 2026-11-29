@@ -5,10 +5,22 @@ import { getListing } from "@/features/listings/api"
 import { listAttributes } from "@/features/catalog/api"
 import { qk } from "@/lib/query-keys"
 import type { OrderDetail } from "@/types/api/order"
-import { cancelOrder, getOrder, getOrderHistory, listOrders } from "./api"
+import {
+  cancelOrder,
+  getOrder,
+  getOrderHistory,
+  getVerificationCode,
+  listMessages,
+  listOrders,
+  markMessagesRead,
+  renewPayment,
+  renewVerificationCode,
+  sendMessage,
+} from "./api"
 import { nextPage, statusesOf, type OrderTab } from "./order-list"
 
 const PAGE_SIZE = 20
+const MESSAGE_PAGE_SIZE = 20
 
 /** `refetchInterval` dari pemanggil: polling cadangan detail (usulan D285). */
 export function useOrder(id: string, refetchInterval?: (query: Query<OrderDetail>) => number | false) {
@@ -43,6 +55,59 @@ export function useCancelOrder(id: string) {
       client.setQueryData(qk.orders.detail(id), order)
       void client.invalidateQueries({ queryKey: qk.orders.history(id) })
       void client.invalidateQueries({ queryKey: qk.orders.lists })
+    },
+  })
+}
+
+/** Bayar: hanya membuka invoice. PAID tetap datang dari server (aturan web 5), jadi cache order tidak disentuh. */
+export function useRenewPayment(id: string) {
+  return useMutation({ mutationKey: qk.orders.action(id), mutationFn: () => renewPayment(id) })
+}
+
+/** Kode verifikasi client. `gcTime` 0: tidak bertahan di cache setelah halaman ditinggal (Matriks 2.7). */
+export function useVerificationCode(id: string, enabled: boolean) {
+  return useQuery({ queryKey: qk.orders.verification(id), queryFn: () => getVerificationCode(id), enabled, staleTime: 0, gcTime: 0 })
+}
+
+export function useRenewVerificationCode(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationKey: qk.orders.action(id),
+    mutationFn: () => renewVerificationCode(id),
+    onSuccess: (code) => {
+      client.setQueryData(qk.orders.verification(id), code)
+      // Kolom verification_* di order ikut berubah; useOrderNow menjadwal ulang dari detail yang baru.
+      void client.invalidateQueries({ queryKey: qk.orders.detail(id) })
+    },
+  })
+}
+
+/** Pesan dalam order, 20 terbaru per halaman. `order:message` sudah menginvalidasi kunci ini (socket-events.ts). */
+export function useOrderMessages(id: string) {
+  return useInfiniteQuery({
+    queryKey: qk.orders.messages(id),
+    queryFn: ({ pageParam }) => listMessages(id, pageParam, MESSAGE_PAGE_SIZE),
+    initialPageParam: 1,
+    getNextPageParam: (last, pages, lastPage) =>
+      nextPage(pages.reduce((n, p) => n + p.data.length, 0), lastPage, last.meta?.total),
+  })
+}
+
+export function useSendMessage(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (content: string) => sendMessage(id, content),
+    onSuccess: () => void client.invalidateQueries({ queryKey: qk.orders.messages(id) }),
+  })
+}
+
+export function useMarkMessagesRead(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => markMessagesRead(id),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: qk.orders.messages(id) })
+      void client.invalidateQueries({ queryKey: qk.notifications })
     },
   })
 }

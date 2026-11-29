@@ -43,6 +43,8 @@ export interface OrderAction {
  */
 export interface OrderActionContext {
   verification?: VerificationCodeDto | null
+  /** Kembali dari halaman invoice (usulan D287): Bayar tetap bisa, tapi tidak lagi diajak membayar ulang. */
+  paymentReturned?: boolean
 }
 
 const LABEL: Record<OrderActionId, [label: string, pending: string]> = {
@@ -143,7 +145,14 @@ export function getOrderActions(
       }
       break
     case "ACCEPTED":
-      if (viewer.isClient) add("pay", "primary", disabledIf(passed(order.payment_deadline_at, now), "Batas pembayaran habis"))
+      if (viewer.isClient) {
+        // POST /payment mengembalikan invoice yang sama, jadi membuka lagi tidak menagih dua kali (D286).
+        const reopen: Partial<OrderAction> = ctx.paymentReturned ? { label: "Lanjut bayar" } : {}
+        add("pay", ctx.paymentReturned ? "secondary" : "primary", {
+          ...reopen,
+          ...disabledIf(passed(order.payment_deadline_at, now), "Batas pembayaran habis"),
+        })
+      }
       break
     case "PAID":
       if (viewer.isAssignee) {
