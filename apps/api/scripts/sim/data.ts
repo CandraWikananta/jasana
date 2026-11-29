@@ -201,20 +201,104 @@ export const QTY: Record<string, [number, number]> = {
   jumlah_item: [3, 15], jumlah_lokasi: [1, 2], jumlah_orang: [1, 4], jumlah_pendamping: [1, 3], jumlah_unit: [1, 4], jumlah_titik: [1, 6],
 };
 
+/**
+ * Satu judul unik per listing simulasi, sebanyak LISTINGS_PER_SUB (H141, usulan D304).
+ * Dibagikan lewat `assignDemoContent`, bukan diundi, supaya seed ulang dan
+ * pembaruan di tempat memberi judul yang sama untuk urutan listing yang sama.
+ */
 export const TITLES: Record<SubSlug, string[]> = {
-  'cuci-mobil-panggilan': ['Cuci Mobil di Rumah Anda', 'Cuci Mobil Panggilan Bersih Kilat', 'Cuci dan Poles Mobil Panggilan', 'Cuci Mobil Hemat Air'],
-  'servis-motor-panggilan': ['Servis Motor Panggilan', 'Bengkel Motor Datang ke Rumah', 'Servis Ringan dan Tune Up Motor', 'Servis Motor Matic Panggilan'],
-  'ganti-oli-panggilan': ['Ganti Oli di Tempat', 'Ganti Oli Mobil dan Motor Panggilan'],
-  'foto-produk': ['Foto Produk untuk Toko Online', 'Foto Katalog Produk UMKM', 'Foto Produk Kuliner dan Kerajinan'],
-  'foto-prewedding': ['Prewedding Sawah dan Pantai Bali', 'Paket Foto Prewedding Lengkap', 'Prewedding Candid Ubud'],
-  'dokumentasi-acara': ['Dokumentasi Acara Keluarga', 'Liputan Foto dan Video Acara', 'Dokumentasi Upacara dan Pernikahan', 'Dokumentasi Seminar dan Gathering'],
-  'makeup-artist-acara': ['Makeup Wisuda dan Pesta', 'Makeup Acara Panggilan', 'Rias Natural untuk Acara', 'Makeup Lamaran dan Pemotretan'],
-  'makeup-pengantin': ['Rias Pengantin Bali dan Modern', 'Paket Rias Akad dan Resepsi', 'Makeup Pengantin Natural'],
-  'potong-rambut-panggilan': ['Potong Rambut di Rumah', 'Barber Panggilan Pria dan Anak', 'Potong Rambut Keluarga Panggilan'],
-  'servis-ac': ['Cuci AC Split Panggilan', 'Servis dan Isi Freon AC', 'Bongkar Pasang dan Perbaikan AC', 'Servis AC Rumah dan Kantor'],
-  'tukang-listrik': ['Tukang Listrik Panggilan', 'Perbaikan Korsleting dan MCB', 'Instalasi Listrik Rumah'],
-  'servis-mesin-cuci': ['Servis Mesin Cuci Semua Merek', 'Perbaikan Mesin Cuci di Tempat', 'Bersihkan Tabung Mesin Cuci'],
+  'servis-ac': [
+    'Cuci AC Split Panggilan', 'Servis dan Isi Freon AC', 'Bongkar Pasang dan Perbaikan AC', 'Servis AC Rumah dan Kantor',
+    'Cuci AC Rutin Tiap Tiga Bulan', 'Perbaikan AC Tidak Dingin', 'Pasang AC Baru dan Instalasi Pipa', 'Servis AC Inverter',
+    'Cuci AC Cassette dan Standing', 'Perbaikan AC Bocor Air', 'Isi Freon R32 dan R410', 'Servis AC Ruko dan Toko',
+    'Bersihkan Evaporator dan Blower AC', 'Servis AC Kos dan Villa', 'Pindah Pasang AC Satu Hari', 'Pengecekan AC Berisik',
+    'Paket Cuci AC Tiga Unit', 'Teknisi AC Panggilan Cepat',
+  ],
+  'cuci-mobil-panggilan': [
+    'Cuci Mobil di Rumah Anda', 'Cuci Mobil Panggilan Bersih Kilat', 'Cuci dan Poles Mobil Panggilan', 'Cuci Mobil Hemat Air',
+    'Cuci Mobil Plus Vakum Interior', 'Detailing Interior Mobil di Tempat', 'Cuci Mobil Kantor Saat Jam Kerja', 'Cuci Salju Mobil Panggilan',
+    'Poles Bodi dan Wax Mobil', 'Cuci Mesin Mobil Aman', 'Cuci Mobil Keluarga Mingguan', 'Bersihkan Jamur Kaca Mobil',
+    'Cuci Mobil Villa dan Rental', 'Paket Cuci Dua Mobil Sekaligus', 'Cuci Kolong dan Velg Mobil', 'Salon Mobil Panggilan Lengkap',
+  ],
+  'makeup-artist-acara': [
+    'Makeup Wisuda dan Pesta', 'Makeup Acara Panggilan', 'Rias Natural untuk Acara', 'Makeup Lamaran dan Pemotretan',
+    'Makeup Pesta Malam Glamor', 'Rias Wajah untuk Wisuda Pagi', 'Makeup Pendamping Pengantin', 'Makeup Ulang Tahun dan Gathering',
+    'Rias Kebaya untuk Upacara', 'Makeup Tahan Lama Seharian', 'Makeup dan Tata Hijab Acara', 'Rias Keluarga untuk Foto Bersama',
+    'Makeup Panggung dan Pentas Tari', 'Makeup Kilat Sebelum Acara',
+  ],
+  'potong-rambut-panggilan': [
+    'Potong Rambut di Rumah', 'Barber Panggilan Pria dan Anak', 'Potong Rambut Keluarga Panggilan', 'Cukur Rapi dan Rapikan Jenggot',
+    'Potong Rambut Lansia di Rumah', 'Barber Panggilan ke Kantor', 'Potong Rambut Anak Tanpa Drama', 'Fade dan Undercut Panggilan',
+    'Potong Rambut Wanita di Rumah', 'Cukur Bayi dan Balita', 'Paket Cukur Ayah dan Anak', 'Barber Villa dan Hotel',
+  ],
+  'servis-motor-panggilan': [
+    'Servis Motor Panggilan', 'Bengkel Motor Datang ke Rumah', 'Servis Ringan dan Tune Up Motor', 'Servis Motor Matic Panggilan',
+    'Ganti Kampas Rem Motor di Tempat', 'Servis CVT Motor Matic', 'Motor Mogok, Montir Datang', 'Servis Injeksi dan Throttle Body',
+    'Ganti Aki dan Busi Motor', 'Servis Rantai dan Gir Motor Bebek', 'Servis Berkala Motor Kantor', 'Tambal Ban Tubeless Panggilan',
+  ],
+  'tukang-listrik': [
+    'Tukang Listrik Panggilan', 'Perbaikan Korsleting dan MCB', 'Instalasi Listrik Rumah', 'Pasang Stopkontak dan Saklar',
+    'Pasang Lampu dan Downlight', 'Cek Kebocoran Arus Listrik', 'Tambah Daya dan Rapikan Panel', 'Instalasi Listrik Ruko',
+    'Ganti Kabel Lama yang Rawan', 'Pasang Lampu Taman dan Teras', 'Perbaikan Listrik Darurat', 'Pasang Grounding Rumah',
+  ],
+  'dokumentasi-acara': [
+    'Dokumentasi Acara Keluarga', 'Liputan Foto dan Video Acara', 'Dokumentasi Upacara dan Pernikahan', 'Dokumentasi Seminar dan Gathering',
+    'Foto Acara Ulang Tahun Anak', 'Video Highlight Acara Satu Menit', 'Dokumentasi Otonan dan Metatah', 'Foto Peluncuran Produk',
+    'Liputan Konser dan Pentas Kecil', 'Dokumentasi Wisuda dan Kelulusan',
+  ],
+  'servis-mesin-cuci': [
+    'Servis Mesin Cuci Semua Merek', 'Perbaikan Mesin Cuci di Tempat', 'Bersihkan Tabung Mesin Cuci', 'Perbaikan Mesin Cuci Tidak Berputar',
+    'Servis Mesin Cuci Front Loading', 'Ganti Pompa Buang Mesin Cuci', 'Perbaikan Mesin Cuci Bocor', 'Servis Pengering Mesin Cuci Dua Tabung',
+    'Servis Mesin Cuci Laundry Kiloan', 'Perbaikan Panel dan Modul Mesin Cuci',
+  ],
+  'makeup-pengantin': [
+    'Rias Pengantin Bali dan Modern', 'Paket Rias Akad dan Resepsi', 'Makeup Pengantin Natural', 'Rias Pengantin Payas Agung',
+    'Makeup Pengantin Internasional', 'Paket Rias Pengantin dan Keluarga', 'Rias Pengantin Adat Jawa', 'Makeup Pengantin Intimate Wedding',
+  ],
+  'foto-prewedding': [
+    'Prewedding Sawah dan Pantai Bali', 'Paket Foto Prewedding Lengkap', 'Prewedding Candid Ubud', 'Prewedding Matahari Terbenam',
+    'Prewedding Busana Adat Bali', 'Prewedding Studio dan Taman', 'Prewedding Hutan dan Air Terjun', 'Prewedding Kota Tua Denpasar',
+  ],
+  'ganti-oli-panggilan': ['Ganti Oli di Tempat', 'Ganti Oli Mobil dan Motor Panggilan', 'Ganti Oli dan Filter Mobil', 'Ganti Oli Motor Matic Kilat', 'Ganti Oli Armada Kantor'],
+  'foto-produk': ['Foto Produk untuk Toko Online', 'Foto Katalog Produk UMKM', 'Foto Produk Kuliner dan Kerajinan', 'Foto Produk Fesyen dan Aksesori', 'Foto Produk Latar Putih'],
 };
+
+/** Panjang pool judul lama per sub-kategori, hanya supaya `rng.shuffle` di seed memakai PRNG sebanyak dulu. */
+export const LEGACY_TITLE_POOL: Record<SubSlug, number> = {
+  'cuci-mobil-panggilan': 4, 'servis-motor-panggilan': 4, 'ganti-oli-panggilan': 2, 'foto-produk': 3, 'foto-prewedding': 3,
+  'dokumentasi-acara': 4, 'makeup-artist-acara': 4, 'makeup-pengantin': 3, 'potong-rambut-panggilan': 3, 'servis-ac': 4,
+  'tukang-listrik': 3, 'servis-mesin-cuci': 3,
+};
+
+/** Jumlah foto asli per sub-kategori: 8 untuk sub dengan lebih dari 12 listing, selain itu 5 (usulan D304). */
+export const photosPerSub = (slug: SubSlug) => (LISTINGS_PER_SUB[slug] > 12 ? 8 : 5);
+
+/**
+ * Judul dan foto listing simulasi (H141, usulan D304). Per sub-kategori listing
+ * diurutkan menurut id: listing ke-i mendapat judul ke-i, dan foto dibagikan
+ * bergiliran dengan penghitung yang terus berjalan, jadi listing yang
+ * berurutan tidak berbagi foto utama. Dipakai seed dan sim-refresh-demo.
+ * `photoPool(slug)` = jumlah foto tersedia, 0 berarti foto buatan (makePng).
+ */
+export function assignDemoContent(
+  listings: { id: string; slug: SubSlug; photoCount: number }[],
+  photoPool: (slug: SubSlug) => number,
+): Map<string, { title: string; photos: number[] }> {
+  const out = new Map<string, { title: string; photos: number[] }>();
+  const bySlug = new Map<SubSlug, typeof listings>();
+  for (const l of listings) bySlug.set(l.slug, [...(bySlug.get(l.slug) ?? []), l]);
+  for (const [slug, group] of bySlug) {
+    const pool = photoPool(slug);
+    let next = 0;
+    [...group].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).forEach((l, i) => {
+      const title = TITLES[slug][i];
+      if (!title) throw new Error(`Judul ${slug} habis di listing ke-${i + 1} dari ${TITLES[slug].length}`);
+      const photos = Array.from({ length: l.photoCount }, () => (pool > 0 ? next++ % pool : next++));
+      out.set(l.id, { title, photos });
+    });
+  }
+  return out;
+}
 
 export const PITCH: Record<SubSlug, string> = {
   'cuci-mobil-panggilan': 'Kami datang ke rumah atau kantor Anda dengan peralatan lengkap, jadi mobil bisa dicuci tanpa antre di tempat cuci.',

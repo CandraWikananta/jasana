@@ -4,9 +4,12 @@
  * pergeseran waktu order, PNG buatan, dan reset.
  */
 
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { prisma, Prisma } from '@jasana/database';
 import { LISTING_PHOTO_BUCKET } from '../../src/config/constants';
+import { detectFileType } from '../../src/lib/file-signature';
 import { storage } from '../../src/lib/supabase';
 import { witaDateKey } from '../../src/lib/wita';
 
@@ -345,4 +348,30 @@ export async function resetSimulation(options: { photos: boolean }): Promise<Res
     { timeout: 600_000, maxWait: 30_000 },
   );
   return { users: ids.length, orders, files };
+}
+
+// ------------------------------------------------------------- foto override
+
+/** Folder foto override per sub-kategori (D206). Berkasnya di-gitignore, sumbernya di photo-credits.json. */
+export const simPhotoDir = (slug: string) => resolve(__dirname, '../../../../scripts/sim-photos', slug);
+
+const photoCache = new Map<string, { name: string; bytes: Buffer; mime: string }[]>();
+
+/** Gambar override `scripts/sim-photos/<slug>/`, urut nama berkas, PNG atau JPEG menurut magic bytes, paling besar 5 MB. */
+export function simPhotoFiles(slug: string) {
+  if (!photoCache.has(slug)) {
+    const dir = simPhotoDir(slug);
+    const files = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((d) => d.isFile()).map((d) => d.name).sort() : [];
+    photoCache.set(slug, files.flatMap((name) => {
+      if (name === 'SUMBER.txt') return [];
+      const bytes = readFileSync(join(dir, name));
+      const type = detectFileType(bytes);
+      if (bytes.length > 5 * 1024 * 1024 || !type || type.mime === 'application/pdf') {
+        console.warn(`  sim-photos/${slug}/${name} dilewati: bukan PNG/JPEG atau lebih dari 5 MB`);
+        return [];
+      }
+      return [{ name, bytes, mime: type.mime }];
+    }));
+  }
+  return photoCache.get(slug)!;
 }
