@@ -2,7 +2,7 @@
 
 **Artefak frontend 3 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 1.5**, 30 November 2026
+**Versi 1.6**, 30 November 2026
 
 Dokumen ini menurunkan `State-Machine-Order.md` ke sisi antarmuka: untuk setiap status order, apa yang dilihat tiap penampil, tombol apa yang ditawarkan, endpoint mana yang dipanggil, dan kapan tombol itu muncul.
 
@@ -10,7 +10,7 @@ Dokumen ini menurunkan `State-Machine-Order.md` ke sisi antarmuka: untuk setiap 
 
 > **Catatan sinkronisasi.** Sejak versi 1.1, kapabilitas, endpoint aksi, dan event di dokumen ini sudah dicocokkan dengan backend yang berjalan saat W0 bagian 4 (register v2.45, D236 sampai D239). Transisi dan aktor di Bagian 2 cocok dengan `ALLOWED_TRANSITIONS` di `packages/shared`.
 >
-> Versi 1.0 disusun dari register v2.11 (D1 sampai D99) ditambah keputusan lanjutan yang sudah diketahui (D102, D106, D111, D112, D114, D115, D119). Register di repo sudah v2.39 (D1 sampai D203). **Sebelum Fase W3 dan W5**, cocokkan tabel di sini dengan `docs/State-Machine-Order.md`, `docs/Keputusan-Desain-Sistem.md`, dan route `apps/api/src/modules/orders/*` terbaru. Kalau ada yang berbeda, dokumen di repo yang menang. Perbarui matriks ini dulu, baru kodenya.
+> Versi 1.0 disusun dari register v2.11 (D1 sampai D99) ditambah keputusan lanjutan yang sudah diketahui (D102, D106, D111, D112, D114, D115, D119). Sejak v1.1 matriks ini dicocokkan dengan register setiap selesai satu sesi frontend (terakhir register v2.64). **Sebelum setiap fase frontend**, cocokkan tabel di sini dengan `docs/State-Machine-Order.md`, `docs/Keputusan-Desain-Sistem.md`, dan route `apps/api/src/modules/orders/*` terbaru. Kalau ada yang berbeda, dokumen di repo yang menang. Perbarui matriks ini dulu, baru kodenya.
 
 ---
 
@@ -66,7 +66,7 @@ Kolom "Ditonjolkan" berisi informasi utama di banner atas halaman detail. Label 
 |---|---|---|---|
 | C | "Menunggu konfirmasi penyedia" + hitung mundur `response_deadline_at` | Batalkan pesanan | `POST /orders/:id/cancel` (T4) |
 | O, mode SCHEDULED | Kartu pesanan baru: jadwal, alamat, opsi terpilih, total dari server, hitung mundur | **Terima**: dialog memilih penanggung jawab dan pendamping (opsional). **Tolak**: dialog konfirmasi | `POST /orders/:id/accept` dengan `{ assigned_worker_id, crew_worker_ids }` (T1). `POST /orders/:id/reject` (T2) |
-| O, mode AVAILABLE_NOW | Kartu tawaran di dashboard usaha, hitung mundur 5 menit | **Terima**: pilih pekerja **dari daftar penerima tawaran saja** (D70). **Tolak** | `POST /orders/:id/accept` dengan `{ assigned_worker_id }` (T1). `POST /orders/:id/reject` (T2, hanya pemilik, D102). Daftar penerima tawaran dari `GET /orders/:id/offers` (D301) |
+| O, mode AVAILABLE_NOW | Kartu tawaran di dashboard usaha, hitung mundur 5 menit | **Terima**: pilih pekerja **dari daftar penerima tawaran saja** (D70). **Tolak** | `POST /orders/:id/accept` dengan `{ assigned_worker_id }` (T1). `POST /orders/:id/reject` (T2, hanya pemilik, D102). Daftar penerima tawaran dari `GET /orders/:id/offers` (D301). Pemilik yang juga penerima tawaran berstatus OFFERED juga mendapat **Ambil** (D308) |
 | Wo | Kartu tawaran realtime: jasa, jarak ke lokasi, estimasi durasi, hitung mundur | **Ambil**. **Lewati** (menolak tawaran untuk diri sendiri, order tetap hidup untuk penerima lain) | `POST /orders/:id/accept` dengan body kosong (klaim atomik). `POST /orders/:id/decline-offer` tanpa body (D102) |
 | A | Baca saja | | |
 
@@ -83,7 +83,7 @@ Aturan tampilan:
 | Penampil | Ditonjolkan | Aksi | Endpoint dan transisi |
 |---|---|---|---|
 | C | "Menunggu pembayaran" + nama penanggung jawab (`snapshot_assignee_name`) + rincian harga dari server + hitung mundur `payment_deadline_at` | **Bayar sekarang** (aksi utama). Batalkan | `POST /orders/:id/payment` lalu buka `invoice_url` (D286). Endpoint itu idempoten: invoice yang masih berlaku dikembalikan, invoice baru dibuat kalau yang lama kedaluwarsa dan batas bayar belum lewat. Batalkan: `POST /orders/:id/cancel` (T7) |
-| O | "Menunggu pembayaran client" | Batalkan. Ganti penanggung jawab. Atur pendamping (**SCHEDULED saja**) | T7. `PATCH /orders/:id/assignment`. `PUT /orders/:id/crew` |
+| O | "Menunggu pembayaran pelanggan" + hitung mundur `payment_deadline_at` (D311) | Batalkan. Ganti penanggung jawab. Atur pendamping (**SCHEDULED saja**) | T7. `PATCH /orders/:id/assignment`. `PUT /orders/:id/crew` |
 | W | "Kamu ditugaskan. Menunggu pembayaran client" | | |
 | K | "Kamu ikut sebagai pendamping" | | |
 | A | Baca saja | | |
@@ -94,7 +94,7 @@ Pesan dalam order **mulai aktif** pada status ini (Bagian 3.2).
 
 | Penampil | Ditonjolkan | Aksi | Endpoint dan transisi |
 |---|---|---|---|
-| C | SCHEDULED: "Terjadwal" + `scheduled_at`. AVAILABLE_NOW: "Pekerja segera berangkat" | Batalkan, dengan dialog yang menjelaskan dana akan dikembalikan | `POST /orders/:id/cancel` (T9) |
+| C | SCHEDULED: "Terjadwal" + `scheduled_at`. AVAILABLE_NOW: "Pekerja segera berangkat". SCHEDULED yang jadwalnya sudah lewat dan pekerja belum berangkat: "Pekerja belum berangkat. Kamu bisa membatalkan pesanan, dan dananya dikembalikan penuh", tombol Batalkan ditonjolkan (D299) | Batalkan, dengan dialog yang menjelaskan dana akan dikembalikan | `POST /orders/:id/cancel` (T9) |
 | O | Jadwal, penanggung jawab, pendamping | Batalkan. Ganti penanggung jawab. Atur pendamping (SCHEDULED saja) | T9. `PATCH /orders/:id/assignment`. `PUT /orders/:id/crew` |
 | W | Jadwal, alamat, catatan lokasi (`service_notes`), peta | **Berangkat** | `POST /orders/:id/depart` (T8) |
 | K | Jadwal dan alamat | | |
@@ -294,9 +294,10 @@ Socket hanya pemberitahuan. Seluruh perubahan state tetap lewat REST (PRD Backen
 
 | Event | Penerima | Respons UI |
 |---|---|---|
-| `order:status_changed` | Room order | Invalidasi `['orders', 'detail', id]` dan daftar order. Toast singkat kalau perubahan dilakukan pihak lain |
-| `order:offer` | Pekerja terpilih, room provider | Tambah kartu tawaran ke daftar (state lokal, bukan cache detail), tambah angka di judul tab "(1) Tawaran baru" |
-| `order:offer_closed` | Pekerja terpilih, room provider | Hapus kartu tawaran |
+| `order:status_changed` | Room order | Invalidasi `['orders', 'detail', id]` dan daftar order. Toast singkat kalau `actor` bukan penampil sendiri (D298, D311) |
+| `order:offer` | Pekerja terpilih, room provider | Muat ulang daftar tawaran dari server (D307), angka di judul tab "(1) Tawaran baru" ikut berubah (D309) |
+| `order:created` | Room provider | Muat ulang daftar pesanan usaha (D314) |
+| `order:offer_closed` | Pekerja terpilih, room provider | Muat ulang daftar tawaran; toast "Pesanan sudah diambil" kalau yang mengambil bukan tab ini (D307) |
 | `order:assignment_changed` | Room order | Invalidasi detail. Toast ke pekerja lama dan baru |
 | `order:location_update` | Room order | Gerakkan penanda di peta. **Tanpa** invalidasi cache |
 | `order:message` | Room order | Invalidasi `['orders', 'messages', id]`, tambah lencana belum dibaca kalau panel tertutup |
@@ -398,3 +399,4 @@ Paling banyak **satu** aksi bervarian `primary` per hasil. Kalau penampil punya 
 | 1.3 | 29 November 2026 | Bayar selalu lewat `POST /orders/:id/payment` (D286), kunci kode cukup 429 (D111), batas pesan dari parameter (H177). Dari W3c |
 | 1.4 | 29 November 2026 | Teks SETTLED dengan refund sebagian, REFUNDED, dan pembayaran telat memakai `refund` dan `late_payment` (D297). Dari W3d |
 | 1.5 | 30 November 2026 | Pendamping membaca detail tanpa field uang (D300), daftar penerima tawaran lewat `/offers` (D301). Dari sesi pra-W5 |
+| 1.6 | 30 November 2026 | Ambil untuk pemilik penerima tawaran (D308), hitung mundur bayar di kolom O (D311), ajakan batal setelah jadwal lewat (D299), kartu tawaran dari daftar server dan `order:created` di Bagian 5 (D307, D314). Dari W5a |

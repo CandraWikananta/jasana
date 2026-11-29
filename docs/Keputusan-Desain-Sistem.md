@@ -4,9 +4,9 @@
 **Nama sistem:** Jasana
 **Penyusun:** I Nyoman Gede Candra Wikananta (2305551065)
 **Bidang Keahlian:** Sistem Informasi, Teknologi Informasi, Universitas Udayana
-**Versi:** 2.63
-**Terakhir diperbarui:** 30 November 2026 (versi 2.63)
-**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.14 (D241 sampai D298); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, dan W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung). Berikutnya W5, W4, W6, W7, W9, lalu stress test k6 dan UAT
+**Versi:** 2.64
+**Terakhir diperbarui:** 30 November 2026 (versi 2.64)
+**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.15 (D241 sampai D314); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung), dan W5a (pesanan sisi usaha). Berikutnya W5b, W5c, W4, W6, W7, W9, lalu stress test k6 dan UAT
 
 ---
 
@@ -78,7 +78,12 @@
 | Backend pra-W3d: refund di OrderDto, URL kembali invoice, alasan riwayat netral (D290 sampai D292) | 3 | 0 |
 | Frontend: ulasan, komplain, dan banner refund (D293 sampai D298) | 6 | 0 |
 | Pra-W5: order tanpa keberangkatan, akses pendamping, penerima tawaran, alamat, data demo (D299 sampai D304) | 6 | 0 |
+| Frontend: pesanan sisi usaha (D305 sampai D314) | 10 | 0 |
 | Keputusan terbuka tanpa nomor D (Bagian 7) | | 0 |
+
+**Perubahan pada versi 2.64:**
+
+1. Sepuluh keputusan dari W5a, pesanan sisi usaha (D305 sampai D314, Bagian 4BE), termasuk `client_name` di `OrderDto` dan event `order:created` di `main`. H169, H185, H186, H187 ditutup, H188 sampai H190 baru. Design System naik ke v2.15, PRD Backend 2.35, Matriks UI Order 1.6, PRD Frontend 12.1 nomor 7 ditutup
 
 **Perubahan pada versi 2.63:**
 
@@ -2486,6 +2491,27 @@ D299 diputuskan penyusun pada 30 November 2026 dari temuan W3c (H179). D300 samp
 
 ---
 
+## 4BE. Keputusan Versi 2.64 (D305 sampai D314): Pesanan Sisi Usaha
+
+Dari W5a (`/usaha`, `/usaha/pesanan`, `/usaha/pesanan/[id]`), 30 November 2026, dengan satu perubahan backend di `main` (D314). Diuji dengan lima order uji sungguhan ke Listrik Dewata, termasuk tawaran Available Now yang masuk realtime sekitar 6 sampai 7 detik setelah order dibuat. Tidak ada endpoint kandidat pekerja (PRD Frontend 12.1 nomor 7), jadi kandidat disaring di client dari `GET /providers/me/workers` (ACTIVE, `accepts_assignments`, terpetakan ke jasa) dan bentrok jadwal ditangani lewat 409.
+
+| # | Keputusan | Alasan |
+|---|---|---|
+| D305 | **Tab `/usaha/pesanan`: Baru (PENDING_ACCEPTANCE), Berjalan, Selesai, Dibatalkan.** Tab bawaan Baru dengan lencana jumlah dari `meta.total` (teks `sr-only` "n pesanan baru") | Bagi pemilik, pesanan baru adalah antrean kerja yang harus segera ditindaklanjuti; kalau digabung ke Berjalan akan tenggelam |
+| D306 | **Bar aksi di bawah `lg` paling banyak dua slot.** Kalau aksinya lebih dari dua, tampil aksi pertama ditambah tombol "Lainnya" yang membuka sheet bawah "Aksi lainnya" berisi tombol penuh lebar 44 px. Aksi destructive paling bawah, dipisah garis, dan tetap lewat `AlertDialog`. Sheet tertutup saat halaman ditinggal. Mulai `lg` tetap tombol bertumpuk di aside (D282). Pembagian slot oleh fungsi murni `splitBarActions` yang diuji. Menutup H169 | Sheet memberi target sentuh besar di HP. Menu dropdown terlalu kecil untuk jari, dan bar dua baris memakan layar serta tidak bisa bertambah |
+| D307 | **Kartu tawaran di dashboard usaha dari daftar server** `GET /orders?as=provider&status=PENDING_ACCEPTANCE` (query yang sama dipakai lencana tab Baru dan judul tab). `order:offer`, `order:offer_closed`, dan `order:created` hanya memicu ambil ulang, dengan polling 10 detik saat socket putus. Menggantikan "state lokal" di Matriks 5 | Payload event ke room usaha hanya ringkasan. Kartu dari `OrderDto` penuh otomatis konsisten dengan `getOrderActions` dan bebas bug sinkronisasi |
+| D308 | **Pemilik yang juga pekerja dianggap penerima tawaran** kalau dirinya ada di `GET /orders/:id/offers` berstatus OFFERED, sehingga Ambil tampil bersama Terima dan Tolak (Matriks 1). Dialog Terima mode Sekarang hanya menawarkan pekerja berstatus OFFERED (D70, D102) | Pemilik usaha kecil sering ikut bekerja. Pekerja yang sudah menolak atau melewatkan SLA tidak boleh dipilih |
+| D309 | **Judul tab "(n) Tawaran baru" di seluruh halaman `/usaha`**, menghitung tawaran Sekarang yang batas responsnya belum lewat. Judul asli dipulihkan saat n nol atau area ditinggal | Tanpa push notification (H42), judul tab adalah tanda yang terlihat walaupun pemilik membuka tab lain |
+| D310 | **Pemilik INDIVIDUAL menerima tanpa dialog**, dengan penanggung jawab dirinya sendiri | Matriks 2.1 menetapkan tanpa pemilih pekerja dan tanpa pendamping untuk usaha perorangan, jadi dialog hanya menambah ketukan |
+| D311 | **Banner pemilik per status mengikuti kolom O** di Matriks, dengan hitung mundur di PENDING_ACCEPTANCE (batas respons) dan ACCEPTED (batas bayar). COMPLETED menampilkan "Dana ditahan sampai ...", SETTLED memberi tautan "Lihat saldo". Toast status muncul kalau `actor` bukan PROVIDER | Pemilik perlu tahu batas waktu tindakannya dan kapan dana cair |
+| D312 | **Rincian harga pemilik menambah baris "Komisi platform" dan "Pendapatan bersih"** di bawah Total, kecuali di status tab Dibatalkan. Pendamping (harga null, D300) tidak melihat seksi harga. Baris "Pendamping" di Rincian hanya untuk pemilik dan mode Terjadwal (D69) | Uji nyata menemukan "Pendapatan bersih Rp126.000" di pesanan batal, yang menyesatkan |
+| D313 | **Tolak tanpa isian alasan**, konsisten dengan Batalkan di W3b. `reason` tetap opsional di API | Menjaga alur penolakan tetap satu ketukan plus konfirmasi |
+| D314 | **`OrderDto` membawa `client_name`** (nama saja) untuk pemilik, penanggung jawab, dan pendamping, dan **event `order:created` dikirim ke room usaha** saat order Terjadwal dibuat (backend, di `main`). Detail pesanan pemilik menampilkan baris "Pelanggan" | Pemilik dan pekerja perlu tahu siapa yang dilayani (H187). Tanpa event, dashboard tidak memuat order Terjadwal baru secara otomatis (H186) |
+
+**Juga dari W5a:** toast "Pesanan sudah diambil" saat pekerja lain mengambil tawaran (Matriks 2.1), tidak muncul kalau yang mengambil tab ini sendiri. Saat waktu respons habis, Terima nonaktif berlabel "Waktu respons habis" sementara Tolak tetap aktif sesuai Matriks 2.1, dan fokus pindah ke teks status. Komponen `Dialog` shadcn ditambahkan dan disesuaikan dengan `AlertDialog`. Posisi pekerja di peta pemilik saat ON_THE_WAY belum dipasang (opsional di Matriks 2.4). Lima order uji dicatat di Data-Simulasi Bagian 11.
+
+---
+
 ## 5. Alur Sistem End-to-End
 
 ### 5.1 Onboarding
@@ -3180,7 +3206,7 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [ ] **H166** Teks durasi berulang di formulir pesan ("2 Jam" di label opsi D100 dan "Lama pengerjaan 2 jam" di ringkasan). Dirapikan di W9 **(baru, W3a)**
 - [x] **H167** **(ditutup 29 November 2026 di `main`, D290: field `refund`)** `OrderDto` belum membawa nominal refund, sehingga banner REFUNDED hanya menyebut "Dana sudah dikembalikan" tanpa angka (Matriks 2.10). Dikerjakan di `main` sebelum W3d **(baru, W3b)**
 - [x] **H168** **(ditutup 29 November 2026 di `main`, D290: field `late_payment`)** `OrderDto` belum membawa penanda pembayaran telat (D119, Matriks 2.10), sehingga client yang membayar setelah batas tidak melihat penjelasannya. Dikerjakan di `main` **(baru, W3b)**
-- [ ] **H169** `OrderActionBar` di HP dirancang untuk paling banyak dua aksi. Penampil pemilik di W4 dan W5 bisa punya lebih banyak (Terima, Tolak, Tugaskan), perlu pola tambahan seperti menu "Lainnya" **(baru, W3b)**
+- [x] **H169** **(ditutup 30 November 2026 di W5a, D306)** `OrderActionBar` di HP dirancang untuk paling banyak dua aksi. Penampil pemilik di W4 dan W5 bisa punya lebih banyak (Terima, Tolak, Tugaskan), perlu pola tambahan seperti menu "Lainnya" **(baru, W3b)**
 - [x] **H170** **(ditutup 29 November 2026 di `main`: `actor` di payload `order:status_changed`, field lama tetap ada)** `order:status_changed` tidak membawa aktor, sehingga "pihak lain" di D284 ditebak dari mutasi lokal dan toast tidak bisa menyebut siapa yang mengubah. Tambahkan `actor` dari baris history ke payload, dikerjakan di `main` **(baru, W3b)**
 - [x] **H171** **(ditutup 29 November 2026 di `main`, D292. Enam baris riwayat DISPUTED lama di basis data dev masih berbentuk "Sengketa dibuka: KATEGORI" dan tidak dimigrasi; frontend tetap menyembunyikannya)** Alasan riwayat untuk DISPUTED berupa kode mentah yang memuat kata terlarang glosarium ("Sengketa dibuka: POOR_QUALITY"). Sementara frontend menyembunyikannya. Sebaiknya backend menyimpan `reason` netral dan kategori di `metadata` **(baru, W3b)**
 - [x] **H172** **(ditutup 29 November 2026 di W3c, D289)** Tab bawaan detail pesanan pindah ke Pesan begitu pesan dalam order dibangun di W3c (D283) **(baru, W3b)**
@@ -3196,7 +3222,12 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [ ] **H182** Tidak ada event socket untuk perubahan komplain (UNDER_REVIEW, bukti dari pihak lawan, putusan), sehingga kartu komplain mengandalkan polling, fokus jendela, dan refetch berkala **(baru, W3d)**
 - [ ] **H183** `OrderDto.review` tetap memuat ulasan yang disembunyikan admin, sehingga peserta order masih melihatnya di detail pesanan. Putuskan apakah ulasan tersembunyi diberi penanda atau dikosongkan untuk penampil selain admin, sebelum W7 **(baru, W3d)**
 - [ ] **H184** Foto asli listing simulasi (69 foto: 8 untuk sub-kategori dengan lebih dari 12 listing, 5 untuk sisanya), tanpa wajah, logo, atau merek terbaca (D206). Sumbernya API resmi Unsplash (`api.unsplash.com`, access key di `.env`) atau foto yang disediakan penyusun di `scripts/sim-photos/<slug>/`; endpoint internal `unsplash.com/napi` tidak dipakai. Manifest `apps/api/scripts/sim/photo-credits.json` diisi, lalu `sim:refresh-demo` dijalankan tanpa `--tanpa-foto`. README `scripts/sim-photos` ikut menyebut manifest **(baru, pra-W5)**
-- [ ] **H185** Frontend W5: tipe `OrderDto` dengan field uang nullable untuk pendamping (D300), dan dialog Terima memakai `GET /orders/:id/offers` (D301) **(baru, pra-W5)**
+- [x] **H185** **(ditutup 30 November 2026 di W5a: tipe uang nullable dan dialog Terima memakai `/offers`)** Frontend W5: tipe `OrderDto` dengan field uang nullable untuk pendamping (D300), dan dialog Terima memakai `GET /orders/:id/offers` (D301) **(baru, pra-W5)**
+- [x] **H186** **(ditutup 30 November 2026 di `main`, D314)** Order Terjadwal baru tidak memicu event socket ke room usaha **(baru, W5a)**
+- [x] **H187** **(ditutup 30 November 2026 di `main`, D314)** `OrderDto` belum memuat nama pelanggan untuk sisi usaha **(baru, W5a)**
+- [ ] **H188** Di HP, toast sukses bisa menutupi sheet atau dialog bawah selama sekitar 4 detik. Posisi toast mengikuti pola sejak W3 (D272, D282). Dirapikan di W9 **(baru, W5a)**
+- [ ] **H189** Pemilik yang sekaligus penanggung jawab belum punya tombol Berangkat dan aksi lapangan lain di halaman usaha (tombolnya tidak dirender dan dev memberi peringatan, D298). Dikerjakan di W5c **(baru, W5a)**
+- [ ] **H190** `npm run sim:online` di Windows hanya bisa dihentikan paksa, sehingga toggle tidak dikembalikan otomatis, dan lokasi terakhir pekerja yang diisi script tidak dikembalikan sama sekali. Perbaiki penanganan penghentian dan tambahkan perintah pemulihan dari snapshot sebelum dipakai untuk demo **(baru, W5a)**
 - [ ] **H82** Admin fee withdrawal berupa nilai flat yang mengikuti perkiraan biaya payout Xendit **(baru, D84)**. Untuk nominal di atas Rp250.000 biaya sebenarnya sedikit lebih besar dan selisihnya ditanggung platform
 
 ---
@@ -3233,7 +3264,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 
 ## 11. Langkah Berikutnya
 
-1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.14 (D241 sampai D298). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304). Sebelum demo, jalankan `npm run sim:online`. Urutan berikutnya: W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
+1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.15 (D241 sampai D314). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304), W5a (pesanan sisi usaha) selesai (D305 sampai D314). Sebelum demo, jalankan `npm run sim:online` (perhatikan H190). Urutan berikutnya: W5b, W5c, W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
 2. Fase 9 selesai 17 November 2026 setelah evaluasi tiga run (Bagian 4AB dan 4AG). Fase 10 selesai 17 November 2026 (1.004 test lulus, D177 sampai D203), dengan uji sandbox 10a dan 10b lulus dan uji sandbox 10c dijalankan penyusun. Paralel: penyusun menyusun dataset 30 sampai 50 skenario berlabel (H15, D153) dan mencatat model serta batas kuota project Gemini di AI Studio
 3. Selesai: Fase 8 (15 November 2026, 751 test lulus, D131 sampai D150) beserta uji sandbox payout dan refund. Uji sandbox refund PARTIAL hasil putusan sengketa lulus. Sebelumnya Fase 7 (11 November 2026, 627 test lulus) beserta uji sandbox Xendit sungguhan (12 November 2026), sebelumnya audit hutang teknis (9 November 2026) dan sesi perapian (10 November 2026)
 4. Selesai: data simulasi Bali di Supabase dev (D204 sampai D209)
@@ -3311,6 +3342,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 | 2.61 | 29 November 2026 | Hutang backend pra-W3d di `main`: `refund` dan `late_payment` di `OrderDto` (D290), URL kembali invoice (D291), alasan riwayat netral (D292), `actor` di event status. H167, H168, H170, H171, H173, H175 ditutup, H180 baru. PRD Backend v2.32. Tanpa migrasi |
 | 2.62 | 29 November 2026 | Penutup W3 (W3d): `review` di `OrderDto` (D293), kartu ulasan dan `RatingInput` (D294), formulir komplain di tempat (D295), `FileDropzone` multipart (D296), teks banner refund (D297), toast dari `actor` dan jembatan D283 dihapus (D298). Uji Xendit sandbox ujung ke ujung lulus. Design System v2.14, PRD Frontend 5.12 dan 5.13, PRD Backend 2.33, Matriks UI Order 1.4. H181 sampai H183 baru. Tanpa migrasi |
 | 2.63 | 30 November 2026 | Order PAID tanpa keberangkatan (D299), pendamping baca saja tanpa data uang (D300), daftar penerima tawaran (D301), snapshot alamat lengkap (D302), pekerja online demo (D303), judul demo unik diperbarui di tempat (D304). H132, H133, H141, H150, H179 ditutup, H184 dan H185 baru. PRD Backend v2.34, Matriks UI Order 1.5. Tanpa migrasi |
+| 2.64 | 30 November 2026 | Pesanan sisi usaha W5a: tab pemilik (D305), bar aksi HP dengan Lainnya (D306), kartu tawaran dari server (D307), pemilik sebagai penerima tawaran (D308), judul tab (D309), terima INDIVIDUAL tanpa dialog (D310), banner pemilik (D311), baris komisi dan pendamping (D312), tolak tanpa alasan (D313), `client_name` dan `order:created` (D314). H169, H185, H186, H187 ditutup, H188 sampai H190 baru. Design System v2.15, PRD Backend 2.35, Matriks UI Order 1.6. Tanpa migrasi |
 
 ---
 
