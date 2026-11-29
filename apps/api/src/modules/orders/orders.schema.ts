@@ -85,14 +85,26 @@ export const devDeadlineSchema = z.object({ field: z.enum(['response_deadline_at
 const devJobs = Object.keys(DEV_JOBS) as [DevJob, ...DevJob[]];
 export const devJobParamsSchema = z.object({ job: z.enum(devJobs) });
 
+const orderStatus = z.enum([
+  'PENDING_ACCEPTANCE', 'ACCEPTED', 'PAID', 'ON_THE_WAY', 'ARRIVED', 'IN_PROGRESS', 'AWAITING_VERIFICATION',
+  'COMPLETED', 'SETTLED', 'REJECTED', 'EXPIRED', 'PAYMENT_EXPIRED', 'CANCELLED', 'DISPUTED', 'REFUNDED',
+]);
+
+/**
+ * `status=A`, `status=A,B`, atau `status=A&status=B` (Express memberi array). Untuk tab daftar
+ * pesanan frontend yang mencakup beberapa status (usulan D280). Kosong berarti tidak diisi,
+ * sama dengan `queryNumber`.
+ */
+const statusList = z.preprocess((value) => {
+  if (value === undefined) return undefined;
+  const parts = (Array.isArray(value) ? value : [value]).flatMap((v) => (typeof v === 'string' ? v.split(',') : [v]));
+  const cleaned = parts.map((v) => (typeof v === 'string' ? v.trim() : v)).filter((v) => v !== '');
+  return cleaned.length === 0 ? undefined : [...new Set(cleaned)];
+}, z.array(orderStatus).min(1).optional());
+
 export const listOrdersQuerySchema = z.object({
   as: z.enum(['client', 'provider', 'worker']).default('client'),
-  status: z
-    .enum([
-      'PENDING_ACCEPTANCE', 'ACCEPTED', 'PAID', 'ON_THE_WAY', 'ARRIVED', 'IN_PROGRESS', 'AWAITING_VERIFICATION',
-      'COMPLETED', 'SETTLED', 'REJECTED', 'EXPIRED', 'PAYMENT_EXPIRED', 'CANCELLED', 'DISPUTED', 'REFUNDED',
-    ])
-    .optional(),
+  status: statusList,
   ...paginationQuery,
 });
 
