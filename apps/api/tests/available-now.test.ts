@@ -262,6 +262,25 @@ describe.skipIf(!hasTestDatabase)('order Available Now (6d)', () => {
   // decline-offer (D102)
   // -------------------------------------------------------------------------
 
+  describe('GET /orders/:id/offers (H132, usulan D301)', () => {
+    it('pemilik melihat penerima tawaran beserta statusnya, client dan penerima tawaran 403', async () => {
+      online(w.owner, w.w2, w.w3);
+      const order = await createOrder();
+      await decline(order.id, w.w2).expect(200);
+      await prisma.orderOffer.updateMany({ where: { orderId: order.id, workerId: w.w3.workerId }, data: { slaMissedAt: new Date() } });
+
+      const res = await request(app).get(`/api/v1/orders/${order.id}/offers`).set(...auth(w.owner));
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      const status = Object.fromEntries(res.body.data.map((o: { worker_id: string; status: string }) => [o.worker_id, o.status]));
+      expect(status).toEqual({ [w.owner.workerId]: 'OFFERED', [w.w2.workerId]: 'DECLINED', [w.w3.workerId]: 'SLA_MISSED' });
+      expect(res.body.data[0]).toMatchObject({ name: expect.any(String), distance_meters: expect.any(Number), offered_at: expect.any(String) });
+
+      for (const user of [w.client, w.w3]) {
+        expect((await request(app).get(`/api/v1/orders/${order.id}/offers`).set(...auth(user))).status).toBe(403);
+      }
+    });
+  });
+
   describe('POST /orders/:id/decline-offer', () => {
     it('penolakan hanya mengisi declined_at, penolakan terakhir langsung EXPIRED oleh SYSTEM (H95)', async () => {
       online(w.w2, w.w3);

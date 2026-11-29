@@ -292,6 +292,17 @@ Kalau folder `scripts/sim-photos/<slug-sub-kategori>/` berisi gambar, gambar itu
 
 Folder itu di-gitignore kecuali README-nya.
 
+**Sejak 30 November 2026 (D304):** judul dan foto dibagikan per id listing lewat helper `assignDemoContent`, bukan diundi. Judul 130 listing kini unik. Foto asli berlisensi bebas dicatat di manifest `apps/api/scripts/sim/photo-credits.json` (sumber, fotografer, lisensi) dan dibagikan bergiliran per sub-kategori; manifest masih kosong sampai H184 dikerjakan.
+
+### 8.1 Script demo
+
+| Script | Fungsi |
+|---|---|
+| `npm run sim:online --workspace apps/api` | Menyalakan pekerja simulasi online (default 8) selama script berjalan, supaya mode Sekarang tidak kosong saat demo (D303). Tidak memakai jatah login. Ctrl+C mengembalikan toggle. `--sekali` untuk self-check |
+| `npm run sim:refresh-demo --workspace apps/api` | Memperbarui judul dan foto listing simulasi di tempat (D304). Default dry-run, `--apply` untuk menulis, `--tanpa-foto` untuk judul saja. Idempoten |
+
+Judul sudah diterapkan ke basis data dev pada 30 November 2026: 118 dari 130 judul berubah. Order lama tetap menyimpan judul lama di `snapshot_listing_title`.
+
 ---
 
 ## 9. Akun uji Postman dan sandbox

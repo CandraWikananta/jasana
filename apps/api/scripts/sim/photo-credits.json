@@ -1,0 +1,9 @@
+{
+  "license": { "name": "Unsplash License", "url": "https://unsplash.com/license" },
+  "_catatan": "Kredit dan sumber foto listing simulasi (D206, usulan D304). Belum diisi (H184). Per sub: 8 foto untuk servis-ac, cuci-mobil-panggilan, makeup-artist-acara; 5 untuk sisanya. Tanpa wajah, logo, atau merek terbaca. Bentuk entri: { file: '01-<unsplash_id>.jpg', unsplash_id, page_url: 'https://unsplash.com/photos/<id>', photographer, download_url: 'https://images.unsplash.com/photo-...?w=1200&h=900&fit=crop&fm=jpg&q=75' }",
+  "photos": {
+    "servis-ac": [], "cuci-mobil-panggilan": [], "makeup-artist-acara": [], "potong-rambut-panggilan": [],
+    "servis-motor-panggilan": [], "tukang-listrik": [], "dokumentasi-acara": [], "servis-mesin-cuci": [],
+    "makeup-pengantin": [], "foto-prewedding": [], "ganti-oli-panggilan": [], "foto-produk": []
+  }
+}

@@ -19,13 +19,10 @@
 
 import './sim/env';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@jasana/database';
 import { LISTING_PHOTO_BUCKET } from '../src/config/constants';
 import { isAppError } from '../src/lib/errors';
-import { detectFileType } from '../src/lib/file-signature';
 import { haversineKm } from '../src/lib/haversine';
 import { storage } from '../src/lib/supabase';
 import { witaDateKey } from '../src/lib/wita';
@@ -52,9 +49,9 @@ import { CATALOG } from '../../../scripts/catalog-data.mjs';
 import { seedCatalog } from '../../../scripts/seed-catalog.mjs';
 import {
   AREAS, BANKS, BOTH_MODES, DELTAS, DURATION, FAQS, FIRST_NAMES, LAST_NAMES, LISTINGS_PER_SUB, PITCH, PROVIDERS, QTY,
-  REPLIES, REVIEW_TEXT, TITLES, type Area, type ProviderSpec, type SubSlug,
+  REPLIES, REVIEW_TEXT, TITLES, LEGACY_TITLE_POOL, assignDemoContent, type Area, type ProviderSpec, type SubSlug,
 } from './sim/data';
-import { assertTarget, findForeignLinks, makePng, prng, resetSimulation, shiftOrderTimes, SIM_DOMAIN, UAT_DOMAIN, type Rgb, type Rng } from './sim/lib';
+import { assertTarget, findForeignLinks, makePng, prng, resetSimulation, shiftOrderTimes, simPhotoFiles, SIM_DOMAIN, UAT_DOMAIN, type Rgb, type Rng } from './sim/lib';
 
 const PASSWORD = 'Simulasi-Jasana-2026';
 const SEED = 20261117;
@@ -207,6 +204,9 @@ function assertPlanShape() {
   const workers = PROVIDERS.reduce((sum, p) => sum + p.workers, 0);
   if (workers !== 100) problems.push(`pekerja ${workers} != 100`);
   if (PROVIDERS.filter((p) => p.type === 'INDIVIDUAL').some((p) => p.workers !== 1)) problems.push('INDIVIDUAL harus satu pekerja');
+  for (const [s, n] of Object.entries(LISTINGS_PER_SUB) as [SubSlug, number][]) {
+    if (new Set(TITLES[s]).size !== n || TITLES[s].length !== n) problems.push(`judul ${s} harus ${n} judul unik`);
+  }
   if (problems.length > 0) throw new Error(`Rencana data tidak sesuai: ${problems.join('; ')}`);
 }
 
@@ -327,31 +327,12 @@ function optionPrices(def: SubDef, full: boolean) {
   return { out, offered };
 }
 
-/** Gambar override `scripts/sim-photos/<slug>/` (D206), PNG atau JPEG menurut magic bytes. */
-const overrides = new Map<SubSlug, { bytes: Buffer; mime: string }[]>();
-function overrideImages(slug: SubSlug) {
-  if (!overrides.has(slug)) {
-    const dir = resolve(__dirname, '../../../scripts/sim-photos', slug);
-    const files = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((d) => d.isFile()).map((d) => d.name).sort() : [];
-    const images = files.flatMap((name) => {
-      const bytes = readFileSync(join(dir, name));
-      const type = detectFileType(bytes);
-      if (bytes.length > 5 * 1024 * 1024 || !type || type.mime === 'application/pdf') {
-        if (name !== 'SUMBER.txt') console.warn(`  sim-photos/${slug}/${name} dilewati: bukan PNG/JPEG atau lebih dari 5 MB`);
-        return [];
-      }
-      return [{ bytes, mime: type.mime }];
-    });
-    overrides.set(slug, images);
-  }
-  return overrides.get(slug)!;
-}
-
-async function uploadPhoto(provider: RtProvider, slug: SubSlug, variant: number): Promise<string> {
+/** `index` dari assignDemoContent: foto asli ke-index (D206, usulan D304), atau varian PNG buatan kalau folder kosong. */
+async function uploadPhoto(provider: RtProvider, slug: SubSlug, index: number): Promise<string> {
   const def = SUBS.get(slug)!;
   const [from, to] = CATEGORY_COLORS[def.categorySlug]!;
-  const own = overrideImages(slug);
-  const { bytes: png, mime } = own.length > 0 ? own[variant % own.length]! : { bytes: makePng(640, 480, from, to, SUB_ORDER.indexOf(slug), variant), mime: 'image/png' };
+  const own = simPhotoFiles(slug);
+  const { bytes: png, mime } = own.length > 0 ? own[index % own.length]! : { bytes: makePng(640, 480, from, to, SUB_ORDER.indexOf(slug), index + 1), mime: 'image/png' };
   // Folder milik pemilik, persis bentuk signed-url, supaya addPhoto menerimanya.
   // Koneksi ke Storage dev kadang lambat (timeout 15 detik). Coba ulang dengan
   // nama baru setiap percobaan, karena unggahan yang timeout bisa saja sudah
@@ -377,16 +358,18 @@ async function createListings(providers: RtProvider[]) {
       .map((s) => [s.slug as SubSlug, s.id]),
   );
   const now = Date.now();
-  let variant = 0;
+  const photoCount = new Map<string, number>();
   for (const p of providers) {
     const area = areaOf(p.plan.spec.area);
     const acceptors = p.workers.filter((w) => w.accepts);
-    const titles = new Map<SubSlug, string[]>();
+    const shuffled = new Set<SubSlug>();
     for (const [j, slug] of p.plan.spec.listings.entries()) {
       const def = SUBS.get(slug)!;
-      const pool = titles.get(slug) ?? rng.shuffle(TITLES[slug]);
-      titles.set(slug, pool);
-      const title = pool.shift() ?? `${def.name} ${p.plan.spec.name}`;
+      // Judul final dibagikan assignDemoContent setelah semua listing ada (usulan D304). Shuffle tetap dipanggil
+      // dengan panjang pool lama supaya urutan PRNG, dan seluruh data sesudahnya, sama dengan run sebelumnya.
+      if (!shuffled.has(slug)) rng.shuffle(Array.from({ length: LEGACY_TITLE_POOL[slug] }));
+      shuffled.add(slug);
+      const title = TITLES[slug][0]!;
       const span = def.max - def.min;
       const price = round(def.min + span * Math.pow(rng.next(), 1.5) * 0.85, def.max >= 1_000_000 ? 50_000 : 5_000);
       const [dMin, dMax] = DURATION[slug];
@@ -413,16 +396,23 @@ async function createListings(providers: RtProvider[]) {
       } else {
         mapped = [p.workers[0]!]; // D53: INDIVIDUAL terpetakan otomatis saat createListing.
       }
-      // rng.int tetap dipanggil supaya urutan acak sisa data sama dengan run tanpa --foto-maks.
-      for (let n = Math.min(rng.int(1, 3), FOTO_MAKS); n > 0; n -= 1) {
-        await addPhoto(p.ctx, listing.id, { file_url: await uploadPhoto(p, slug, (variant += 1)) });
-      }
+      // rng.int tetap dipanggil supaya urutan acak sisa data sama dengan run tanpa --foto-maks. Foto diunggah di akhir.
+      photoCount.set(listing.id, Math.min(rng.int(1, 3), FOTO_MAKS));
       if (rng.chance(0.55)) await setFaqs(p.ctx, listing.id, { faqs: rng.shuffle(FAQS[slug]).slice(0, rng.int(1, Math.min(3, FAQS[slug].length))) });
       await updateListing(p.ctx, listing.id, { status: 'ACTIVE' });
       p.listings.push({ id: listing.id, slug, title, provider: p, mapped, supportsAn, offered });
     }
     // Listing tayang sehari setelah usaha diverifikasi, bukan hari skrip dijalankan.
     await prisma.listing.updateMany({ where: { providerProfileId: p.id }, data: { createdAt: new Date(now - (p.plan.owner.ageDays - 3) * DAY) } });
+  }
+  // Judul dan foto dibagikan per sub-kategori urut id listing, sama dengan sim-refresh-demo (H141, usulan D304).
+  const all = providers.flatMap((p) => p.listings);
+  const plan = assignDemoContent(all.map((l) => ({ id: l.id, slug: l.slug, photoCount: photoCount.get(l.id)! })), (slug) => simPhotoFiles(slug).length);
+  for (const l of all) {
+    const { title, photos } = plan.get(l.id)!;
+    await prisma.listing.update({ where: { id: l.id }, data: { title } });
+    l.title = title;
+    for (const index of photos) await addPhoto(l.provider.ctx, l.id, { file_url: await uploadPhoto(l.provider, l.slug, index) });
   }
 }
 

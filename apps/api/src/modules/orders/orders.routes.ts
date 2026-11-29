@@ -42,10 +42,10 @@ import {
   verifySchema,
 } from './orders.schema';
 
-const participant = (allowAdmin = false): RequestHandler[] => [
+const participant = (allowAdmin = false, allowCrew = false): RequestHandler[] => [
   requireAuth,
   validate({ params: orderParamsSchema }),
-  requireOrderParticipant({ allowAdmin }),
+  requireOrderParticipant({ allowAdmin, allowCrew }),
 ];
 
 export function createOrdersRouter(): Router {
@@ -53,8 +53,10 @@ export function createOrdersRouter(): Router {
 
   router.post('/', requireAuth, requireEmailVerified, validate({ body: createOrderSchema }), controller.create);
   router.get('/', requireAuth, validate({ query: listOrdersQuerySchema }), controller.list);
-  router.get('/:id', ...participant(true), controller.get);
-  router.get('/:id/history', ...participant(true), controller.history);
+  // Pendamping hanya boleh membaca detail dan riwayat (usulan D300).
+  router.get('/:id', ...participant(true, true), controller.get);
+  router.get('/:id/history', ...participant(true, true), controller.history);
+  router.get('/:id/offers', ...participant(), controller.offers);
   router.post('/:id/accept', ...participant(), validate({ body: acceptOrderSchema }), controller.accept);
   router.post('/:id/reject', ...participant(), validate({ body: reasonSchema }), controller.reject);
   router.post('/:id/decline-offer', ...participant(), controller.declineOffer);

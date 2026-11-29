@@ -15,7 +15,7 @@ import { AppError, Errors } from '../../lib/errors';
 import { haversineKm } from '../../lib/haversine';
 import { pageMeta, skipTake, type Paginated } from '../../lib/pagination';
 import { formatWita, witaDateKey } from '../../lib/wita';
-import { resolveProvider, resolveWorker } from '../access/access.service';
+import { actorFrom, resolveProvider, resolveWorker, type OrderAccess } from '../access/access.service';
 import { toDefinition } from '../catalog/catalog.mapper';
 import { PUBLIC_WHERE } from '../listings/listings.service';
 import { dispatchNotifications } from '../notifications/email-outbox';
@@ -26,7 +26,7 @@ import { getNumberSetting } from '../settings/settings.service';
 import { notifyUsers } from './order-notify';
 import { orderAmounts, priceOptions } from './order-pricing';
 import { withOrderTransaction } from './order-transition.service';
-import { ORDER_INCLUDE, toHistoryDto, toOrderDto, type OrderDto } from './orders.mapper';
+import { ORDER_INCLUDE, redactForCrew, toHistoryDto, toOrderDto, type OrderDto } from './orders.mapper';
 import type { CreateOrderBody, ListOrdersQuery } from './orders.schema';
 
 const HOUR = 3_600_000;
@@ -50,7 +50,26 @@ async function serviceLocation(userId: string, body: CreateOrderBody) {
   }
   const address = await prisma.userAddress.findFirst({ where: { id: body.address_id!, userId } });
   if (!address) throw Errors.notFound('Alamat tidak ditemukan');
-  return { address: address.addressLine, lat: address.latitude.toNumber(), lng: address.longitude.toNumber() };
+  return { address: fullAddress(address), lat: address.latitude.toNumber(), lng: address.longitude.toNumber() };
+}
+
+/**
+ * H150, usulan D302: snapshot memuat kecamatan, kota, dan kode pos, disusun ke
+ * kolom `service_address` yang sudah ada. Segmen yang sudah tertulis di baris
+ * alamat tidak diulang.
+ */
+export function fullAddress(a: { addressLine: string; district: string | null; city: string | null; postalCode: string | null }): string {
+  // Dibandingkan per segmen koma, bukan substring: "Denpasar" tidak boleh hilang hanya karena ada "Denpasar Selatan".
+  const seen = new Set(a.addressLine.split(',').map((s) => s.trim().toLowerCase()));
+  const parts = [a.addressLine.trim()];
+  for (const part of [a.district, a.city, a.postalCode]) {
+    const value = part?.trim();
+    if (value && !seen.has(value.toLowerCase())) {
+      parts.push(value);
+      seen.add(value.toLowerCase());
+    }
+  }
+  return parts.join(', ');
 }
 
 /** Pekerja calon penerima tawaran beserta jaraknya ke client. */
@@ -237,21 +256,44 @@ export async function createOrder(userId: string, body: CreateOrderBody): Promis
   return getOrder(orderId);
 }
 
-export async function getOrder(orderId: string): Promise<OrderDto> {
+export async function getOrder(orderId: string, crewOnly = false): Promise<OrderDto> {
   const [row, reviewWindowDays] = await Promise.all([
     prisma.order.findUniqueOrThrow({ where: { id: orderId }, include: ORDER_INCLUDE }),
     getNumberSetting('review_window_days'),
   ]);
-  return toOrderDto(row, reviewWindowDays);
+  const dto = toOrderDto(row, reviewWindowDays);
+  return crewOnly ? redactForCrew(dto) : dto;
+}
+
+/** H132, usulan D301: daftar penerima tawaran Available Now untuk dialog Terima pemilik (D70). */
+export async function listOffers(access: OrderAccess) {
+  actorFrom(access, ['PROVIDER']);
+  const offers = await prisma.orderOffer.findMany({
+    where: { orderId: access.orderId },
+    select: { workerId: true, distanceMeters: true, offeredAt: true, declinedAt: true, slaMissedAt: true, worker: { select: { displayName: true } } },
+    orderBy: [{ distanceMeters: 'asc' }, { offeredAt: 'asc' }],
+  });
+  return offers.map((o) => ({
+    worker_id: o.workerId,
+    name: o.worker.displayName,
+    distance_meters: o.distanceMeters,
+    status: o.declinedAt ? ('DECLINED' as const) : o.slaMissedAt ? ('SLA_MISSED' as const) : ('OFFERED' as const),
+    offered_at: o.offeredAt.toISOString(),
+    declined_at: o.declinedAt?.toISOString() ?? null,
+    sla_missed_at: o.slaMissedAt?.toISOString() ?? null,
+  }));
 }
 
 /** GET /orders sesuai peran. Pekerja melihat order sebagai penanggung jawab ATAU pendamping (PRD 5.2). */
 export async function listOrders(userId: string, query: ListOrdersQuery): Promise<Paginated<OrderDto>> {
   let where: Prisma.OrderWhereInput;
+  let crewOnly = (_row: { assignedWorkerId: string | null; crew: { worker: { id: string } }[] }) => false;
   if (query.as === 'provider') {
     where = { providerProfileId: (await resolveProvider(userId)).id };
   } else if (query.as === 'worker') {
     const worker = await resolveWorker(userId);
+    // Semua baris di sini milik usaha pekerja itu, jadi pemilik cukup dikenali dari isOwner.
+    crewOnly = (row) => !worker.isOwner && row.assignedWorkerId !== worker.id && row.crew.some((c) => c.worker.id === worker.id);
     where = {
       OR: [
         { assignedWorkerId: worker.id },
@@ -272,7 +314,11 @@ export async function listOrders(userId: string, query: ListOrdersQuery): Promis
     ]),
     getNumberSetting('review_window_days'),
   ]);
-  return { items: rows.map((row) => toOrderDto(row, reviewWindowDays)), meta: pageMeta(query, total) };
+  const items = rows.map((row) => {
+    const dto = toOrderDto(row, reviewWindowDays);
+    return crewOnly(row) ? redactForCrew(dto) : dto;
+  });
+  return { items, meta: pageMeta(query, total) };
 }
 
 export async function getOrderHistory(orderId: string) {

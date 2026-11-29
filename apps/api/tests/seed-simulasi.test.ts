@@ -10,12 +10,15 @@
  *   targetReason       listing akun uji .test dan listing di taksonomi nonaktif (D208), bukan @sim/@uat
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Express } from 'express';
 import { prisma } from '@jasana/database';
 import { createApp } from '../src/app';
 import { witaDateKey } from '../src/lib/wita';
 import { settleDeliveries } from '../src/modules/notifications/email-outbox';
+import { assignDemoContent, LISTINGS_PER_SUB, photosPerSub, TITLES, type SubSlug } from '../scripts/sim/data';
 import { assertTarget, findForeignLinks, resetSimulation, shiftOrderTimes, SIM_DOMAIN } from '../scripts/sim/lib';
 import { hasTestDatabase, resetDatabase } from './helpers/integration';
 import { acceptedScheduledOrder, fundWallet, HOUR, newUser, newWorld, type World } from './helpers/orders';
@@ -171,5 +174,51 @@ describe.skipIf(!hasTestDatabase)('seed simulasi: data', () => {
     expect(await prisma.user.count({ where: { id: outsider.id } })).toBe(1);
     expect(await prisma.notification.findMany({ where: { userId: outsider.id }, select: { referenceId: true } })).toEqual([{ referenceId: null }]);
     expect(await runVerificationQuery('V1')).toEqual([]);
+  });
+});
+
+describe('judul dan foto data demo (H141, usulan D304)', () => {
+  const slugs = Object.keys(LISTINGS_PER_SUB) as SubSlug[];
+
+  it('setiap sub-kategori punya judul unik sebanyak listing-nya', () => {
+    for (const slug of slugs) {
+      expect(TITLES[slug].length, slug).toBe(LISTINGS_PER_SUB[slug]);
+      expect(new Set(TITLES[slug]).size, slug).toBe(LISTINGS_PER_SUB[slug]);
+    }
+    const all = slugs.flatMap((s) => TITLES[s]);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('assignDemoContent: urut id, judul ke-i, foto bergiliran tanpa foto utama kembar di listing berurutan', () => {
+    const ids = ['c', 'a', 'd', 'b', 'e'];
+    const plan = assignDemoContent(ids.map((id, i) => ({ id, slug: 'servis-ac' as const, photoCount: (i % 3) + 1 })), () => 5);
+    expect(['a', 'b', 'c', 'd', 'e'].map((id) => plan.get(id)!.title)).toEqual(TITLES['servis-ac'].slice(0, 5));
+    const sorted = ['a', 'b', 'c', 'd', 'e'].map((id) => plan.get(id)!.photos);
+    for (let i = 1; i < sorted.length; i += 1) expect(sorted[i]![0]).not.toBe(sorted[i - 1]![0]);
+    expect(sorted.flat().every((n) => n >= 0 && n < 5)).toBe(true);
+    // Hasilnya hanya bergantung pada id, bukan urutan masukan.
+    expect(assignDemoContent([...ids].reverse().map((id, i) => ({ id, slug: 'servis-ac' as const, photoCount: ((4 - i) % 3) + 1 })), () => 5)).toEqual(plan);
+  });
+
+  // shortcut: foto boleh belum ada (H184), jadi sub kosong lolos. Kelengkapan dipaksa sim-refresh-demo saat dijalankan tanpa --tanpa-foto.
+  it('photo-credits.json: tiap sub kosong atau lengkap, lisensi dan sumber terisi, unduhan 4:3 lebar 1200', () => {
+    const credits = JSON.parse(readFileSync(resolve(__dirname, '../scripts/sim/photo-credits.json'), 'utf8'));
+    expect(credits.license.name).toBe('Unsplash License');
+    const ids: string[] = [];
+    for (const slug of slugs) {
+      const photos = credits.photos[slug] as { file: string; unsplash_id: string; page_url: string; photographer: string; download_url: string }[];
+      expect([0, photosPerSub(slug)], slug).toContain(photos?.length);
+      for (const p of photos) {
+        expect(p.file).toMatch(/^\d{2}-[\w-]+\.jpg$/);
+        expect(p.page_url).toMatch(/^https:\/\/unsplash\.com\/photos\//);
+        expect(p.photographer.length).toBeGreaterThan(0);
+        const url = new URL(p.download_url);
+        expect(url.hostname).toBe('images.unsplash.com');
+        expect([url.searchParams.get('w'), url.searchParams.get('h'), url.searchParams.get('fit'), url.searchParams.get('fm')]).toEqual(['1200', '900', 'crop', 'jpg']);
+        ids.push(p.unsplash_id);
+      }
+      expect([...photos.map((p) => p.file)].sort(), slug).toEqual(photos.map((p) => p.file));
+    }
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
