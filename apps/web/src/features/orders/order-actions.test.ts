@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { Me } from "@/types/api/auth"
 import type { OrderDetail, VerificationCodeDto } from "@/types/api/order"
 import { IDS, ME, NOW, at, makeOrder } from "./order-actions.fixtures"
-import { CLIENT_ACTION_IDS, getOrderActions, getViewer, type OrderActionContext } from "./order-actions"
+import { CLIENT_ACTION_IDS, getOrderActions, getViewer, OWNER_ACTION_IDS, splitBarActions, type OrderActionContext } from "./order-actions"
 
 const STATUSES = Object.keys(ALLOWED_TRANSITIONS) as OrderStatus[]
 
@@ -324,6 +324,33 @@ describe("kolom OrderDto H131", () => {
         for (const id of ids(orderIn(status, v), ME.client)) expect(handled.has(id), `${status} ${id}`).toBe(true)
       }
     }
+  })
+
+  it("W5a: setiap aksi yang ditawarkan ke pemilik (termasuk sebagai penerima tawaran) punya handler di area usaha", () => {
+    const handled = new Set<string>(OWNER_ACTION_IDS)
+    const variants: Partial<OrderDetail>[] = [{}, NOW_MODE, { dispute: { id: "50000000-0000-4000-8000-000000000001", status: "OPEN" } }]
+    for (const status of STATUSES) {
+      for (const v of variants) {
+        for (const me of [ME.owner, ME.individualOwner]) {
+          for (const offered of [false, true]) {
+            for (const id of ids(orderIn(status, v), me, undefined, offered)) expect(handled.has(id), `${status} ${id}`).toBe(true)
+          }
+        }
+      }
+    }
+  })
+
+  it("usulan D306: bar HP paling banyak dua slot, sisanya ke Lainnya dengan yang berbahaya terpisah", () => {
+    const dua = actionsFor(orderIn("PENDING_ACCEPTANCE"), ME.owner)
+    expect(splitBarActions(dua)).toEqual({ inline: dua, more: [], moreDanger: [] })
+    const tiga = splitBarActions(actionsFor(orderIn("PAID"), ME.owner))
+    expect(tiga.inline.map((a) => a.id)).toEqual(["reassign"])
+    expect(tiga.more.map((a) => a.id)).toEqual(["edit_crew"])
+    expect(tiga.moreDanger.map((a) => a.id)).toEqual(["cancel"])
+    const tawaran = splitBarActions(actionsFor(orderIn("PENDING_ACCEPTANCE", NOW_MODE), ME.owner, undefined, true))
+    expect(tawaran.inline.map((a) => a.id)).toEqual(["claim"])
+    expect(tawaran.more.map((a) => a.id)).toEqual(["accept"])
+    expect(tawaran.moreDanger.map((a) => a.id)).toEqual(["reject"])
   })
 
   it("setiap aksi punya label proses berakhiran elipsis", () => {

@@ -26,6 +26,26 @@ export interface OrderPayment {
   paid_at: string | null
 }
 
+export interface OrderPrice {
+  listing_base_amount: number
+  options: PricedLine[]
+  options_amount: number
+  total_amount: number
+  platform_fee: number
+  provider_earning: number
+}
+
+/** GET /orders/:id/offers, khusus pemilik (D301), urut terdekat. */
+export interface OrderOfferRecipient {
+  worker_id: string
+  name: string
+  distance_meters: number
+  status: "OFFERED" | "DECLINED" | "SLA_MISSED"
+  offered_at: string
+  declined_at: string | null
+  sla_missed_at: string | null
+}
+
 export interface OrderDetail {
   id: string
   order_number: string
@@ -35,6 +55,8 @@ export interface OrderDetail {
   /** H131: `scheduled_at` dikurangi jeda boleh berangkat. Null untuk AVAILABLE_NOW. */
   depart_available_at: string | null
   client_id: string
+  /** H187 (usulan D314): nama pelanggan saja, tanpa kontak. */
+  client_name: string
   provider: { id: string; business_name: string | null; provider_type: ProviderType }
   listing: { id: string; title: string }
   assigned_worker: { id: string; name: string | null } | null
@@ -49,14 +71,8 @@ export interface OrderDetail {
   }
   duration_minutes: number | null
   attributes: Record<string, unknown>
-  price: {
-    listing_base_amount: number
-    options: PricedLine[]
-    options_amount: number
-    total_amount: number
-    platform_fee: number
-    provider_earning: number
-  }
+  /** Null untuk pendamping (D300, H185), seperti payment, refund, dan late_payment. */
+  price: OrderPrice | null
   response_deadline_at: string | null
   payment_deadline_at: string | null
   payment: OrderPayment | null

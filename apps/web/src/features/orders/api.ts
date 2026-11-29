@@ -1,7 +1,7 @@
 import type { OrderStatus } from "@jasana/shared"
 import { apiFetch } from "@/lib/api-client"
 import type { DisputeCategory, DisputeDetail, DisputeDto, EvidenceDto } from "@/types/api/dispute"
-import type { OrderDetail, OrderHistoryEntry, OrderReview, OrderMessageDto, OrderPayment, VerificationCodeDto } from "@/types/api/order"
+import type { OrderDetail, OrderHistoryEntry, OrderOfferRecipient, OrderReview, OrderMessageDto, OrderPayment, VerificationCodeDto } from "@/types/api/order"
 import type { CreateOrderBody } from "./order-form"
 
 const path = (id: string, rest = "") => `/orders/${encodeURIComponent(id)}${rest}`
@@ -15,9 +15,39 @@ export async function getOrder(id: string): Promise<OrderDetail> {
   return (await apiFetch<OrderDetail>(path(id))).data
 }
 
-/** GET /orders sebagai client, `status` berupa daftar (usulan D280). */
-export function listOrders(params: { status: OrderStatus[]; page: number; limit: number }) {
-  return apiFetch<OrderDetail[]>("/orders", { query: { status: params.status.join(","), page: params.page, limit: params.limit } })
+/** GET /orders per peran (`as`), `status` berupa daftar (usulan D280). */
+export function listOrders(params: { as: "client" | "provider"; status: OrderStatus[]; page: number; limit: number }) {
+  return apiFetch<OrderDetail[]>("/orders", {
+    query: { as: params.as, status: params.status.join(","), page: params.page, limit: params.limit },
+  })
+}
+
+/**
+ * POST /orders/:id/accept (T1). Pemilik selalu mengirim penanggung jawab; pendamping hanya Terjadwal (D69,
+ * D70). Body kosong berarti klaim oleh penerima tawaran. Tanpa nominal apa pun (aturan web 2).
+ */
+export async function acceptOrder(id: string, body: { assigned_worker_id?: string; crew_worker_ids?: string[] }): Promise<OrderDetail> {
+  return (await apiFetch<OrderDetail>(path(id, "/accept"), { method: "POST", body: JSON.stringify(body) })).data
+}
+
+/** POST /orders/:id/reject (T2), hanya pemilik (D102). Alasan opsional dan tidak dikumpulkan (usulan D313). */
+export async function rejectOrder(id: string): Promise<OrderDetail> {
+  return (await apiFetch<OrderDetail>(path(id, "/reject"), { method: "POST", body: JSON.stringify({}) })).data
+}
+
+/** PATCH /orders/:id/assignment (D44), sebelum ON_THE_WAY. */
+export async function changeAssignment(id: string, workerId: string): Promise<OrderDetail> {
+  return (await apiFetch<OrderDetail>(path(id, "/assignment"), { method: "PATCH", body: JSON.stringify({ assigned_worker_id: workerId }) })).data
+}
+
+/** PUT /orders/:id/crew (D69): mengganti seluruh daftar pendamping, Terjadwal saja. */
+export async function setCrew(id: string, workerIds: string[]): Promise<OrderDetail> {
+  return (await apiFetch<OrderDetail>(path(id, "/crew"), { method: "PUT", body: JSON.stringify({ crew_worker_ids: workerIds }) })).data
+}
+
+/** GET /orders/:id/offers (D301): daftar penerima tawaran untuk dialog Terima pemilik. */
+export async function listOrderOffers(id: string): Promise<OrderOfferRecipient[]> {
+  return (await apiFetch<OrderOfferRecipient[]>(path(id, "/offers"))).data
 }
 
 export async function getOrderHistory(id: string): Promise<OrderHistoryEntry[]> {

@@ -39,6 +39,16 @@ export interface OrderOfferClosedPayload {
   reason: "CLAIMED" | "EXPIRED"
 }
 
+/** H186 (usulan D314): order Terjadwal baru, ke room provider saja. Ringkasan tanpa nominal. */
+export interface OrderCreatedPayload {
+  order_id: string
+  order_number: string
+  listing_title: string
+  booking_mode: "SCHEDULED"
+  scheduled_at: string
+  response_deadline_at: string
+}
+
 /** Hanya relay, tidak ditulis ke basis data (D112). */
 export interface OrderLocationUpdatePayload {
   order_id: string
@@ -64,6 +74,7 @@ export interface ServerEvents {
   "order:assignment_changed": OrderAssignmentChangedPayload
   "order:offer": OrderOfferPayload
   "order:offer_closed": OrderOfferClosedPayload
+  "order:created": OrderCreatedPayload
   "order:location_update": OrderLocationUpdatePayload
   "order:message": OrderMessageDto
   "notification:new": NotificationPayload
@@ -90,8 +101,12 @@ export function invalidationsFor(event: string, payload: unknown): QueryKey[] {
     case "order:message":
       return id ? [qk.orders.messages(id)] : []
     case "order:offer":
-    case "order:offer_closed":
       return [qk.worker.orders, qk.orders.lists]
+    case "order:offer_closed":
+      // Daftar penerima di dialog Terima pemilik ikut basi (D301).
+      return id ? [qk.worker.orders, qk.orders.lists, qk.orders.offers(id)] : [qk.worker.orders, qk.orders.lists]
+    case "order:created":
+      return [qk.orders.lists]
     case "notification:new":
       return [qk.notifications]
     // order:location_update menggerakkan penanda peta lewat onSocketEvent, tanpa invalidasi.

@@ -120,8 +120,8 @@ describe("getOrderBanner, penampil client", () => {
     expect(banner({ status: "AWAITING_VERIFICATION" })).toMatchObject({ title: "Pekerja menandai pekerjaan selesai" })
   })
 
-  it("penampil lain belum punya banner", () => {
-    expect(banner({ status: "PAID" }, ME.owner)).toBeNull()
+  it("pekerja belum punya banner (W5b), pemilik punya (usulan D311)", () => {
+    expect(banner({ status: "PAID" }, ME.owner)?.title).toBeTruthy()
     expect(banner({ status: "PAID" }, ME.worker)).toBeNull()
   })
 })

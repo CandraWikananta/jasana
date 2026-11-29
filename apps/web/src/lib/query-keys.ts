@@ -16,7 +16,11 @@ export const qk = {
     verification: (id: string) => ["orders", "verification", id] as const,
     /** Kunci mutasi aksi pada satu order, untuk membedakan perubahan milik tab ini (usulan D284). */
     action: (id: string) => ["orders", "action", id] as const,
+    /** Penerima tawaran Available Now (D301), khusus pemilik. */
+    offers: (id: string) => ["orders", "offers", id] as const,
   },
+  /** Pekerja ACTIVE usaha milik penampil, untuk dialog Terima dan pendamping. */
+  providerWorkers: ["provider", "workers"] as const,
   /** Detail komplain beserta signed URL bukti (10 menit), jadi tidak disimpan lama. */
   disputes: { detail: (id: string) => ["disputes", "detail", id] as const },
   worker: { orders: ["worker", "orders"] as const },

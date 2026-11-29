@@ -23,6 +23,7 @@ import { formatTanggalJam } from "@/lib/time"
 import type { OrderDetail as Order } from "@/types/api/order"
 import { getOrderActions, type OrderActionContext, type OrderActionId, type Viewer } from "../order-actions"
 import { getOrderBanner, type OrderBannerContext } from "../order-banner"
+import { earnsForProvider } from "../order-list"
 import { unreadFromOtherSide, mergeMessages } from "../order-messages"
 import { useOrderMessages } from "../queries"
 import { OrderMessagesPanel } from "./order-messages-panel"
@@ -152,12 +153,21 @@ export function OrderDetail({
                     Lihat halaman jasa
                   </Link>
                 </Row>
-                {order.provider.business_name && <Row term="Penyedia">{order.provider.business_name}</Row>}
+                {/* Pemilik melihat usahanya sendiri, jadi barisnya diganti nama pelanggan (H187). */}
+                {viewer.isOwner ? (
+                  <Row term="Pelanggan">{order.client_name}</Row>
+                ) : (
+                  order.provider.business_name && <Row term="Penyedia">{order.provider.business_name}</Row>
+                )}
                 <Row term="Jadwal">
                   {order.scheduled_at ? formatTanggalJam(order.scheduled_at) : `Sekarang, dipesan ${formatTanggalJam(order.created_at)}`}
                 </Row>
                 {order.duration_minutes !== null && <Row term="Lama pengerjaan">{formatDurasi(order.duration_minutes)}</Row>}
                 <Row term="Penanggung jawab">{order.assigned_worker?.name ?? "Belum ditentukan"}</Row>
+                {/* D69: pendamping tidak pernah ditampilkan ke client; pemilik melihatnya di mode Terjadwal. */}
+                {viewer.isOwner && order.booking_mode === "SCHEDULED" && (
+                  <Row term="Pendamping">{order.crew.length > 0 ? order.crew.map((c) => c.display_name).join(", ") : "Tidak ada"}</Row>
+                )}
                 <Row term="Alamat">
                   <span className="break-words">{order.service.address}</span>
                   {order.service.notes && <span className="block break-words text-muted-foreground">{order.service.notes}</span>}
@@ -173,12 +183,15 @@ export function OrderDetail({
         </div>
 
         <aside className="flex min-w-0 flex-col gap-5 rounded-lg border border-border bg-card p-4 md:p-5 lg:sticky lg:top-24 lg:col-span-2 lg:row-span-2">
-          <section aria-labelledby="judul-harga" className="flex flex-col gap-4">
-            <h2 id="judul-harga" className="text-h3 font-semibold">
-              Rincian harga
-            </h2>
-            <PriceBreakdown price={order.price} />
-          </section>
+          {/* Null untuk pendamping (D300, H185): tanpa seksi harga. */}
+          {order.price && (
+            <section aria-labelledby="judul-harga" className="flex flex-col gap-4">
+              <h2 id="judul-harga" className="text-h3 font-semibold">
+                Rincian harga
+              </h2>
+              <PriceBreakdown price={order.price} earning={viewer.isOwner && earnsForProvider(order.status) ? order.price : undefined} />
+            </section>
+          )}
           <OrderActionBar
             actions={actions}
             onRun={(action) => handlers[action.id]?.() ?? Promise.resolve()}

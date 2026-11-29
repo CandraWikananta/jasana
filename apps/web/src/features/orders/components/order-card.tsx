@@ -8,12 +8,25 @@ import type { OrderDetail } from "@/types/api/order"
 
 const FRAME = "rounded-lg border border-border bg-card text-card-foreground"
 
-/** Kartu daftar pesanan: seluruh kartu satu tautan, pola ListingCard (DS 6.2). */
-export function OrderCard({ order }: { order: OrderDetail }) {
+/**
+ * Kartu daftar pesanan: seluruh kartu satu tautan, pola ListingCard (DS 6.2). Area usaha mengganti
+ * tujuannya dan menyembunyikan nama usaha (usahanya sendiri); `extra` untuk hitung mundur di dashboard.
+ */
+export function OrderCard({
+  order,
+  href = `/pesanan/${order.id}`,
+  showProvider = true,
+  extra,
+}: {
+  order: OrderDetail
+  href?: string
+  showProvider?: boolean
+  extra?: React.ReactNode
+}) {
   const when = order.scheduled_at ? formatTanggalJam(order.scheduled_at) : `Dipesan ${formatTanggalJam(order.created_at)}`
   return (
     <Link
-      href={`/pesanan/${order.id}`}
+      href={href}
       className={`group flex flex-col gap-3 p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${FRAME}`}
     >
       <div className="flex flex-wrap gap-2">
@@ -22,14 +35,15 @@ export function OrderCard({ order }: { order: OrderDetail }) {
       </div>
       <div className="flex min-w-0 flex-col gap-0.5">
         <h2 className="line-clamp-2 font-semibold break-words group-hover:underline">{order.listing.title}</h2>
-        {order.provider.business_name && <p className="truncate text-sm text-muted-foreground">{order.provider.business_name}</p>}
+        {showProvider && order.provider.business_name && <p className="truncate text-sm text-muted-foreground">{order.provider.business_name}</p>}
         <p className="text-sm text-muted-foreground">{when}</p>
+        {extra}
       </div>
       <div className="flex items-baseline justify-between gap-4 border-t border-border pt-3">
         <span translate="no" className="min-w-0 truncate text-xs font-medium text-muted-foreground tabular-nums">
           {order.order_number}
         </span>
-        <MoneyText amount={order.price.total_amount} className="shrink-0 font-semibold" />
+        {order.price && <MoneyText amount={order.price.total_amount} className="shrink-0 font-semibold" />}
       </div>
     </Link>
   )

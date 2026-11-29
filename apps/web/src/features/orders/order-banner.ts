@@ -30,13 +30,22 @@ export interface OrderBannerContext {
   payment?: PaymentReturn | null
 }
 
-/** Teks banner untuk penampil client. Penampil lain menyusul di W4 dan W5 (null = tanpa banner). */
+/** Teks banner per penampil: client (W3) dan pemilik (W5a). Pekerja menyusul di W5b (null = tanpa banner). */
 export function getOrderBanner(order: OrderDetail, viewer: Viewer, now: Date, ctx: OrderBannerContext = {}): OrderBanner | null {
-  // shortcut: banner baru untuk client; tambahkan cabang pemilik dan pekerja saat area W4 dan W5 memakai OrderDetail.
-  if (!viewer.isClient) return null
+  if (viewer.isClient) return clientBanner(order, now, ctx)
+  if (viewer.isOwner) return ownerBanner(order, now)
+  // shortcut: penanggung jawab dan pendamping mendapat banner di W5b (area pekerja).
+  return null
+}
+
+const timedFor = (order: OrderDetail, now: Date) => {
   const waiting = isAwaitingSystem(order, now)
-  const timed = (until: string | null, label: string) =>
-    waiting ? { waiting: true } : until ? { countdown: { until, label } } : {}
+  return (until: string | null, label: string) => (waiting ? { waiting: true } : until ? { countdown: { until, label } } : {})
+}
+
+function clientBanner(order: OrderDetail, now: Date, ctx: OrderBannerContext): OrderBanner {
+  const waiting = isAwaitingSystem(order, now)
+  const timed = timedFor(order, now)
   const name = order.assigned_worker?.name ?? null
   const pesanUlang = { href: `/listing/${order.listing.id}`, label: "Pesan ulang" }
 
@@ -128,6 +137,93 @@ export function getOrderBanner(order: OrderDetail, viewer: Viewer, now: Date, ct
         body: "Pembayaranmu untuk pesanan ini dikembalikan.",
         ...(order.refund ? { refund: order.refund } : {}),
       }
+  }
+}
+
+/**
+ * Kolom O Matriks Bagian 2 (usulan D311). Hitung mundur di PENDING_ACCEPTANCE dan ACCEPTED (Matriks 3.1).
+ * Uang usaha disebut "dana" dan "saldo" sesuai glosarium DS 9.2.
+ */
+function ownerBanner(order: OrderDetail, now: Date): OrderBanner {
+  const timed = timedFor(order, now)
+  const name = order.assigned_worker?.name ?? null
+  const pj = name ? ` Penanggung jawab: ${name}.` : ""
+  const now_ = order.booking_mode === "AVAILABLE_NOW"
+
+  switch (order.status) {
+    case "PENDING_ACCEPTANCE":
+      return now_
+        ? {
+            tone: "warning",
+            title: "Tawaran pesanan sekarang",
+            body: "Terima dan pilih dari pekerja yang ditawari, atau tolak. Pekerja yang ditawari juga bisa mengambilnya.",
+            ...timed(order.response_deadline_at, "Sisa waktu respons"),
+          }
+        : {
+            tone: "warning",
+            title: "Pesanan baru menunggu responsmu",
+            body: "Terima dan pilih penanggung jawab, atau tolak sebelum waktunya habis.",
+            ...timed(order.response_deadline_at, "Sisa waktu respons"),
+          }
+    case "ACCEPTED":
+      return {
+        tone: "warning",
+        title: "Menunggu pembayaran pelanggan",
+        body: `Pekerjaan dimulai setelah pelanggan membayar.${pj}`,
+        ...timed(order.payment_deadline_at, "Batas bayar pelanggan"),
+      }
+    case "PAID":
+      return order.booking_mode === "SCHEDULED" && order.scheduled_at
+        ? { tone: "info", title: `Terjadwal ${formatTanggalJam(order.scheduled_at)}`, body: `Pelanggan sudah membayar.${pj}` }
+        : { tone: "info", title: "Pekerja segera berangkat", body: `Pelanggan sudah membayar.${pj}` }
+    case "ON_THE_WAY":
+      return { tone: "info", title: "Pekerja dalam perjalanan", body: `${name ?? "Penanggung jawab"} sedang menuju lokasi pelanggan.` }
+    case "ARRIVED":
+      return { tone: "info", title: "Pekerja sudah tiba", body: `${name ?? "Penanggung jawab"} sudah sampai di lokasi pelanggan.` }
+    case "IN_PROGRESS":
+      return { tone: "info", title: "Sedang dikerjakan", body: "Pekerjaan sedang berlangsung." }
+    case "AWAITING_VERIFICATION":
+      // Kode tidak pernah ditampilkan ke pemilik (D60, Matriks 2.7).
+      return { tone: "warning", title: "Menunggu kode dari pelanggan", body: "Penanggung jawab memasukkan kode verifikasi yang diberikan pelanggan." }
+    case "COMPLETED":
+      return {
+        tone: "success",
+        title: "Pesanan selesai",
+        body: order.settlement_due_at
+          ? `Dana ditahan sampai ${formatTanggalJam(order.settlement_due_at)}, lalu masuk saldo usaha.`
+          : "Dana ditahan sampai masa komplain berakhir, lalu masuk saldo usaha.",
+      }
+    case "SETTLED":
+      return {
+        tone: "success",
+        title: "Dana sudah masuk saldo",
+        body: order.refund ? "Komplain sudah diputus. Sebagian dana dikembalikan ke pelanggan, sisanya masuk saldo usaha." : "Pendapatan pesanan ini sudah masuk saldo usaha.",
+        link: { href: "/usaha/saldo", label: "Lihat saldo" },
+      }
+    case "DISPUTED":
+      return {
+        tone: "destructive",
+        title: "Dalam komplain",
+        body: order.dispute ? `Status komplain: ${DISPUTE_STATUS_META[order.dispute.status].label}.` : "Komplain sedang ditangani admin.",
+      }
+    case "REJECTED":
+      return { tone: "neutral", title: "Kamu menolak pesanan ini", body: "Pelanggan sudah diberi tahu." }
+    case "EXPIRED":
+      return {
+        tone: "neutral",
+        title: "Kedaluwarsa tanpa respons",
+        body: now_ ? "Tawaran tidak diambil sebelum waktunya habis." : "Pesanan tidak direspons sebelum batas waktunya.",
+      }
+    case "PAYMENT_EXPIRED":
+      return { tone: "neutral", title: "Pelanggan tidak membayar", body: "Pesanan berakhir karena batas pembayaran lewat." }
+    case "CANCELLED": {
+      const by =
+        order.cancelled_by === "PROVIDER" ? "Kamu" : order.cancelled_by ? capitalize(ORDER_ACTOR_LABEL[order.cancelled_by]) : null
+      const who = by ? `${by} membatalkan pesanan ini.` : "Pesanan ini dibatalkan."
+      return { tone: "neutral", title: "Pesanan dibatalkan", body: order.paid_at ? `${who} Dana dikembalikan ke pelanggan.` : who }
+    }
+    case "REFUNDED":
+      return { tone: "neutral", title: "Dana dikembalikan ke pelanggan", body: "Pembayaran pesanan ini dikembalikan ke pelanggan." }
   }
 }
 

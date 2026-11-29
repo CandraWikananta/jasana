@@ -249,3 +249,26 @@ export function getOrderActions(
  */
 export const CLIENT_ACTION_IDS = ["cancel", "pay", "request_new_code", "review", "open_dispute", "add_evidence"] as const satisfies readonly OrderActionId[]
 export type ClientActionId = (typeof CLIENT_ACTION_IDS)[number]
+
+/**
+ * Aksi yang punya handler di /usaha/pesanan/[id] dan dashboard usaha. Aksi pelaksanaan pemilik yang juga
+ * penanggung jawab (Berangkat dan seterusnya) menyusul di W5c, jadi belum ada di sini.
+ */
+export const OWNER_ACTION_IDS = [
+  "accept", "reject", "claim", "reassign", "edit_crew", "cancel", "open_dispute", "add_evidence",
+] as const satisfies readonly OrderActionId[]
+export type OwnerActionId = (typeof OWNER_ACTION_IDS)[number]
+
+/**
+ * Usulan D306 (menutup H169): di bawah lg bar paling banyak dua slot. Kalau aksinya lebih dari dua, yang
+ * tampil aksi pertama menurut ORDER ditambah "Lainnya"; sisanya ke sheet, yang berbahaya paling bawah.
+ */
+export function splitBarActions(actions: OrderAction[]): { inline: OrderAction[]; more: OrderAction[]; moreDanger: OrderAction[] } {
+  if (actions.length <= 2) return { inline: actions, more: [], moreDanger: [] }
+  const [first, ...rest] = actions
+  return {
+    inline: [first!],
+    more: rest.filter((a) => a.variant !== "destructive"),
+    moreDanger: rest.filter((a) => a.variant === "destructive"),
+  }
+}

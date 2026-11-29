@@ -18,3 +18,15 @@ export interface PublicProvider {
   accepts_worker_applications: boolean
   listings: { id: string; title: string }[]
 }
+
+/** Butir GET /providers/me/workers (workers.mapper.ts toWorkerDto), hanya field yang dipakai web. */
+export interface ProviderWorker {
+  id: string
+  display_name: string
+  is_owner: boolean
+  membership_status: "PENDING" | "ACTIVE" | "REJECTED" | "RESIGNED"
+  accepts_assignments: boolean
+  is_available: boolean
+  /** Jasa tempat pekerja ini dipetakan (D50). */
+  listings: { id: string; title: string; status: string }[]
+}

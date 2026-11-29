@@ -1,5 +1,6 @@
 "use client"
 
+import { Ellipsis } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
 import {
   AlertDialog,
@@ -11,14 +12,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { FormAlert } from "@/features/auth/components/form-alert"
 import { cn } from "@/lib/utils"
-import type { OrderAction, OrderActionId } from "../order-actions"
+import { splitBarActions, type OrderAction, type OrderActionId } from "../order-actions"
 
 /** Hasil satu aksi: pesan untuk ditampilkan di dialog (dialog tetap terbuka), atau selesai. */
 export type RunAction = (action: OrderAction) => Promise<string | void>
 
-const BUTTON_VARIANT: Record<OrderAction["variant"], "primary" | "secondary" | "outline" | "now"> = {
+export const BUTTON_VARIANT: Record<OrderAction["variant"], "primary" | "secondary" | "outline" | "now"> = {
   primary: "primary",
   now: "now",
   secondary: "outline",
@@ -27,23 +29,18 @@ const BUTTON_VARIANT: Record<OrderAction["variant"], "primary" | "secondary" | "
 }
 
 /**
- * OrderActionBar DS 6.2: hanya merender hasil getOrderActions() (aturan web 3), tanpa logika status.
- * Di bawah lg menempel di bawah layar (di atas navigasi bawah HP); mulai lg mengalir di kolom kanan.
- * Jarak bawah, toast, dan scroll-padding mengikuti `data-order-action-bar` di globals.css (usulan D282).
+ * Menjalankan aksi hasil getOrderActions: aksi `needsConfirm` lewat AlertDialog (Matriks 3.4), sisanya
+ * langsung. Dipakai OrderActionBar dan OfferCard, jadi perilaku konfirmasi dan galatnya satu.
  */
-export function OrderActionBar({ actions, onRun }: { actions: OrderAction[]; onRun: RunAction }) {
+export function useActionRunner(onRun: RunAction) {
   const [running, setRunning] = useState<OrderActionId | null>(null)
   const [confirming, setConfirming] = useState<OrderAction | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const failureRef = useRef<HTMLDivElement>(null)
-  const noteId = useId()
 
   useEffect(() => {
     if (failure) failureRef.current?.focus()
   }, [failure])
-
-  if (actions.length === 0) return null
-  const reasons = [...new Set(actions.flatMap((a) => (a.disabledReason ? [a.disabledReason] : [])))]
 
   async function run(action: OrderAction) {
     setFailure(null)
@@ -56,6 +53,99 @@ export function OrderActionBar({ actions, onRun }: { actions: OrderAction[]; onR
       setRunning(null)
     }
   }
+
+  function press(action: OrderAction) {
+    if (action.needsConfirm) setConfirming(action)
+    else void run(action)
+  }
+
+  const confirmDialog = (
+    <AlertDialog
+      open={confirming !== null}
+      onOpenChange={(open) => {
+        if (running) return
+        if (!open) {
+          setConfirming(null)
+          setFailure(null)
+        }
+      }}
+    >
+      {confirming && (
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirming.label}?</AlertDialogTitle>
+            <AlertDialogDescription>{confirming.confirmText}</AlertDialogDescription>
+          </AlertDialogHeader>
+          {failure && (
+            <FormAlert tone="destructive" ref={failureRef}>
+              {failure}
+            </FormAlert>
+          )}
+          <AlertDialogFooter>
+            {/* "Kembali", bukan "Batal": tombol batal di sebelah "Batalkan pesanan" membingungkan. */}
+            <AlertDialogCancel disabled={running !== null}>Kembali</AlertDialogCancel>
+            <Button
+              variant={confirming.variant === "destructive" ? "destructive" : "primary"}
+              loading={running === confirming.id}
+              onClick={() => void run(confirming)}
+            >
+              {running === confirming.id ? confirming.pendingLabel : confirming.label}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      )}
+    </AlertDialog>
+  )
+
+  return { running, press, confirmDialog }
+}
+
+/**
+ * OrderActionBar DS 6.2: hanya merender hasil getOrderActions() (aturan web 3), tanpa logika status.
+ * Di bawah lg menempel di bawah layar (di atas navigasi bawah HP); mulai lg mengalir di kolom kanan.
+ * Jarak bawah, toast, dan scroll-padding mengikuti `data-order-action-bar` di globals.css (usulan D282).
+ */
+export function OrderActionBar({ actions, onRun }: { actions: OrderAction[]; onRun: RunAction }) {
+  const { running, press, confirmDialog } = useActionRunner(onRun)
+  // Usulan D306: sheet "Aksi lainnya" di bawah lg. State di sini, jadi ikut dibuang ResetOnLeave pembungkus halaman.
+  const [moreOpen, setMoreOpen] = useState(false)
+  const noteId = useId()
+
+  if (actions.length === 0) return null
+  const reasons = [...new Set(actions.flatMap((a) => (a.disabledReason ? [a.disabledReason] : [])))]
+  const { inline, more, moreDanger } = splitBarActions(actions)
+  const hasMore = more.length + moreDanger.length > 0
+
+  const button = (action: OrderAction, className: string) => (
+    <Button
+      key={action.id}
+      variant={BUTTON_VARIANT[action.variant]}
+      className={className}
+      disabled={!action.enabled || (running !== null && running !== action.id)}
+      loading={running === action.id && !action.needsConfirm}
+      aria-describedby={action.disabledReason ? noteId : undefined}
+      onClick={() => press(action)}
+    >
+      <span className="truncate">{running === action.id && !action.needsConfirm ? action.pendingLabel : action.label}</span>
+    </Button>
+  )
+
+  // Sheet ditutup dulu, baru aksinya jalan: dialog konfirmasi tidak bertumpuk di atas sheet.
+  const sheetButton = (action: OrderAction) => (
+    <Button
+      key={action.id}
+      variant={BUTTON_VARIANT[action.variant]}
+      className="w-full"
+      disabled={!action.enabled || running !== null}
+      aria-describedby={action.disabledReason ? noteId : undefined}
+      onClick={() => {
+        setMoreOpen(false)
+        press(action)
+      }}
+    >
+      {action.label}
+    </Button>
+  )
 
   return (
     <>
@@ -70,59 +160,38 @@ export function OrderActionBar({ actions, onRun }: { actions: OrderAction[]; onR
               {reasons.join(". ")}
             </p>
           )}
-          <div className="flex gap-2 lg:flex-col">
-            {actions.map((action) => (
-              <Button
-                key={action.id}
-                variant={BUTTON_VARIANT[action.variant]}
-                className="min-w-0 flex-1 lg:w-full lg:flex-none"
-                disabled={!action.enabled || (running !== null && running !== action.id)}
-                loading={running === action.id && !action.needsConfirm}
-                aria-describedby={action.disabledReason ? noteId : undefined}
-                onClick={() => (action.needsConfirm ? setConfirming(action) : void run(action))}
-              >
-                <span className="truncate">{running === action.id && !action.needsConfirm ? action.pendingLabel : action.label}</span>
+          {/* Di bawah lg: paling banyak dua slot (usulan D306). Mulai lg: semua bertumpuk di aside (D282). */}
+          <div className="flex gap-2 lg:hidden">
+            {inline.map((action) => button(action, "min-w-0 flex-1"))}
+            {hasMore && (
+              <Button variant="outline" className="shrink-0" disabled={running !== null} onClick={() => setMoreOpen(true)}>
+                <Ellipsis aria-hidden />
+                Lainnya
               </Button>
-            ))}
+            )}
           </div>
+          <div className="hidden flex-col gap-2 lg:flex">{actions.map((action) => button(action, "w-full"))}</div>
         </div>
       </div>
 
-      <AlertDialog
-        open={confirming !== null}
-        onOpenChange={(open) => {
-          if (running) return
-          if (!open) {
-            setConfirming(null)
-            setFailure(null)
-          }
-        }}
-      >
-        {confirming && (
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{confirming.label}?</AlertDialogTitle>
-              <AlertDialogDescription>{confirming.confirmText}</AlertDialogDescription>
-            </AlertDialogHeader>
-            {failure && (
-              <FormAlert tone="destructive" ref={failureRef}>
-                {failure}
-              </FormAlert>
+      <Sheet open={moreOpen && hasMore} onOpenChange={setMoreOpen}>
+        <SheetContent side="bottom" className="px-safe pb-safe lg:hidden">
+          <SheetHeader className="pr-14">
+            <SheetTitle>Aksi lainnya</SheetTitle>
+            <SheetDescription className="sr-only">Aksi pesanan yang tidak muat di bar bawah.</SheetDescription>
+          </SheetHeader>
+          <div className="flex flex-col gap-2 px-4 pb-4">
+            {more.map((action) => sheetButton(action))}
+            {moreDanger.length > 0 && (
+              <div className={cn("flex flex-col gap-2", more.length > 0 && "mt-2 border-t border-border pt-4")}>
+                {moreDanger.map((action) => sheetButton(action))}
+              </div>
             )}
-            <AlertDialogFooter>
-              {/* "Kembali", bukan "Batal": tombol batal di sebelah "Batalkan pesanan" membingungkan. */}
-              <AlertDialogCancel disabled={running !== null}>Kembali</AlertDialogCancel>
-              <Button
-                variant={confirming.variant === "destructive" ? "destructive" : "primary"}
-                loading={running === confirming.id}
-                onClick={() => void run(confirming)}
-              >
-                {running === confirming.id ? confirming.pendingLabel : confirming.label}
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        )}
-      </AlertDialog>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {confirmDialog}
     </>
   )
 }

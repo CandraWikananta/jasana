@@ -12,10 +12,13 @@ import type { PricedLine } from "@/types/api/order"
 export function PriceBreakdown({
   price,
   estimate = false,
+  earning,
   className,
 }: {
   price: { listing_base_amount: number; options: PricedLine[]; total_amount: number }
   estimate?: boolean
+  /** PRD 5.4 (usulan D312): hanya pemilik. Angka dari server, tidak pernah dihitung di sini (aturan web 6). */
+  earning?: { platform_fee: number; provider_earning: number }
   className?: string
 }) {
   return (
@@ -48,6 +51,20 @@ export function PriceBreakdown({
           <MoneyText amount={price.total_amount} className="text-h3 font-bold" />
         </dd>
       </div>
+      {earning && (
+        <>
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-muted-foreground">Komisi platform</dt>
+            <dd className="shrink-0 tabular-nums">{formatRupiah(-earning.platform_fee)}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4 border-t border-border pt-3">
+            <dt className="font-semibold">Pendapatan bersih</dt>
+            <dd>
+              <MoneyText amount={earning.provider_earning} className="font-semibold" />
+            </dd>
+          </div>
+        </>
+      )}
     </dl>
   )
 }

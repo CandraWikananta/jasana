@@ -36,6 +36,7 @@ export function makeOrder(overrides: Partial<OrderDetail> = {}): OrderDetail {
     scheduled_at: scheduledAt,
     depart_available_at: departFrom(scheduledAt),
     client_id: IDS.client,
+    client_name: "Made Sari",
     provider: { id: IDS.provider, business_name: "Lensa Dewata Production", provider_type: "BUSINESS" },
     listing: { id: "40000000-0000-4000-8000-000000000001", title: "Dokumentasi acara" },
     assigned_worker: { id: IDS.worker, name: "Putu Arsana" },
