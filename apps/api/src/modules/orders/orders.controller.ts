@@ -6,6 +6,7 @@ import { asyncHandler } from '../../lib/async-handler';
 import { sendCreated, sendOk } from '../../lib/envelope';
 import { currentUser } from '../../middlewares/auth';
 import { currentOrderAccess } from '../../middlewares/rbac';
+import { isCrewOnly } from '../access/access.service';
 import * as actions from './order-actions.service';
 import * as execution from './order-execution.service';
 import * as expiry from './order-expiry.service';
@@ -24,7 +25,12 @@ export const list = asyncHandler(async (req, res) => {
 });
 
 export const get = asyncHandler(async (req, res) => {
-  sendOk(res, await service.getOrder(currentOrderAccess(req).orderId));
+  const access = currentOrderAccess(req);
+  sendOk(res, await service.getOrder(access.orderId, isCrewOnly(access)));
+});
+
+export const offers = asyncHandler(async (req, res) => {
+  sendOk(res, await service.listOffers(currentOrderAccess(req)));
 });
 
 export const history = asyncHandler(async (req, res) => {

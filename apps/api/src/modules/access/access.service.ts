@@ -69,9 +69,10 @@ export async function assertAdmin(userId: string): Promise<void> {
 /**
  * WORKER = penanggung jawab. OFFERED = pekerja yang ditawari order Available
  * Now dan belum menolak, hanya selama PENDING_ACCEPTANCE (D102, usulan sesi 6d).
- * OFFERED bukan peserta percakapan maupun room order.
+ * OFFERED bukan peserta percakapan maupun room order. CREW = pendamping di
+ * `order_crew`, baca saja dan hanya di rute yang memintanya (`allowCrew`, usulan D300).
  */
-export type OrderRole = 'CLIENT' | 'PROVIDER' | 'WORKER' | 'OFFERED' | 'ADMIN';
+export type OrderRole = 'CLIENT' | 'PROVIDER' | 'WORKER' | 'OFFERED' | 'CREW' | 'ADMIN';
 
 export interface OrderAccess {
   orderId: string;
@@ -84,10 +85,16 @@ export interface OrderAccess {
 /**
  * requireOrderParticipant (PRD 5.2): client order itu, pemilik usaha yang
  * VERIFIED, atau penanggung jawab dengan keanggotaan ACTIVE. Pendamping di
- * `order_crew` sengaja tidak mendapat peran apa pun. ADMIN hanya kalau rutenya
- * mengizinkan, dan hanya diperiksa bila pemanggil bukan peserta.
+ * `order_crew` hanya mendapat peran CREW kalau rutenya mengizinkan (`allowCrew`,
+ * usulan D300), dan CREW tidak pernah lolos `actorFrom`. ADMIN hanya kalau
+ * rutenya mengizinkan, dan hanya diperiksa bila pemanggil bukan peserta.
  */
-export async function resolveOrderAccess(userId: string, orderId: string, allowAdmin: boolean): Promise<OrderAccess> {
+export async function resolveOrderAccess(
+  userId: string,
+  orderId: string,
+  allowAdmin: boolean,
+  allowCrew = false,
+): Promise<OrderAccess> {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     select: {
@@ -96,6 +103,7 @@ export async function resolveOrderAccess(userId: string, orderId: string, allowA
       providerProfile: { select: { userId: true, verificationStatus: true } },
       assignedWorker: { select: { userId: true, membershipStatus: true } },
       offers: { where: { declinedAt: null, worker: { userId, membershipStatus: 'ACTIVE' } }, select: { workerId: true } },
+      crew: { where: { worker: { userId, membershipStatus: 'ACTIVE' } }, select: { id: true } },
     },
   });
   if (!order) throw new AppError('NOT_FOUND', 'Order tidak ditemukan');
@@ -107,6 +115,7 @@ export async function resolveOrderAccess(userId: string, orderId: string, allowA
   // Yang kalah klaim atau sudah menolak kehilangan akses, alamat client tidak terbuka.
   const offeredWorkerId = order.status === 'PENDING_ACCEPTANCE' ? (order.offers[0]?.workerId ?? null) : null;
   if (offeredWorkerId) roles.add('OFFERED');
+  if (allowCrew && order.crew.length > 0) roles.add('CREW');
   if (roles.size === 0 && allowAdmin) {
     await assertAdmin(userId).then(() => roles.add('ADMIN'), () => undefined);
   }
@@ -120,8 +129,11 @@ export async function resolveOrderAccess(userId: string, orderId: string, allowA
  * karena pemilik INDIVIDUAL yang juga penanggung jawab harus bertindak sebagai
  * PROVIDER saat accept tapi sebagai WORKER saat depart (6e).
  */
-export function actorFrom(access: OrderAccess, accepted: OrderRole[]): OrderActorType {
+export function actorFrom(access: OrderAccess, accepted: Exclude<OrderRole, 'CREW'>[]): OrderActorType {
   const role = accepted.find((candidate) => access.roles.has(candidate));
   if (!role) throw new AppError('FORBIDDEN_ACTOR', 'Peran Anda di order ini tidak berhak melakukan aksi ini');
   return role === 'OFFERED' ? 'WORKER' : role;
 }
+
+/** Penampil yang hanya pendamping: tidak menerima data uang (usulan D300). */
+export const isCrewOnly = (access: OrderAccess) => access.roles.size === 1 && access.roles.has('CREW');

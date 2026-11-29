@@ -110,7 +110,14 @@ export function toOrderDto(row: OrderRow, reviewWindowDays: number) {
   };
 }
 
-export type OrderDto = ReturnType<typeof toOrderDto>;
+/** Bentuk order seperti dilihat penampil tertentu. Field uang null untuk pendamping (usulan D300). */
+type FullOrderDto = ReturnType<typeof toOrderDto>;
+export type OrderDto = Omit<FullOrderDto, 'price'> & { price: FullOrderDto['price'] | null };
+
+/** Satu-satunya tempat aturan data pendamping: jadwal dan alamat ya, uang tidak (Matriks 2.3, usulan D300). */
+export function redactForCrew(dto: OrderDto): OrderDto {
+  return { ...dto, price: null, payment: null, refund: null, late_payment: null };
+}
 
 export function toHistoryDto(row: OrderStatusHistory) {
   return {

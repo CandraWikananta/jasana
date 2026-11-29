@@ -199,17 +199,56 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
       expect((await accept(order.id, w.w2.workerId, [], w.client)).status).toBe(403);
     });
 
-    it('pendamping tidak bisa menerima, membatalkan, membaca, atau mengubah order', async () => {
+    it('snapshot alamat tersimpan memuat kecamatan, kota, dan kode pos tanpa mengulang (H150, usulan D302)', async () => {
+      await prisma.userAddress.update({
+        where: { id: w.addressId },
+        data: { addressLine: 'Jl. Raya Puputan No. 8, Renon', district: 'Denpasar Selatan', city: 'Denpasar', postalCode: '80226' },
+      });
+      const full = await createOrder();
+      expect((full.service as { address: string }).address).toBe('Jl. Raya Puputan No. 8, Renon, Denpasar Selatan, Denpasar, 80226');
+
+      await prisma.userAddress.update({ where: { id: w.addressId }, data: { addressLine: 'Jl. Tukad Badung, Denpasar', district: null, city: 'denpasar', postalCode: null } });
+      const partial = await createOrder({ scheduled_at: at(24 * 60) });
+      expect((partial.service as { address: string }).address).toBe('Jl. Tukad Badung, Denpasar');
+    });
+
+    it('pendamping tidak bisa menerima, membatalkan, mengubah, berangkat, atau menulis pesan', async () => {
       const order = await acceptedOrder(0, w.w2.workerId, [w.w3.workerId]);
       const crew = w.w3;
       const attempts = [
         await accept(order.id, w.w3.workerId, [], crew),
         await post(`/${order.id}/cancel`, crew),
-        await request(app).get(`/api/v1/orders/${order.id}`).set(...auth(crew)),
+        await post(`/${order.id}/depart`, crew),
         await request(app).patch(`/api/v1/orders/${order.id}/assignment`).set(...auth(crew)).send({ assigned_worker_id: w.w3.workerId }),
         await request(app).put(`/api/v1/orders/${order.id}/crew`).set(...auth(crew)).send({ crew_worker_ids: [] }),
+        await request(app).get(`/api/v1/orders/${order.id}/offers`).set(...auth(crew)),
+        await request(app).patch(`/api/v1/dev/orders/${order.id}/deadline`).set(...auth(crew)).send({ field: 'payment_deadline_at' }),
+        await request(app).post(`/api/v1/orders/${order.id}/messages`).set(...auth(crew)).send({ content: 'halo' }),
       ];
       for (const res of attempts) expect(res.status, JSON.stringify(res.body)).toBe(403);
+    });
+
+    it('pendamping membaca detail dan riwayat tanpa field uang, penanggung jawab dan pemilik tetap menerimanya (usulan D300)', async () => {
+      const order = await acceptedOrder(0, w.w2.workerId, [w.w3.workerId]);
+      const detail = (user: User) => request(app).get(`/api/v1/orders/${order.id}`).set(...auth(user));
+      const asWorker = async (user: User) =>
+        (await request(app).get('/api/v1/orders').query({ as: 'worker' }).set(...auth(user))).body.data.find((o: { id: string }) => o.id === order.id);
+      const money = ['price', 'payment', 'refund', 'late_payment'];
+
+      const crewDetail = await detail(w.w3);
+      expect(crewDetail.status, JSON.stringify(crewDetail.body)).toBe(200);
+      expect(crewDetail.body.data.service.address).toBeTruthy();
+      for (const key of money) expect(crewDetail.body.data[key]).toBeNull();
+      const crewRow = await asWorker(w.w3);
+      for (const key of money) expect(crewRow[key]).toBeNull();
+      expect((await request(app).get(`/api/v1/orders/${order.id}/history`).set(...auth(w.w3))).status).toBe(200);
+
+      for (const user of [w.w2, w.owner]) {
+        expect((await detail(user)).body.data.price.total_amount).toBeGreaterThan(0);
+      }
+      expect((await asWorker(w.w2)).price.provider_earning).toBeGreaterThan(0);
+      const ownerRow = (await request(app).get('/api/v1/orders').query({ as: 'provider' }).set(...auth(w.owner))).body.data[0];
+      expect(ownerRow.price.platform_fee).toBeGreaterThan(0);
     });
 
     it('penanggung jawab yang bukan pemilik tidak bisa membatalkan', async () => {

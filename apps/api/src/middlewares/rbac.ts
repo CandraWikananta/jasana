@@ -65,16 +65,17 @@ export function currentWorker(req: Request): WorkerContext {
 }
 
 /**
- * Wajib setelah requireAuth dan validasi param `:id`. Pendamping tidak lolos
- * (PRD 5.2). Peran mana yang boleh bertindak diputuskan endpoint, bukan di sini.
+ * Wajib setelah requireAuth dan validasi param `:id`. Pendamping hanya lolos
+ * dengan `allowCrew`, khusus rute baca (usulan D300). Peran mana yang boleh
+ * bertindak diputuskan endpoint, bukan di sini.
  */
-export function requireOrderParticipant(options: { allowAdmin?: boolean } = {}): RequestHandler {
+export function requireOrderParticipant(options: { allowAdmin?: boolean; allowCrew?: boolean } = {}): RequestHandler {
   return (req, _res, next) => {
     if (!req.user) {
       next(Errors.unauthorized());
       return;
     }
-    resolveOrderAccess(req.user.id, req.params.id!, options.allowAdmin ?? false).then((access) => {
+    resolveOrderAccess(req.user.id, req.params.id!, options.allowAdmin ?? false, options.allowCrew ?? false).then((access) => {
       req.orderAccess = access;
       next();
     }, next);
