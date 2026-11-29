@@ -251,6 +251,23 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
       expect(ownerRow.price.platform_fee).toBeGreaterThan(0);
     });
 
+    it('nama pelanggan ikut di detail dan daftar untuk pemilik, penanggung jawab, dan pendamping, tanpa kontak (H187)', async () => {
+      const order = await acceptedOrder(0, w.w2.workerId, [w.w3.workerId]);
+      const { fullName } = await prisma.user.findUniqueOrThrow({ where: { id: w.client.id }, select: { fullName: true } });
+      for (const user of [w.owner, w.w2, w.w3, w.client]) {
+        const res = await request(app).get(`/api/v1/orders/${order.id}`).set(...auth(user));
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+        expect(res.body.data.client_name).toBe(fullName);
+        expect(res.body.data).not.toHaveProperty('client_email');
+        expect(res.body.data).not.toHaveProperty('client_phone');
+      }
+      const list = async (user: User, as: string) =>
+        (await request(app).get('/api/v1/orders').query({ as }).set(...auth(user))).body.data.find((o: { id: string }) => o.id === order.id);
+      expect((await list(w.owner, 'provider')).client_name).toBe(fullName);
+      expect((await list(w.w2, 'worker')).client_name).toBe(fullName);
+      expect((await list(w.w3, 'worker')).client_name).toBe(fullName);
+    });
+
     it('penanggung jawab yang bukan pemilik tidak bisa membatalkan', async () => {
       const order = await acceptedOrder(0, w.w2.workerId);
       const res = await post(`/${order.id}/cancel`, w.w2);

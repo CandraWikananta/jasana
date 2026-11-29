@@ -113,6 +113,38 @@ describe.skipIf(!hasTestDatabase)('Socket.IO', () => {
     expect(closed.length).toBeGreaterThan(0);
   });
 
+  it('order Terjadwal baru sampai ke room provider sebagai order:created, tidak ke pekerja atau client (H186)', async () => {
+    const owner = await connected(w.owner);
+    const w2 = await connected(w.w2);
+    const client = await connected(w.client);
+    const [ownerSeen, w2Seen, clientSeen] = [collect(owner, 'order:created'), collect(w2, 'order:created'), collect(client, 'order:created')];
+    const ownerOffers = collect(owner, 'order:offer');
+
+    const res = await api().post('/api/v1/orders').set(...auth(w.client)).send({
+      listing_id: w.listingId,
+      booking_mode: 'SCHEDULED',
+      scheduled_at: new Date(Date.now() + 24 * HOUR).toISOString(),
+      location_source: 'SAVED_ADDRESS',
+      address_id: w.addressId,
+      selected_options: { durasi_liputan: '2 Jam' },
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    await settle();
+
+    expect(ownerSeen).toEqual([
+      expect.objectContaining({
+        order_id: res.body.data.id,
+        order_number: res.body.data.order_number,
+        booking_mode: 'SCHEDULED',
+        response_deadline_at: res.body.data.response_deadline_at,
+      }),
+    ]);
+    expect(ownerSeen[0]).not.toHaveProperty('total_amount');
+    expect(w2Seen).toEqual([]);
+    expect(clientSeen).toEqual([]);
+    expect(ownerOffers).toEqual([]);
+  });
+
   it('order:join hanya untuk peserta, dan peserta menerima order:status_changed', async () => {
     const order = await api()
       .post('/api/v1/orders')
