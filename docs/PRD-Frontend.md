@@ -360,6 +360,8 @@ Susunan:
 5. `PriceBreakdown` dari server (`listing_base_amount`, tiap opsi dari `snapshot_selected_options`, `total_amount`). Pemilik juga melihat potongan komisi dan pendapatan bersih
 6. Tab: **Pesan** dan **Riwayat** (`OrderTimeline`)
 
+**Bentuk (D282, register v2.59).** Mulai `lg` dua kolom: kiri kepala, banner, info, dan tab; kanan `aside` sticky berisi `PriceBreakdown` dan tombol aksi. Di bawah `lg` satu kolom sesuai urutan di atas, dengan `OrderActionBar` menempel di bawah layar. Banner client dari `getOrderBanner` (D281), aksi yang alurnya belum dibangun tampil nonaktif (D283), dan tab bawaan Riwayat sampai pesan dalam order tersedia (H172).
+
 ### 5.5 Pembayaran
 
 1. Tombol "Bayar sekarang" memanggil `GET /orders/:id/payment`, lalu membuka `invoice_url` di tab yang sama

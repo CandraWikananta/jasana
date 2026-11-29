@@ -4,9 +4,9 @@
 **Nama sistem:** Jasana
 **Penyusun:** I Nyoman Gede Candra Wikananta (2305551065)
 **Bidang Keahlian:** Sistem Informasi, Teknologi Informasi, Universitas Udayana
-**Versi:** 2.58
-**Terakhir diperbarui:** 29 November 2026 (versi 2.58)
-**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.11 (D241 sampai D279); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Berikutnya migrasi W0 dan W2 ke v2.1, field `OrderDto` di backend (H131), W1, stress test k6, dan UAT
+**Versi:** 2.59
+**Terakhir diperbarui:** 29 November 2026 (versi 2.59)
+**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.12 (D241 sampai D285); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3a, dan W3b. Berikutnya W3c, W3d, W5, W4, W6, W7, W9, lalu stress test k6 dan UAT
 
 ---
 
@@ -73,7 +73,12 @@
 | Frontend: halaman Asisten (D266 sampai D270) | 5 | 0 |
 | Frontend: widget Asisten dan klaim sesi (D271 sampai D274) | 4 | 0 |
 | Frontend: formulir pesan (D275 sampai D279) | 5 | 0 |
+| Frontend: daftar dan detail pesanan (D280 sampai D285) | 6 | 0 |
 | Keputusan terbuka tanpa nomor D (Bagian 7) | | 0 |
+
+**Perubahan pada versi 2.59:**
+
+1. Enam keputusan dari daftar dan detail pesanan pelanggan W3b (D280 sampai D285, Bagian 4AZ). `GET /orders` di backend kini menerima beberapa status (dikerjakan di `main`). Design System naik ke v2.12, PRD Frontend 5.4, PRD Backend 2.31, dan Matriks UI Order 1.2 diperbarui. H167 sampai H174 baru
 
 **Perubahan pada versi 2.58:**
 
@@ -2381,6 +2386,23 @@ Dari W3a (`/pesan/[listingId]`), 29 November 2026. Tanpa perubahan backend. Krit
 
 ---
 
+## 4AZ. Keputusan Versi 2.59 (D280 sampai D285): Daftar dan Detail Pesanan
+
+Dari W3b (`/pesanan` dan `/pesanan/[id]` sisi client), 29 November 2026. Satu perubahan backend di `main`: `GET /orders` menerima beberapa status. Pembatalan berjalan penuh, sedangkan bayar, kode, pesan, ulasan, dan komplain menyusul di W3c dan W3d.
+
+| # | Keputusan | Alasan |
+|---|---|---|
+| D280 | **Tab daftar pesanan disaring di server** lewat `GET /orders?status=A,B` (juga bentuk berulang `status=A&status=B`). Satu status tetap sah, `status=` kosong sama dengan tanpa filter, dan nilai tak dikenal ditolak 422. Berjalan = PENDING_ACCEPTANCE, ACCEPTED, PAID, ON_THE_WAY, ARRIVED, IN_PROGRESS, AWAITING_VERIFICATION, DISPUTED. Selesai = COMPLETED, SETTLED. Dibatalkan = REJECTED, EXPIRED, PAYMENT_EXPIRED, CANCELLED, REFUNDED. Tab disimpan di `?tab=`, 20 per halaman dengan "Muat lebih banyak" | Satu tab mencakup sampai delapan status. Request paralel per status rawan kena rate limiter, dan menggabungkan paginasi dari banyak sumber mudah salah urut. Perubahan backend kecil, kompatibel dengan pemanggil lama, dan dipakai lagi oleh daftar pesanan usaha dan pekerja di W5 |
+| D281 | **Banner client per status ditentukan satu fungsi murni `getOrderBanner`**, padanan `getOrderActions`, dari Matriks UI Order 2.x baris C. **Nada banner baru `neutral`** untuk status akhir yang tidak berhasil (REJECTED, EXPIRED, PAYMENT_EXPIRED, CANCELLED, REFUNDED): latar `--neutral-subtle`, garis dan chip `--border`, ikon `Info` berwarna `--neutral`, judul `--foreground`, isi `--neutral-subtle-foreground`. Detail di Design System 1.4b | Empat nada yang ada sudah bermakna: biru berarti terjadwal atau sedang berjalan, jadi menyesatkan untuk pesanan yang sudah berakhir. Tanpa banner, status akhir terlihat seperti halaman yang belum jadi. Chip memakai `--border` karena `--muted` sama dengan `--neutral-subtle` sehingga chip tidak terlihat. Semuanya token yang sudah ada, tanpa hex baru |
+| D282 | **Bentuk detail pesanan.** Mulai `lg` dua kolom seperti formulir pesan (D275): kiri kepala, banner, Rincian, dan tab; kanan `aside` sticky berisi Rincian harga dan tombol aksi bertumpuk penuh lebar. Di bawah `lg` satu kolom (urutan PRD Frontend 5.4) dan `OrderActionBar` menempel di bawah layar: di atas navigasi bawah di bawah `md`, di tepi bawah dengan ruang aman antara `md` dan `lg`. Tinggi bar tetap per jumlah baris alasan (pola D272), sehingga toast, `scroll-padding-bottom`, dan ruang akhir halaman mengikutinya lewat CSS. Aksi destructive (Batalkan) tampil `outline` di bar, merah hanya di tombol konfirmasi dialog. Widget Asisten di `/pesanan/[id]` hanya tampil mulai `lg` | Konsisten dengan W3a: harga dan aksi berada di posisi yang sama seperti saat memesan, dan aksi selalu terlihat di desktop. Urutan DOM sama dengan urutan tampil tanpa `order` CSS dan tanpa render ganda. Tombol Asisten yang melayang di HP akan menutupi bar aksi |
+| D283 | **Jembatan aksi yang belum dibangun.** Aksi dari `getOrderActions` yang alurnya belum ada (bayar, kode, pesan, ulasan, komplain) tetap tampil tapi nonaktif dengan alasan "Menyusul di pembaruan berikutnya", tanpa tautan. Tab Pesan berisi pemberitahuan yang sama, dan tab bawaan detail adalah Riwayat sampai W3c (H172) | Menyembunyikan aksi membuat detail berbeda dari Matriks, sedangkan tautan ke halaman yang belum ada adalah tautan mati. Tab bawaan Riwayat supaya pengguna mendarat di isi, bukan di pemberitahuan |
+| D284 | **Toast perubahan oleh pihak lain.** `order:status_changed` untuk order yang sedang dibuka memunculkan toast "Status pesanan: {label}", kecuali tab ini sedang menjalankan aksi atas order itu atau cache sudah berstatus baru. `order:assignment_changed` memunculkan "Penanggung jawab pesananmu diganti" (Matriks 4). Room, toast, polling, dan hitung mundur terikat ke halaman yang sedang aktif (`ResetOnLeave`, H149), jadi berhenti saat halaman ditinggal walaupun tetap ter-mount oleh cacheComponents | Perubahan oleh diri sendiri sudah terlihat dari hasil aksinya, toast tambahan hanya mengganggu. Event belum membawa aktor (H170), jadi "pihak lain" ditebak dari mutasi lokal. Tanpa pengikatan ke halaman aktif, toast pesanan bisa muncul di halaman lain |
+| D285 | **Waktu di detail pesanan.** `Countdown` menghitung dari timestamp server (Matriks 3.1 aturan 1). `now` untuk `getOrderActions` diperbarui tepat di batas waktu berikutnya, bukan tiap detik. Polling 15 detik hanya selama halaman terbuka, dan hanya saat socket putus pada status aktif atau saat batas waktu lewat tapi status belum berubah ("Menunggu sistem memperbarui status"). Angka yang berdetak `aria-hidden`; pembaca layar mendapat kalimat tetap berisi batas waktu WITA ditambah pemberitahuan 5 menit, 1 menit, dan habis | Countdown peraga di `/dev/ds` menghitung dari saat mount sehingga bisa menyimpang dari server. Memperbarui `now` tiap detik akan merender ulang peta. Angka berdetak di dalam live region diumumkan pembaca layar berulang kali |
+
+**Juga dari W3b:** `getOrderActions` kini membaca field H131 (`depart_available_at`, `verification_expires_at`, `verification_locked_until`, `has_review`, `review_deadline_at`, `dispute`), konstanta `DEPART_EARLY_MINUTES` di frontend dihapus, dan 90 test lama tetap lulus tanpa diubah. Teks dialog batal mengikuti Matriks 3.4 tanpa nominal. Pesanan uji ORD-20261129-E6F2700A dibatalkan, ORD-20261129-DD815156 disimpan untuk W3c (Data-Simulasi Bagian 11). Saat uji, sesi `demo.client` tercabut oleh deteksi pemakaian ulang refresh token (D76) karena script uji gagal menyimpan token hasil rotasi. Itu perilaku yang dirancang, cukup masuk lagi.
+
+---
+
 ## 5. Alur Sistem End-to-End
 
 ### 5.1 Onboarding
@@ -3073,6 +3095,14 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [ ] **H164** `LISTING_NOT_AVAILABLE` dipakai untuk empat sebab (di luar radius, tidak ada pekerja, mode tidak didukung, durasi kosong), dan `NOT_FOUND` untuk alamat maupun listing. Perlu kode atau `details` yang berbeda supaya pesan bisa tepat. Sementara memakai D278 **(baru, W3a)**
 - [ ] **H165** Format tampilan input tanggal dan jam mengikuti bahasa browser (di browser berbahasa Inggris tampil mm/dd/yyyy dan 10:00 AM). Nilai yang dikirim tetap benar dan ringkasan memakai format Indonesia, tapi bisa membingungkan responden UAT. Pertimbangkan pemilih tanggal sendiri di W9 **(baru, W3a)**
 - [ ] **H166** Teks durasi berulang di formulir pesan ("2 Jam" di label opsi D100 dan "Lama pengerjaan 2 jam" di ringkasan). Dirapikan di W9 **(baru, W3a)**
+- [ ] **H167** `OrderDto` belum membawa nominal refund, sehingga banner REFUNDED hanya menyebut "Dana sudah dikembalikan" tanpa angka (Matriks 2.10). Dikerjakan di `main` sebelum W3d **(baru, W3b)**
+- [ ] **H168** `OrderDto` belum membawa penanda pembayaran telat (D119, Matriks 2.10), sehingga client yang membayar setelah batas tidak melihat penjelasannya. Dikerjakan di `main` **(baru, W3b)**
+- [ ] **H169** `OrderActionBar` di HP dirancang untuk paling banyak dua aksi. Penampil pemilik di W4 dan W5 bisa punya lebih banyak (Terima, Tolak, Tugaskan), perlu pola tambahan seperti menu "Lainnya" **(baru, W3b)**
+- [ ] **H170** `order:status_changed` tidak membawa aktor, sehingga "pihak lain" di D284 ditebak dari mutasi lokal dan toast tidak bisa menyebut siapa yang mengubah. Tambahkan `actor` dari baris history ke payload, dikerjakan di `main` **(baru, W3b)**
+- [ ] **H171** Alasan riwayat untuk DISPUTED berupa kode mentah yang memuat kata terlarang glosarium ("Sengketa dibuka: POOR_QUALITY"). Sementara frontend menyembunyikannya. Sebaiknya backend menyimpan `reason` netral dan kategori di `metadata` **(baru, W3b)**
+- [ ] **H172** Tab bawaan detail pesanan pindah ke Pesan begitu pesan dalam order dibangun di W3c (D283) **(baru, W3b)**
+- [ ] **H173** Suite backend mencetak baris `prisma:error` dari email latar yang memperbarui baris yang sudah dihapus cleanup test. Semua test lulus, tapi output yang kotor bisa menutupi error asli. Tunggu atau matikan antrean email di test **(baru, W3b)**
+- [ ] **H174** Banner peraga di `/dev/ds` masih salinan sendiri, belum memakai `StatusBanner` bersama, dan komponen baru W3b (`StatusBanner`, `Countdown`, `OrderActionBar`, `OrderTimeline`) belum masuk galeri `/dev/ui`. Dirapikan di W9 **(baru, W3b)**
 - [ ] **H82** Admin fee withdrawal berupa nilai flat yang mengikuti perkiraan biaya payout Xendit **(baru, D84)**. Untuk nominal di atas Rp250.000 biaya sebenarnya sedikit lebih besar dan selisihnya ditanggung platform
 
 ---
@@ -3109,7 +3139,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 
 ## 11. Langkah Berikutnya
 
-1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.11 (D241 sampai D279). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3a (formulir pesan) selesai. Urutan berikutnya: W3b sampai W3d, W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
+1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.12 (D241 sampai D285). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3a (formulir pesan) dan W3b (daftar dan detail pesanan) selesai. Urutan berikutnya: W3c, W3d, W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
 2. Fase 9 selesai 17 November 2026 setelah evaluasi tiga run (Bagian 4AB dan 4AG). Fase 10 selesai 17 November 2026 (1.004 test lulus, D177 sampai D203), dengan uji sandbox 10a dan 10b lulus dan uji sandbox 10c dijalankan penyusun. Paralel: penyusun menyusun dataset 30 sampai 50 skenario berlabel (H15, D153) dan mencatat model serta batas kuota project Gemini di AI Studio
 3. Selesai: Fase 8 (15 November 2026, 751 test lulus, D131 sampai D150) beserta uji sandbox payout dan refund. Uji sandbox refund PARTIAL hasil putusan sengketa lulus. Sebelumnya Fase 7 (11 November 2026, 627 test lulus) beserta uji sandbox Xendit sungguhan (12 November 2026), sebelumnya audit hutang teknis (9 November 2026) dan sesi perapian (10 November 2026)
 4. Selesai: data simulasi Bali di Supabase dev (D204 sampai D209)
@@ -3182,6 +3212,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 | 2.56 | 26 November 2026 | Halaman Asisten W8a: rekomendasi (D266), kerangka layar penuh (D267), komponen percakapan (D268), izin lokasi (D269), siklus percakapan (D270). Design System v2.9. H153 sampai H156 baru. Tanpa migrasi |
 | 2.57 | 27 November 2026 | Widget Asisten (D271), jarak bawah bersama (D272), klaim sesi tamu (D273), titik masuk lewat `?isi=` (D274). Fase W8 selesai. Design System v2.10. H157 sampai H161 baru. Tanpa migrasi |
 | 2.58 | 29 November 2026 | Formulir pesan W3a: satu halaman bernomor (D275), bentuk OptionPicker (D276), mode Sekarang tanpa cek awal (D277), pesan 409 per mode (D278), verifikasi email dan sumber lokasi (D279). Design System v2.11, PRD Frontend 5.3 direvisi. H162 sampai H166 baru. Tanpa migrasi |
+| 2.59 | 29 November 2026 | Daftar dan detail pesanan W3b: tab disaring di server lewat `GET /orders?status=A,B` (D280), banner client dan nada neutral (D281), bentuk detail dan bar aksi (D282), jembatan aksi yang belum dibangun (D283), toast perubahan pihak lain (D284), waktu dan polling (D285). Design System v2.12, PRD Frontend 5.4, PRD Backend 2.31, Matriks UI Order 1.2. H167 sampai H174 baru. Tanpa migrasi |
 
 ---
 
