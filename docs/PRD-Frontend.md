@@ -360,14 +360,14 @@ Susunan:
 5. `PriceBreakdown` dari server (`listing_base_amount`, tiap opsi dari `snapshot_selected_options`, `total_amount`). Pemilik juga melihat potongan komisi dan pendapatan bersih
 6. Tab: **Pesan** dan **Riwayat** (`OrderTimeline`)
 
-**Bentuk (D282, register v2.59).** Mulai `lg` dua kolom: kiri kepala, banner, info, dan tab; kanan `aside` sticky berisi `PriceBreakdown` dan tombol aksi. Di bawah `lg` satu kolom sesuai urutan di atas, dengan `OrderActionBar` menempel di bawah layar. Banner client dari `getOrderBanner` (D281), aksi yang alurnya belum dibangun tampil nonaktif (D283), dan tab bawaan Riwayat sampai pesan dalam order tersedia (H172).
+**Bentuk (D282, register v2.59).** Mulai `lg` dua kolom: kiri kepala, banner, info, dan tab; kanan `aside` sticky berisi `PriceBreakdown` dan tombol aksi. Di bawah `lg` satu kolom sesuai urutan di atas, dengan `OrderActionBar` menempel di bawah layar. Banner client dari `getOrderBanner` (D281), aksi yang alurnya belum dibangun tampil nonaktif (D283), dan tab bawaan Pesan sejak W3c (D289, H172 ditutup).
 
 ### 5.5 Pembayaran
 
-1. Tombol "Bayar sekarang" memanggil `GET /orders/:id/payment`, lalu membuka `invoice_url` di tab yang sama
+1. Tombol "Bayar sekarang" selalu memanggil `POST /orders/:id/payment` (idempoten: invoice yang masih berlaku dikembalikan, D286), lalu membuka `invoice_url` di tab yang sama. Penanda `?bayar=1` ditulis ke URL sebelum pergi (D287)
 2. Setelah kembali dari Xendit, halaman pesanan menampilkan "Menunggu konfirmasi pembayaran..." dan **menunggu status PAID dari server**, lewat event `order:status_changed` atau polling tiap 5 detik paling lama 2 menit
 3. **Halaman sukses dari Xendit bukan bukti pembayaran.** Yang menjadi bukti adalah webhook yang sudah diproses server. Frontend tidak pernah menandai pesanan lunas sendiri
-4. Kalau invoice kedaluwarsa tapi pesanan masih ACCEPTED dan batas bayar belum lewat, `POST /orders/:id/payment` untuk membuat invoice baru
+4. Kalau invoice kedaluwarsa tapi pesanan masih ACCEPTED dan batas bayar belum lewat, request yang sama membuat invoice baru. Selama menunggu, tombol tetap aktif sebagai "Lanjut bayar" (D287)
 5. Kalau 2 menit lewat tanpa PAID: "Pembayaran belum terkonfirmasi. Kalau sudah membayar, status akan berubah otomatis." Jangan menyuruh membayar ulang
 
 ### 5.6 Tawaran Available Now (pekerja dan pemilik)
@@ -446,7 +446,7 @@ Rating 1 sampai 5 dan teks, dari detail pesanan setelah COMPLETED. Pemilik bisa 
 
 ### 5.14 Pesan dalam Order
 
-Mengikuti Matriks Bagian 3.2. Daftar pesan terbaru di bawah, memuat pesan lama saat digulir ke atas, input dengan penghitung karakter, tanda dibaca sisi lawan (`PATCH /orders/:id/messages/read` saat panel dibuka).
+Mengikuti Matriks Bagian 3.2. Daftar pesan terbaru di bawah, pesan lama dimuat lewat tombol "Muat pesan sebelumnya" (D289), input dengan penghitung karakter, tanda dibaca sisi lawan (`PATCH /orders/:id/messages/read` saat panel dibuka).
 
 ### 5.15 Asisten Jasana
 

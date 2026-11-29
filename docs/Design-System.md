@@ -2,7 +2,7 @@
 
 **Artefak frontend 2 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 2.12 (disetujui)**, 29 November 2026
+**Versi 2.13 (disetujui)**, 29 November 2026
 
 Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: warna, tipografi, jarak, komponen, label status, format angka dan waktu, serta glosarium. Tujuannya satu: **empat area (publik dan client, usaha, pekerja, admin) terlihat dan terbaca seperti satu produk**, walaupun dibangun dalam belasan sesi Claude Code yang terpisah.
 
@@ -368,9 +368,9 @@ Setiap input punya `name` dan atribut berikut (D248), supaya isi otomatis browse
 | `OrderActionBar` | Merender hasil `getOrderActions()`. Tidak punya logika sendiri. (D282) Mulai `lg` tombol bertumpuk penuh lebar di `aside` sticky di bawah Rincian harga. Di bawah `lg` menempel di bawah layar (di atas navigasi bawah di bawah `md`), tombol `flex-1` ukuran `md`, alasan nonaktif berupa `caption` di atas tombol, tinggi tetap per jumlah baris alasan (Bagian 13). Aksi destructive tampil `outline`, merah hanya di tombol konfirmasi `AlertDialog` | Detail order semua area |
 | `OrderTimeline` | Riwayat status dari `GET /orders/:id/history`, terbaru di atas, label status, aktor ("Oleh kamu", "Oleh penyedia", dan seterusnya), dan waktu WITA. Alasan mentah DISPUTED disembunyikan (H171) | Detail order |
 | `OfferCard` | Kartu tawaran Available Now sesuai Bagian 1.3b: kartu putih biasa, label "Tawaran baru", `ModeBadge` Sekarang di kanan atas, `Countdown` di bawah judul, tombol Ambil (pekerja) atau Terima (pemilik) varian `now`, dan Lewati atau Tolak varian `outline`. Saat waktu habis dan tombol jadi nonaktif ketika sedang difokus, fokus dipindah ke teks status (Bagian 10) | Area pekerja, dashboard usaha |
-| `VerificationCodeDisplay` | Kode `code-xl`, sisa waktu, peringatan | Detail order sisi client |
+| `VerificationCodeDisplay` | (D288) Kartu tepat di bawah banner, bergaya sama dengan kartu Rincian. Tiga keadaan: aktif (kode `code-xl` tebal `tabular-nums` berspasi lebar, `translate="no"`, digit dieja untuk pembaca layar, `Countdown` "Kode berlaku", peringatan dengan ikon `ShieldAlert`), kedaluwarsa ("Kode sudah kedaluwarsa. Minta kode baru untuk melanjutkan."), dan terkunci (jam buka kunci WITA dan `Countdown`). Punya kerangka dan keadaan error sendiri. Tombol "Minta kode baru" tetap di `OrderActionBar` | Detail order sisi client |
 | `VerificationCodeInput` | `InputOTP` + tombol Verifikasi + status percobaan | Detail order sisi pekerja |
-| `OrderMessagesPanel` | Daftar pesan, input dengan penghitung karakter, tanda dibaca | Detail order |
+| `OrderMessagesPanel` | (D289) Mengalir di halaman tanpa area gulir sendiri: terlama di atas, kotak tulis terakhir, tombol `ghost` "Muat pesan sebelumnya" di atas. Gelembung dan kotak tulis memakai ulang komponen percakapan Asisten (D268) lewat prop, dengan baris `caption` label pengirim dan jam WITA di atas tiap gelembung, dan "Terkirim" (`Check`) atau "Dibaca" (`CheckCheck`) di bawah pesan sendiri. Penghitung mulai 1.600 karakter. Saat tidak bisa mengirim, kotak tulis diganti satu baris `--muted-foreground`. Lencana belum dibaca di pemicu tab Pesan | Detail order |
 | `MapView`, `MapPicker` | Peta baca saja dan peta pemilih pin. Dimuat dinamis tanpa SSR | Form pesan, alamat, detail order, profil usaha |
 | `FileDropzone` | Varian `multipart` (e-KYC, bukti) dan `signedUrl` (foto listing) | Pendaftaran penyedia, komplain, editor jasa |
 | `AvailabilityToggle` | Toggle besar "Siap terima pesanan sekarang" sesuai Bagian 1.3b, dengan status izin lokasi | Area pekerja |
@@ -962,3 +962,4 @@ Untuk sesi Claude Code yang memindahkan kode W0 dan W2 ke v2.1. Struktur kompone
 | 2.10 | 27 November 2026 | Dari W8b. `AssistantWidget` (D271) dan jarak bawah bersama untuk tombol melayang, toast, dan `scroll-padding-bottom` (D272) |
 | 2.11 | 29 November 2026 | Dari W3a. Bentuk `OptionPicker` (D276) |
 | 2.12 | 29 November 2026 | Dari W3b. Nada banner `neutral` di 1.4b (D281), `StatusBanner`, `Countdown`, `OrderActionBar`, dan `OrderTimeline` di 6.2 (D281, D282, D285), variabel bar aksi pesanan di Bagian 13 (D282) |
+| 2.13 | 29 November 2026 | Dari W3c. Komposisi `VerificationCodeDisplay` (D288) dan `OrderMessagesPanel` (D289) di 6.2 |
