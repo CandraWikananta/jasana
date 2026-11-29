@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.33 |
+| Versi | 2.34 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -314,7 +314,7 @@ Kolom yang menentukan perilaku sistem:
 | Pelaksana | `provider_profile_id`, `assigned_worker_id`, `accepted_by` | Usaha yang bertanggung jawab, pekerja penanggung jawab, dan siapa yang menekan tombol terima |
 | Snapshot | `snapshot_listing_title`, `snapshot_assignee_name`, `snapshot_attributes`, `snapshot_selected_options`, `snapshot_duration_minutes` | Diambil saat pemesanan. Perubahan harga atau tarif opsi besok tidak boleh mengubah order kemarin |
 | Uang | `listing_base_amount`, `options_amount`, `platform_fee`, `total_amount`, `provider_earning`, `platform_fee_refunded` | Dua invariant terpisah, lihat di bawah |
-| Lokasi | `service_address`, `service_latitude`, `service_longitude`, `location_source`, `location_accuracy_m` | Titik acuan Haversine. `location_accuracy_m` hanya bermakna kalau sumbernya GPS |
+| Lokasi | `service_address` (dari alamat tersimpan disusun lengkap: baris alamat, kecamatan, kota, kode pos, D302), `service_latitude`, `service_longitude`, `location_source`, `location_accuracy_m` | Titik acuan Haversine. `location_accuracy_m` hanya bermakna kalau sumbernya GPS |
 | Verifikasi | `verification_code_encrypted`, `verification_attempts`, `verification_expires_at`, `verification_locked_until`, `verified_at` | Kode **dienkripsi AES (reversible)**, bukan di-hash, karena client harus bisa melihatnya berulang kali |
 | Deadline | `response_deadline_at`, `payment_deadline_at`, `settlement_due_at` | Disimpan sebagai kolom, bukan timer memori, supaya tahan restart server |
 
@@ -760,7 +760,8 @@ Query parameter `GET /listings`:
 | POST | `/orders` | C | (buat) `PENDING_ACCEPTANCE` |
 | GET | `/orders` | C/PR/W | Daftar order sesuai peran. Query `status` menerima satu atau beberapa status (`status=A,B` atau `status=A&status=B`), `status=` kosong sama dengan tanpa filter, nilai tak dikenal 422 (D280) |
 | GET | `/orders/:id` | C/PR/W/A | Detail order. `OrderDto` memuat field turunan H131 (`depart_available_at`, `verification_expires_at`, `verification_locked_until`, `has_review`, `review_deadline_at`, `dispute`) serta `refund` dan `late_payment` (D290), dan `review` milik order beserta balasan penyedia (D293). Bentuk yang sama dipakai `GET /orders` |
-| GET | `/orders/:id/history` | C/PR/W/A | Audit trail transisi |
+| GET | `/orders/:id/history` | C/PR/W/A | Audit trail transisi. Pendamping boleh membaca (D300) |
+| GET | `/orders/:id/offers` | PR | Daftar penerima tawaran Available Now: `worker_id`, nama, `distance_meters`, `offered_at`, status `OFFERED`, `DECLINED`, atau `SLA_MISSED`, urut dari yang terdekat. Hanya pemilik (D301) |
 | POST | `/orders/:id/accept` | PR/W | T1 `-> ACCEPTED`. Scheduled oleh pemilik, Available Now oleh pekerja maupun pemilik |
 | POST | `/orders/:id/reject` | PR | T2 `-> REJECTED`, pemilik saja di kedua mode (D102) |
 | POST | `/orders/:id/decline-offer` | W | Pekerja menolak tawaran Available Now miliknya (bukan transisi). Penolakan terakhir memicu T3 (D102). Ditolak 409 `RESPONSE_DEADLINE_PASSED` setelah deadline lewat (D115) |
@@ -1265,7 +1266,7 @@ Middleware berlapis, dijalankan berurutan:
 
 **`requireAssignedWorker` adalah lapis yang paling mudah terlupa.** Peran `WORKER` saja tidak cukup: tanpa lapis ini, seorang pekerja di usaha yang sama bisa menekan Berangkat untuk order rekannya, atau memasukkan kode verifikasi order orang lain. Berlaku untuk lima transisi pelaksanaan: depart, check-in, start, finish, verify.
 
-Pendamping di `order_crew` **tidak lolos** `requireAssignedWorker` maupun `requireOrderParticipant`, jadi mereka tidak bisa melakukan apa pun selain melihat order itu di daftar mereka sendiri.
+Pendamping di `order_crew` **tidak lolos** `requireAssignedWorker` maupun `requireOrderParticipant` biasa. Mereka hanya lolos di rute yang memakai `requireOrderParticipant({ allowCrew: true })`, yaitu `GET /orders/:id` dan `GET /orders/:id/history`, dengan field uang dikosongkan `redactForCrew` (D300). Seluruh aksi tetap menolak pendamping.
 
 ### 5.3 Enkripsi dan Data Sensitif
 
@@ -1739,3 +1740,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.31 | 29 November 2026 | Filter `status` di `GET /orders` menerima beberapa status (D280, register v2.59) |
 | 2.32 | 29 November 2026 | Sesi pra-W3d (register v2.61): `refund` dan `late_payment` di `OrderDto` (D290), URL kembali invoice (D291), `actor` di `order:status_changed` (H170), label "Komplain dibuka" (D292) |
 | 2.33 | 29 November 2026 | `review` di `OrderDto` (D293, register v2.62) |
+| 2.34 | 30 November 2026 | Sesi pra-W5 (register v2.63): akses baca pendamping (D300), `GET /orders/:id/offers` (D301), format `service_address` (D302) |

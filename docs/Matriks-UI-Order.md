@@ -2,7 +2,7 @@
 
 **Artefak frontend 3 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 1.4**, 29 November 2026
+**Versi 1.5**, 30 November 2026
 
 Dokumen ini menurunkan `State-Machine-Order.md` ke sisi antarmuka: untuk setiap status order, apa yang dilihat tiap penampil, tombol apa yang ditawarkan, endpoint mana yang dipanggil, dan kapan tombol itu muncul.
 
@@ -37,7 +37,7 @@ Satu peran tidak cukup untuk menentukan tombol. Seorang pemilik usaha bisa sekal
 | `isClient` | `order.client_id === me.id` | `GET /auth/me`, detail order |
 | `isOwner` | `me.provider.id === order.provider.id` dan provider berstatus `VERIFIED` | `GET /auth/me`, detail order |
 | `isAssignee` | `me.worker.id === order.assigned_worker.id` | `GET /auth/me`, detail order |
-| `isCrew` | `me.worker.id` ada di daftar pendamping order | `GET /orders?as=worker`. Pendamping mendapat 403 di `GET /orders/:id` (H133) |
+| `isCrew` | `me.worker.id` ada di daftar pendamping order | `GET /orders?as=worker`, serta `GET /orders/:id` dan `/history` sebagai baca saja tanpa field uang (D300). Seluruh aksi, pesan, dan komplain tetap menolak pendamping |
 | `isOfferRecipient` | Order `AVAILABLE_NOW` berstatus `PENDING_ACCEPTANCE` dan pekerja ini ada di daftar penerima tawaran (D102). Diturunkan: pekerja di usaha yang sama dan bukan pemilik, karena server hanya memperlihatkan order itu kepada penerima yang belum menolak. Pemilik yang juga pekerja memakai opsi `offered` (D237) | `GET /orders?as=worker`, event `order:offer` |
 | `isAdmin` | `me.role === 'ADMIN'` | `GET /auth/me` |
 
@@ -66,7 +66,7 @@ Kolom "Ditonjolkan" berisi informasi utama di banner atas halaman detail. Label 
 |---|---|---|---|
 | C | "Menunggu konfirmasi penyedia" + hitung mundur `response_deadline_at` | Batalkan pesanan | `POST /orders/:id/cancel` (T4) |
 | O, mode SCHEDULED | Kartu pesanan baru: jadwal, alamat, opsi terpilih, total dari server, hitung mundur | **Terima**: dialog memilih penanggung jawab dan pendamping (opsional). **Tolak**: dialog konfirmasi | `POST /orders/:id/accept` dengan `{ assigned_worker_id, crew_worker_ids }` (T1). `POST /orders/:id/reject` (T2) |
-| O, mode AVAILABLE_NOW | Kartu tawaran di dashboard usaha, hitung mundur 5 menit | **Terima**: pilih pekerja **dari daftar penerima tawaran saja** (D70). **Tolak** | `POST /orders/:id/accept` dengan `{ assigned_worker_id }` (T1). `POST /orders/:id/reject` (T2, hanya pemilik, D102). Daftar penerima tawaran belum diekspos backend (H132) |
+| O, mode AVAILABLE_NOW | Kartu tawaran di dashboard usaha, hitung mundur 5 menit | **Terima**: pilih pekerja **dari daftar penerima tawaran saja** (D70). **Tolak** | `POST /orders/:id/accept` dengan `{ assigned_worker_id }` (T1). `POST /orders/:id/reject` (T2, hanya pemilik, D102). Daftar penerima tawaran dari `GET /orders/:id/offers` (D301) |
 | Wo | Kartu tawaran realtime: jasa, jarak ke lokasi, estimasi durasi, hitung mundur | **Ambil**. **Lewati** (menolak tawaran untuk diri sendiri, order tetap hidup untuk penerima lain) | `POST /orders/:id/accept` dengan body kosong (klaim atomik). `POST /orders/:id/decline-offer` tanpa body (D102) |
 | A | Baca saja | | |
 
@@ -397,3 +397,4 @@ Paling banyak **satu** aksi bervarian `primary` per hasil. Kalau penampil punya 
 | 1.2 | 29 November 2026 | Catatan signature D237 diperbarui setelah H131 ditutup: field `OrderDto` menggantikan konstanta batas berangkat, `ctx.verification` jadi opsional, dan ulasan memakai `has_review`. Rujukan `getOrderBanner` (D281) |
 | 1.3 | 29 November 2026 | Bayar selalu lewat `POST /orders/:id/payment` (D286), kunci kode cukup 429 (D111), batas pesan dari parameter (H177). Dari W3c |
 | 1.4 | 29 November 2026 | Teks SETTLED dengan refund sebagian, REFUNDED, dan pembayaran telat memakai `refund` dan `late_payment` (D297). Dari W3d |
+| 1.5 | 30 November 2026 | Pendamping membaca detail tanpa field uang (D300), daftar penerima tawaran lewat `/offers` (D301). Dari sesi pra-W5 |
