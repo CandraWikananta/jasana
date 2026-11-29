@@ -4,9 +4,14 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type Query } f
 import { getListing } from "@/features/listings/api"
 import { listAttributes } from "@/features/catalog/api"
 import { qk } from "@/lib/query-keys"
+import type { DisputeCategory } from "@/types/api/dispute"
 import type { OrderDetail } from "@/types/api/order"
 import {
   cancelOrder,
+  createReview,
+  getDispute,
+  openDispute,
+  uploadEvidence,
   getOrder,
   getOrderHistory,
   getVerificationCode,
@@ -122,5 +127,51 @@ export function useSubcategoryAttributes(subcategoryId: string | undefined) {
     queryKey: qk.attributes(subcategoryId ?? ""),
     queryFn: async () => (await listAttributes(subcategoryId!)).data,
     enabled: subcategoryId !== undefined,
+  })
+}
+
+/** Hasil aksi yang mengubah order: detail, riwayat, dan daftar diambil ulang dari server (aturan web 4). */
+function refreshOrder(client: ReturnType<typeof useQueryClient>, id: string) {
+  void client.invalidateQueries({ queryKey: qk.orders.detail(id) })
+  void client.invalidateQueries({ queryKey: qk.orders.history(id) })
+  void client.invalidateQueries({ queryKey: qk.orders.lists })
+}
+
+export function useCreateReview(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationKey: qk.orders.action(id),
+    mutationFn: (body: { rating: number; comment?: string }) => createReview(id, body),
+    onSuccess: () => refreshOrder(client, id),
+  })
+}
+
+/** Membuka komplain mengubah order ke DISPUTED (T13 sampai T19). */
+export function useOpenDispute(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationKey: qk.orders.action(id),
+    mutationFn: (body: { category: DisputeCategory; description: string }) => openDispute(id, body),
+    onSuccess: () => refreshOrder(client, id),
+  })
+}
+
+/** Signed URL bukti berumur 10 menit: dianggap basi setelah 5 menit dan dibuang saat halaman ditinggal. */
+export function useDispute(disputeId: string | undefined) {
+  return useQuery({
+    queryKey: qk.disputes.detail(disputeId ?? ""),
+    queryFn: () => getDispute(disputeId!),
+    enabled: disputeId !== undefined,
+    staleTime: 5 * 60_000,
+    // Diperbarui sebelum signed URL kedaluwarsa walaupun tab terus terbuka.
+    refetchInterval: 5 * 60_000,
+    gcTime: 0,
+  })
+}
+
+/** Satu berkas per panggilan. Tanpa mutationKey order: unggah bukti tidak mengubah status. */
+export function useUploadEvidence() {
+  return useMutation({
+    mutationFn: ({ disputeId, file }: { disputeId: string; file: File }) => uploadEvidence(disputeId, file),
   })
 }

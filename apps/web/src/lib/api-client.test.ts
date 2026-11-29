@@ -130,3 +130,20 @@ describe("apiFetch dengan sesi", () => {
     expect(assign).not.toHaveBeenCalled()
   })
 })
+
+describe("apiFetch Content-Type", () => {
+  beforeEach(() => resetSessionForTests())
+  afterEach(() => vi.unstubAllGlobals())
+  const typeOf = (call: unknown[]) => new Headers((call[1] as RequestInit).headers).get("content-type")
+
+  it("body JSON diberi application/json, FormData dibiarkan supaya browser memasang boundary multipart", async () => {
+    installBrowser("")
+    route([() => ok({}), () => ok({})])
+    await apiFetch("/a", { method: "POST", body: JSON.stringify({ x: 1 }) })
+    const form = new FormData()
+    form.append("file", new Blob(["x"]), "bukti.jpg")
+    await apiFetch("/b", { method: "POST", body: form })
+    expect(typeOf(apiCalls()[0]!)).toBe("application/json")
+    expect(typeOf(apiCalls()[1]!)).toBeNull()
+  })
+})

@@ -1,5 +1,5 @@
 import type { BookingMode, OrderActorType, OrderStatus } from "@jasana/shared"
-import type { DisputeStatus } from "./enums"
+import type { DisputeStatus, RefundStatus } from "./enums"
 import type { ProviderType } from "./provider"
 
 // Bentuk JSON order (apps/api/src/modules/orders/orders.mapper.ts toOrderDto). snake_case,
@@ -69,13 +69,29 @@ export interface OrderDetail {
   verification_expires_at: string | null
   verification_locked_until: string | null
   dispute: { id: string; status: DisputeStatus } | null
+  /** D290: refund terbaru dari pembatalan atau putusan komplain. */
+  refund: { amount: number; status: RefundStatus } | null
+  /** D290, D119: pembayaran yang masuk setelah batas, direfund sistem. */
+  late_payment: { amount: number; refund_status: RefundStatus } | null
   has_review: boolean
+  /** Usulan D293: ulasan milik order ini beserta balasan penyedia. */
+  review: OrderReview | null
   review_deadline_at: string | null
   cancelled_at: string | null
   cancelled_by: OrderActorType | null
   cancellation_reason: string | null
   created_at: string
   updated_at: string
+}
+
+/** Ulasan di OrderDto (usulan D293). Komentar dan balasan teks biasa, tidak pernah HTML. */
+export interface OrderReview {
+  id: string
+  rating: number
+  comment: string | null
+  provider_reply: string | null
+  provider_replied_at: string | null
+  created_at: string
 }
 
 /** Satu baris GET /orders/:id/history (orders.mapper.ts toHistoryDto), urut naik dari server. */

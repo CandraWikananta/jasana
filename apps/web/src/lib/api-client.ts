@@ -23,7 +23,9 @@ function buildUrl(path: string, query: QueryParams | undefined): URL {
 async function send(url: URL, init: RequestInit, bearer: string | null): Promise<Response> {
   const headers = new Headers(init.headers)
   headers.set("Accept", "application/json")
-  if (init.body !== undefined && !headers.has("Content-Type")) headers.set("Content-Type", "application/json")
+  // FormData (bukti komplain, D80): browser yang memasang multipart beserta boundary-nya.
+  const multipart = typeof FormData !== "undefined" && init.body instanceof FormData
+  if (init.body !== undefined && !multipart && !headers.has("Content-Type")) headers.set("Content-Type", "application/json")
   if (bearer) headers.set("Authorization", `Bearer ${bearer}`)
   try {
     return await fetch(url, { ...init, headers })

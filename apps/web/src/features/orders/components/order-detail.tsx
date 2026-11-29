@@ -9,13 +9,15 @@ import { EscrowNote } from "@/components/shared/escrow-note"
 import { LINK_CLASS } from "@/components/shared/link-class"
 import { MapView } from "@/components/shared/map-view"
 import type { MapMarker } from "@/components/shared/map/leaflet-map"
+import { MoneyText } from "@/components/shared/money-text"
 import { ModeBadge } from "@/components/shared/mode-badge"
 import { PriceBreakdown } from "@/components/shared/price-breakdown"
-import { StatusBadge } from "@/components/shared/status-badge"
+import { EnumBadge, StatusBadge } from "@/components/shared/status-badge"
 import { StatusBanner } from "@/components/shared/status-banner"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { REFUND_STATUS_META } from "@/lib/enum-labels"
 import { formatDurasi } from "@/lib/format"
 import { formatTanggalJam } from "@/lib/time"
 import type { OrderDetail as Order } from "@/types/api/order"
@@ -27,8 +29,18 @@ import { OrderMessagesPanel } from "./order-messages-panel"
 import { OrderActionBar, OrderActionBarSpacer } from "./order-action-bar"
 import { OrderTimeline } from "./order-timeline"
 
-/** Usulan D283: aksi yang alurnya belum dibangun (ulasan dan komplain, W3d) tetap tampil, nonaktif dengan alasan ini. */
-export const NOT_YET_REASON = "Menyusul di pembaruan berikutnya"
+// Usulan D300 (menggantikan jembatan D283): aksi tanpa handler tidak dirender. Itu hanya bisa terjadi
+// untuk penampil area yang belum dibangun (usaha W4, pekerja W5), jadi di development diberi
+// peringatan sekali per aksi dan penampil supaya tidak hilang diam-diam.
+const warned = new Set<string>()
+function warnUnhandled(id: OrderActionId, viewer: Viewer) {
+  if (process.env.NODE_ENV !== "development") return
+  const roles = (["isClient", "isOwner", "isAssignee", "isCrew", "isOfferRecipient", "isAdmin"] as const).filter((k) => viewer[k])
+  const key = `${id}:${roles.join(",")}`
+  if (warned.has(key)) return
+  warned.add(key)
+  console.warn(`OrderDetail: aksi "${id}" tanpa handler untuk penampil [${roles.join(", ") || "tanpa peran"}], tidak dirender.`)
+}
 
 export type OrderActionHandlers = Partial<Record<OrderActionId, () => Promise<string | void>>>
 
@@ -69,9 +81,11 @@ export function OrderDetail({
   workerPosition: { lat: number; lng: number } | null
   back: { href: string; label: string }
 }) {
-  const actions = getOrderActions(order, viewer, now, ctx).map((action) =>
-    action.enabled && !handlers[action.id] ? { ...action, enabled: false, disabledReason: NOT_YET_REASON } : action,
-  )
+  const actions = getOrderActions(order, viewer, now, ctx).filter((action) => {
+    if (handlers[action.id]) return true
+    warnUnhandled(action.id, viewer)
+    return false
+  })
   const banner = getOrderBanner(order, viewer, now, ctx)
 
   const service: MapMarker = { kind: "service", lat: order.service.latitude, lng: order.service.longitude }
@@ -106,6 +120,14 @@ export function OrderDetail({
             <StatusBanner tone={banner.tone} title={banner.title}>
               <p>{banner.body}</p>
               {banner.countdown && <Countdown until={banner.countdown.until} label={banner.countdown.label} />}
+              {banner.refund && (
+                <p className="flex flex-wrap items-center gap-2">
+                  <span>
+                    Pengembalian dana <MoneyText amount={banner.refund.amount} className="font-semibold text-foreground" />
+                  </span>
+                  <EnumBadge meta={REFUND_STATUS_META[banner.refund.status]} />
+                </p>
+              )}
               {banner.waiting && <p className="font-medium">Menunggu sistem memperbarui status</p>}
               {banner.escrow && <EscrowNote className="text-current" />}
               {banner.link && (

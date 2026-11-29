@@ -1,0 +1,167 @@
+"use client"
+
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useId, useState } from "react"
+import { Controller, useForm, useWatch } from "react-hook-form"
+import { toast } from "sonner"
+import { z } from "zod"
+import { RatingInput } from "@/components/shared/rating-input"
+import { RatingStars } from "@/components/shared/rating-stars"
+import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { FormAlert } from "@/features/auth/components/form-alert"
+import { formatAngka } from "@/lib/format"
+import { formatTanggal } from "@/lib/time"
+import type { OrderReview } from "@/types/api/order"
+import { useCreateReview } from "../queries"
+
+/** Cermin REVIEW_TEXT_MAX_LENGTH backend (reviews.schema.ts), konstanta bukan setting. */
+const COMMENT_MAX = 1000
+const COUNTER_FROM = 800
+
+const schema = z.object({
+  rating: z
+    .number()
+    .int()
+    .min(1)
+    .max(5)
+    .nullable()
+    // superRefine, bukan refine: refine dengan predikat mempersempit tipe keluaran dan memecah tipe resolver.
+    .superRefine((v, ctx) => {
+      if (v === null) ctx.addIssue({ code: "custom", message: "Pilih rating dulu" })
+    }),
+  comment: z.string().max(COMMENT_MAX, `Komentar paling panjang ${formatAngka(COMMENT_MAX)} karakter`),
+})
+type Values = z.infer<typeof schema>
+
+export const REVIEW_CARD_ID = "kartu-ulasan"
+
+/**
+ * Kartu "Beri ulasan" (usulan D294): tampil sendiri selama getOrderActions menawarkan `review`, dan
+ * tombol di bar aksi menggulir ke sini lalu memfokuskan bintang pertama. Kegagalan karena kondisi
+ * berubah (REVIEW_*) diserahkan ke `onError` halaman: toast lalu refetch (Matriks 6).
+ */
+export function ReviewForm({
+  orderId,
+  firstRef,
+  onSent,
+  onError,
+}: {
+  orderId: string
+  firstRef: React.Ref<HTMLInputElement>
+  onSent: (review: OrderReview) => void
+  onError: (err: unknown) => string | void
+}) {
+  const create = useCreateReview(orderId)
+  const [failure, setFailure] = useState<string | null>(null)
+  const commentId = useId()
+  const counterId = useId()
+  const errorId = useId()
+  const { control, register, handleSubmit, formState } = useForm<Values>({
+    defaultValues: { rating: null, comment: "" },
+    resolver: zodResolver(schema),
+  })
+  const comment = useWatch({ control, name: "comment" })
+
+  const submit = handleSubmit(async (values) => {
+    setFailure(null)
+    try {
+      const text = values.comment.trim()
+      const review = await create.mutateAsync({ rating: values.rating!, ...(text ? { comment: text } : {}) })
+      toast.success("Ulasan terkirim")
+      onSent(review)
+    } catch (err) {
+      const message = onError(err)
+      if (message) setFailure(message)
+    }
+  })
+
+  return (
+    <section id={REVIEW_CARD_ID} aria-labelledby="judul-ulasan" className="flex scroll-mt-24 flex-col gap-4 rounded-lg border border-border bg-card p-4 md:p-5">
+      <div className="flex flex-col gap-1">
+        <h2 id="judul-ulasan" className="text-h3 font-semibold">
+          Beri ulasan
+        </h2>
+        <p className="text-sm text-muted-foreground">Ceritakan pengalamanmu supaya pelanggan lain terbantu.</p>
+      </div>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        {failure && <FormAlert tone="destructive">{failure}</FormAlert>}
+        <Controller
+          control={control}
+          name="rating"
+          render={({ field, fieldState }) => (
+            <RatingInput
+              name="rating"
+              value={field.value}
+              onChange={field.onChange}
+              error={fieldState.error?.message}
+              disabled={create.isPending}
+              firstRef={firstRef}
+            />
+          )}
+        />
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={commentId}>
+            Komentar <span className="font-normal text-muted-foreground">(opsional)</span>
+          </Label>
+          <Textarea
+            id={commentId}
+            rows={4}
+            autoComplete="off"
+            maxLength={COMMENT_MAX}
+            disabled={create.isPending}
+            aria-invalid={formState.errors.comment ? true : undefined}
+            aria-describedby={[comment.length >= COUNTER_FROM ? counterId : null, formState.errors.comment ? errorId : null].filter(Boolean).join(" ") || undefined}
+            {...register("comment")}
+          />
+          {comment.length >= COUNTER_FROM && (
+            <p id={counterId} className="text-xs text-muted-foreground tabular-nums">
+              {formatAngka(comment.length)}/{formatAngka(COMMENT_MAX)}
+            </p>
+          )}
+          {formState.errors.comment && (
+            <p id={errorId} className="text-sm font-medium text-destructive">
+              {formState.errors.comment.message}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">Ulasan tidak bisa diubah setelah dikirim.</p>
+          <Button type="submit" loading={create.isPending} className="sm:self-end">
+            {create.isPending ? "Mengirim…" : "Kirim ulasan"}
+          </Button>
+        </div>
+      </form>
+    </section>
+  )
+}
+
+/** Ulasan sendiri dan balasan penyedia (usulan D293). Semua isi pengguna dirender sebagai teks. */
+export function OwnReviewCard({ review }: { review: OrderReview }) {
+  return (
+    <section aria-labelledby="judul-ulasanmu" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 md:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id="judul-ulasanmu" className="text-h3 font-semibold">
+          Ulasanmu
+        </h2>
+        <span className="text-sm text-muted-foreground">{formatTanggal(review.created_at)}</span>
+      </div>
+      <RatingStars rating={review.rating} />
+      {review.comment ? (
+        <p className="text-base break-words whitespace-pre-line">{review.comment}</p>
+      ) : (
+        <p className="text-sm text-muted-foreground">Tanpa komentar.</p>
+      )}
+      {review.provider_reply && (
+        <div className="flex flex-col gap-1 rounded-md bg-muted p-3">
+          <p className="text-sm font-semibold">
+            Balasan penyedia
+            {review.provider_replied_at && <span className="font-normal text-muted-foreground">{` · ${formatTanggal(review.provider_replied_at)}`}</span>}
+          </p>
+          <p className="text-sm break-words whitespace-pre-line">{review.provider_reply}</p>
+        </div>
+      )}
+    </section>
+  )
+}

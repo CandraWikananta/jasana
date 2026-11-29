@@ -14,13 +14,16 @@ import { getErrorMessage } from "@/lib/error-messages"
 import { ORDER_STATUS_META } from "@/lib/order-status"
 import { qk } from "@/lib/query-keys"
 import { joinOrderRoom, onSocketEvent, useRealtimeStatus } from "@/lib/socket"
-import type { OrderDetail as Order } from "@/types/api/order"
-import { getViewer } from "../order-actions"
+import type { OrderDetail as Order, OrderReview } from "@/types/api/order"
+import { evidenceLeft as evidenceLeftOf } from "../evidence"
+import { getOrderActions, getViewer, type ClientActionId } from "../order-actions"
 import type { PaymentReturn } from "../order-banner"
 import { detailPollInterval } from "../order-timing"
-import { useCancelOrder, useOrder, useRenewPayment, useRenewVerificationCode, useVerificationCode } from "../queries"
+import { useCancelOrder, useDispute, useOrder, useRenewPayment, useRenewVerificationCode, useVerificationCode } from "../queries"
 import { useOrderNow } from "../use-order-now"
+import { DISPUTE_CARD_ID, DisputeForm, DisputeSummary, useEvidenceQueue } from "./dispute-card"
 import { OrderDetail, OrderDetailSkeleton } from "./order-detail"
+import { OwnReviewCard, REVIEW_CARD_ID, ReviewForm } from "./review-card"
 import { VerificationCodeDisplay } from "./verification-code-display"
 
 /** Penanda kembali dari halaman invoice (usulan D287), ditulis ke riwayat browser sebelum pergi. */
@@ -75,15 +78,36 @@ function Detail({ id }: { id: string }) {
   const viewer = order && me ? getViewer(order, me) : null
   const verification = useVerificationCode(id, viewer?.isClient === true && order?.status === "AWAITING_VERIFICATION")
 
+  // Kartu ulasan dan komplain (usulan D294, D295). State-nya di sini, di dalam ResetOnLeave, jadi
+  // formulir yang setengah diisi dibuang saat halaman ditinggal (pola D263).
+  const [sentReview, setSentReview] = useState<OrderReview | null>(null)
+  // Disimpan bersama status saat dibuka: kalau status order berubah, formulirnya tertutup sendiri.
+  const [disputeFormFor, setDisputeFormFor] = useState<Order["status"] | null>(null)
+  const [addingFor, setAddingFor] = useState<Order["status"] | null>(null)
+  const disputeFormOpen = disputeFormFor !== null && disputeFormFor === order?.status
+  const addingEvidence = addingFor !== null && addingFor === order?.status
+  const reviewFirst = useRef<HTMLInputElement>(null)
+  const addInput = useRef<HTMLInputElement>(null)
+  const disputeId = order?.dispute?.id
+  const dispute = useDispute(disputeId)
+  const refetchDispute = dispute.refetch
+  const disputeStatus = order?.dispute?.status
+  // Status komplain di detail order (polling dan socket) memicu ambil ulang detail komplain (H182).
+  useEffect(() => {
+    if (disputeStatus) void refetchDispute()
+  }, [disputeStatus, refetchDispute])
+  const queue = useEvidenceQueue(() => {
+    void client.invalidateQueries({ queryKey: qk.orders.detail(id) })
+    if (disputeId) void client.invalidateQueries({ queryKey: qk.disputes.detail(disputeId) })
+  })
+
   useEffect(() => joinOrderRoom(id), [id])
 
-  // Usulan D284: hanya perubahan pihak lain. Mutasi milik tab ini sedang berjalan, atau cache sudah
-  // berstatus sama (respons aksi sendiri datang duluan), berarti bukan kabar baru.
+  // Usulan D284 dan D299: hanya perubahan pihak lain. Sejak H170 event membawa aktor; client satu
+  // orang, jadi aktor CLIENT selalu dirinya sendiri (tab ini atau tab lain) dan tidak perlu toast.
   useEffect(() => {
     const offStatus = onSocketEvent("order:status_changed", (payload) => {
-      if (payload.order_id !== id) return
-      if (client.isMutating({ mutationKey: qk.orders.action(id) }) > 0) return
-      if (client.getQueryData<Order>(qk.orders.detail(id))?.status === payload.to_status) return
+      if (payload.order_id !== id || payload.actor === "CLIENT") return
       toast(`Status pesanan: ${ORDER_STATUS_META[payload.to_status].label}`)
     })
     const offAssignment = onSocketEvent("order:assignment_changed", (payload) => {
@@ -113,6 +137,7 @@ function Detail({ id }: { id: string }) {
       void client.invalidateQueries({ queryKey: qk.orders.history(id) })
       void client.invalidateQueries({ queryKey: qk.orders.verification(id) })
       if (err.status === 403) void client.invalidateQueries({ queryKey: qk.me })
+      if (disputeId) void client.invalidateQueries({ queryKey: qk.disputes.detail(disputeId) })
       return
     }
     return getErrorMessage(code)
@@ -153,6 +178,28 @@ function Detail({ id }: { id: string }) {
     }
   }
 
+  const evidenceLeft = dispute.data ? evidenceLeftOf(dispute.data, me.id) : undefined
+  const ctx = { verification: verification.data, paymentReturned: payment !== null, payment, evidenceLeft }
+  // Kartu mengikuti aksi yang ditawarkan getOrderActions, bukan percabangan status (aturan web 3).
+  const offered = new Set(getOrderActions(order, viewer!, now, ctx).filter((a) => a.enabled).map((a) => a.id))
+  const review = order.review ?? sentReview
+
+  // Handler bertipe Record atas CLIENT_ACTION_IDS: aksi client yang terlewat gagal di typecheck (usulan D300).
+  const handlers: Record<ClientActionId, () => Promise<string | void>> = {
+    cancel: runCancel,
+    pay: runPay,
+    request_new_code: runRequestCode,
+    review: async () => focusCard(REVIEW_CARD_ID, () => reviewFirst.current),
+    open_dispute: async () => {
+      setDisputeFormFor(order.status)
+      focusCard(DISPUTE_CARD_ID, () => document.getElementsByName("kategori-komplain")[0])
+    },
+    add_evidence: async () => {
+      setAddingFor(order.status)
+      focusCard(DISPUTE_CARD_ID, () => addInput.current)
+    },
+  }
+
   return (
     <OrderDetail
       order={order}
@@ -160,18 +207,51 @@ function Detail({ id }: { id: string }) {
       self="CLIENT"
       meId={me.id}
       now={now}
-      handlers={{ cancel: runCancel, pay: runPay, request_new_code: runRequestCode }}
-      ctx={{ verification: verification.data, paymentReturned: payment !== null, payment }}
+      handlers={handlers}
+      ctx={ctx}
       afterBanner={
-        viewer!.isClient && order.status === "AWAITING_VERIFICATION" ? (
-          <VerificationCodeDisplay
-            verification={verification.data}
-            loading={verification.isPending}
-            failed={verification.isError}
-            onRetry={() => void verification.refetch()}
-            now={now}
-          />
-        ) : undefined
+        <>
+          {viewer!.isClient && order.status === "AWAITING_VERIFICATION" && (
+            <VerificationCodeDisplay
+              verification={verification.data}
+              loading={verification.isPending}
+              failed={verification.isError}
+              onRetry={() => void verification.refetch()}
+              now={now}
+            />
+          )}
+          {review ? (
+            <OwnReviewCard review={review} />
+          ) : (
+            offered.has("review") && <ReviewForm orderId={id} firstRef={reviewFirst} onSent={setSentReview} onError={handleActionError} />
+          )}
+          {order.dispute ? (
+            <DisputeSummary
+              dispute={dispute.data}
+              loading={dispute.isPending}
+              failed={dispute.isError}
+              onRetry={() => void dispute.refetch()}
+              meId={me.id}
+              clientId={order.client_id}
+              queue={queue}
+              adding={addingEvidence && offered.has("add_evidence")}
+              onDoneAdding={() => setAddingFor(null)}
+              evidenceLeft={evidenceLeft}
+              addRef={addInput}
+            />
+          ) : (
+            disputeFormOpen &&
+            offered.has("open_dispute") && (
+              <DisputeForm
+                orderId={id}
+                side={viewer!.isClient ? "CLIENT" : "PROVIDER"}
+                queue={queue}
+                onCancel={() => setDisputeFormFor(null)}
+                onError={handleActionError}
+              />
+            )
+          )}
+        </>
       }
       workerPosition={position}
       back={{ href: "/pesanan", label: "Pesanan saya" }}
@@ -209,6 +289,22 @@ function usePaymentReturn(order: Order | undefined): PaymentReturn | null {
 
   if (!marked || status !== "ACCEPTED") return null
   return expired ? "unconfirmed" : "waiting"
+}
+
+/**
+ * Gulir ke kartu lalu fokuskan isiannya. Dua frame: kartu bisa baru dirender oleh perubahan state
+ * yang sama. Tanpa animasi kalau pengguna meminta gerak dikurangi.
+ */
+function focusCard(cardId: string, target: () => HTMLElement | null | undefined) {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const card = document.getElementById(cardId)
+      if (!card) return
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      card.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" })
+      target()?.focus({ preventScroll: true })
+    }),
+  )
 }
 
 /** Posisi penanggung jawab dari `order:location_update` (D112, hanya relay). Dibuang di luar ON_THE_WAY. */

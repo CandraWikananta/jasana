@@ -30,6 +30,7 @@ import type {
   TaxonomyRequestStatus,
   WithdrawalStatus,
 } from "@/types/api/enums"
+import type { DisputeCategory } from "@/types/api/dispute"
 import type { PriceUnit, SearchSort } from "@/types/api/listing"
 import type { ProviderType } from "@/types/api/provider"
 import type { StatusMeta } from "./order-status"
@@ -109,6 +110,22 @@ export const DISPUTE_STATUS_META: Record<DisputeStatus, StatusMeta> = {
   RESOLVED_PARTIAL: { label: "Diputus", tone: "success", icon: Gavel },
   RESOLVED_REFUND: { label: "Diputus", tone: "neutral", icon: Gavel },
   CLOSED: { label: "Ditutup", tone: "neutral", icon: CirclePause },
+}
+
+/** Kategori komplain (usulan D296). Kode mentah tidak pernah tampil (DS 9.2, D292). */
+export const DISPUTE_CATEGORY_LABEL: Record<DisputeCategory, string> = {
+  WORK_NOT_DONE: "Pekerjaan tidak dikerjakan",
+  POOR_QUALITY: "Hasil kurang baik",
+  PROVIDER_NO_SHOW: "Penyedia tidak datang",
+  CLIENT_NO_SHOW: "Pelanggan tidak ada di lokasi",
+  PAYMENT_ISSUE: "Masalah pembayaran",
+  OTHER: "Lainnya",
+}
+
+/** Alasan yang ditawarkan per pihak (usulan D296): pihak tidak mengadukan ketidakhadirannya sendiri. */
+export function disputeCategoriesFor(side: "CLIENT" | "PROVIDER"): DisputeCategory[] {
+  const all = Object.keys(DISPUTE_CATEGORY_LABEL) as DisputeCategory[]
+  return all.filter((c) => c !== (side === "CLIENT" ? "CLIENT_NO_SHOW" : "PROVIDER_NO_SHOW"))
 }
 
 export const WITHDRAWAL_STATUS_META: Record<WithdrawalStatus, StatusMeta> = {

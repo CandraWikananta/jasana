@@ -3,6 +3,7 @@ import { getCapabilities } from "@/features/auth/capabilities"
 import { formatJam } from "@/lib/time"
 import type { Me } from "@/types/api/auth"
 import type { OrderDetail, VerificationCodeDto } from "@/types/api/order"
+import { EVIDENCE_MAX_PER_PARTY } from "./evidence"
 
 // Satu pintu tombol aksi order (D214, Matriks-UI-Order Bagian 7), padanan transitionOrder() di
 // backend. Murni: tanpa fetch, tanpa hook, tanpa Date.now(). Server tetap penentu; fungsi ini
@@ -45,6 +46,8 @@ export interface OrderActionContext {
   verification?: VerificationCodeDto | null
   /** Kembali dari halaman invoice (usulan D287): Bayar tetap bisa, tapi tidak lagi diajak membayar ulang. */
   paymentReturned?: boolean
+  /** Sisa jatah bukti penampil dari GET /disputes/:id (usulan D301). Tidak ada = belum dimuat, tombol tetap aktif. */
+  evidenceLeft?: number
 }
 
 const LABEL: Record<OrderActionId, [label: string, pending: string]> = {
@@ -197,7 +200,9 @@ export function getOrderActions(
       break
     case "DISPUTED":
       // DISPUTED selalu berarti komplain ada (T13 sampai T19), jadi tidak perlu memeriksa `dispute`.
-      if (viewer.isClient || viewer.isOwner) add("add_evidence", "secondary")
+      if (viewer.isClient || viewer.isOwner) {
+        add("add_evidence", "secondary", disabledIf(ctx.evidenceLeft === 0, `Batas ${EVIDENCE_MAX_PER_PARTY} bukti sudah tercapai`))
+      }
       break
   }
 
@@ -236,3 +241,11 @@ export function getOrderActions(
       return action
     })
 }
+
+/**
+ * Aksi yang punya handler di /pesanan/[id] (ClientOrderDetail). Handler di sana bertipe Record atas
+ * daftar ini, jadi yang terlewat gagal di typecheck; test memastikan getOrderActions untuk penampil
+ * client tidak pernah menawarkan aksi di luar daftar (usulan D300).
+ */
+export const CLIENT_ACTION_IDS = ["cancel", "pay", "request_new_code", "review", "open_dispute", "add_evidence"] as const satisfies readonly OrderActionId[]
+export type ClientActionId = (typeof CLIENT_ACTION_IDS)[number]

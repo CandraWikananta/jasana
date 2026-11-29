@@ -63,7 +63,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   EMAIL_DELIVERY_FAILED: "Email belum terkirim. Sistem akan mencoba lagi.",
   CHATBOT_TEMPORARILY_UNAVAILABLE: "Asisten sedang tidak tersedia. Kamu tetap bisa mencari lewat kolom pencarian.",
   INVALID_JSON: "Permintaan tidak bisa diproses. Muat ulang halaman lalu coba lagi.",
-  PAYLOAD_TOO_LARGE: "Berkas terlalu besar. Maksimal 5 MB.",
+  PAYLOAD_TOO_LARGE: "Berkas melebihi batas ukuran. Pilih berkas yang lebih kecil.",
   CORS_ORIGIN_NOT_ALLOWED: "Permintaan ditolak server.",
   SERVICE_UNAVAILABLE: "Layanan sedang tidak tersedia. Coba lagi beberapa saat.",
   INTERNAL_ERROR: "Terjadi kesalahan di server. Coba lagi beberapa saat.",

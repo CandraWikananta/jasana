@@ -54,3 +54,9 @@ export function formatSisa(detik: number): string {
   }
   return `${String(Math.floor(d / 60)).padStart(2, "0")}:${String(d % 60).padStart(2, "0")}`
 }
+
+/** Ukuran berkas: `240 KB`, `1,2 MB`. Basis 1.024, sama dengan batas MB di backend (multer). */
+export function formatUkuranBerkas(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  return `${satuDesimal.format(bytes / (1024 * 1024))} MB`
+}

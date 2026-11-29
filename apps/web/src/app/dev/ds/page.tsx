@@ -19,6 +19,7 @@ import { StatusBanner } from "./components/status-banner"
 import { TabsDemo } from "./components/tabs-demo"
 import { ContrastTable, TokenSwatches } from "./components/tokens-panel"
 import { ActiveFiltersDemo } from "./components/active-filters-demo"
+import { ReviewEvidenceDemo } from "./components/review-evidence-demo"
 import { COMPACT_LISTINGS, LISTINGS, ORDERS } from "./data"
 import { ListingCard as SharedListingCard } from "@/components/shared/listing-card"
 import { Button } from "@/components/ui/button"
@@ -379,14 +380,18 @@ export default function DevDsPage() {
           </div>
         </Section>
 
-        <Section id="token" n={13} title="Token dan kontras" desc="Rasio dihitung di halaman ini dengan rumus WCAG 2.1 dari nilai token, dibulatkan dua desimal, lalu dibandingkan dengan angka di DS 1.5.">
+        <Section id="ulasan-bukti" n={13} title="RatingInput dan FileDropzone" desc="Lima radio asli bergambar bintang 32 px dengan area sentuh 44 px; angka dan kata selalu tampil (1.4c). Area unggah adalah label untuk input berkas, jadi bisa dijangkau Tab; status per berkas (D297).">
+          <ReviewEvidenceDemo />
+        </Section>
+
+        <Section id="token" n={14} title="Token dan kontras" desc="Rasio dihitung di halaman ini dengan rumus WCAG 2.1 dari nilai token, dibulatkan dua desimal, lalu dibandingkan dengan angka di DS 1.5.">
           <div className="@container flex flex-col gap-8">
             <TokenSwatches />
             <ContrastTable />
           </div>
         </Section>
 
-        <Section id="responsif" n={14} title="Mobile 390 px dan desktop" desc="Komponen memakai container query, jadi bingkai 390 px menampilkan tata letak HP walaupun dibuka di layar lebar.">
+        <Section id="responsif" n={15} title="Mobile 390 px dan desktop" desc="Komponen memakai container query, jadi bingkai 390 px menampilkan tata letak HP walaupun dibuka di layar lebar.">
           <div className="flex flex-col gap-8">
             <div className="flex flex-col gap-2">
               <Caption>Bingkai 390 px (pelanggan di HP)</Caption>

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { Me } from "@/types/api/auth"
 import type { OrderDetail, VerificationCodeDto } from "@/types/api/order"
 import { IDS, ME, NOW, at, makeOrder } from "./order-actions.fixtures"
-import { getOrderActions, getViewer, type OrderActionContext } from "./order-actions"
+import { CLIENT_ACTION_IDS, getOrderActions, getViewer, type OrderActionContext } from "./order-actions"
 
 const STATUSES = Object.keys(ALLOWED_TRANSITIONS) as OrderStatus[]
 
@@ -300,6 +300,30 @@ describe("kolom OrderDto H131", () => {
     const sudah = orderIn("COMPLETED", { dispute: { id: "50000000-0000-4000-8000-000000000001", status: "RESOLVED_RELEASE" } })
     expect(ids(sudah, ME.client)).toEqual(["review"])
     expect(ids(sudah, ME.owner)).toEqual([])
+  })
+
+  it("usulan D301: Tambah bukti nonaktif saat jatah bukti habis, aktif kalau belum dimuat", () => {
+    const disputed = orderIn("DISPUTED", { dispute: { id: "50000000-0000-4000-8000-000000000001", status: "OPEN" } })
+    const [habis] = actionsFor(disputed, ME.client, { evidenceLeft: 0 })
+    expect(habis).toMatchObject({ id: "add_evidence", enabled: false, disabledReason: "Batas 5 bukti sudah tercapai" })
+    expect(actionsFor(disputed, ME.client, { evidenceLeft: 2 })[0]?.enabled).toBe(true)
+    expect(actionsFor(disputed, ME.client)[0]?.enabled).toBe(true)
+  })
+
+  it("usulan D300: setiap aksi yang ditawarkan ke client punya handler di /pesanan/[id]", () => {
+    const handled = new Set<string>(CLIENT_ACTION_IDS)
+    const variants: Partial<OrderDetail>[] = [
+      {},
+      NOW_MODE,
+      { verification_expires_at: at(-1) },
+      { dispute: { id: "50000000-0000-4000-8000-000000000001", status: "OPEN" } },
+      { review_deadline_at: at(60) },
+    ]
+    for (const status of STATUSES) {
+      for (const v of variants) {
+        for (const id of ids(orderIn(status, v), ME.client)) expect(handled.has(id), `${status} ${id}`).toBe(true)
+      }
+    }
   })
 
   it("setiap aksi punya label proses berakhiran elipsis", () => {

@@ -1,6 +1,7 @@
 import type { OrderStatus } from "@jasana/shared"
 import { apiFetch } from "@/lib/api-client"
-import type { OrderDetail, OrderHistoryEntry, OrderMessageDto, OrderPayment, VerificationCodeDto } from "@/types/api/order"
+import type { DisputeCategory, DisputeDetail, DisputeDto, EvidenceDto } from "@/types/api/dispute"
+import type { OrderDetail, OrderHistoryEntry, OrderReview, OrderMessageDto, OrderPayment, VerificationCodeDto } from "@/types/api/order"
 import type { CreateOrderBody } from "./order-form"
 
 const path = (id: string, rest = "") => `/orders/${encodeURIComponent(id)}${rest}`
@@ -58,4 +59,27 @@ export async function markMessagesRead(id: string): Promise<void> {
 /** POST /orders/:id/cancel (T4, T7, T9, T11). Alasan opsional dan tidak dikumpulkan di W3b. */
 export async function cancelOrder(id: string): Promise<OrderDetail> {
   return (await apiFetch<OrderDetail>(path(id, "/cancel"), { method: "POST", body: JSON.stringify({}) })).data
+}
+
+/** POST /orders/:id/review (D179). Body hanya rating dan komentar; sekali per order, tidak bisa diubah. */
+export async function createReview(id: string, body: { rating: number; comment?: string }): Promise<OrderReview> {
+  // ReviewDto milik sendiri memuat seluruh field OrderReview (reviews.service.ts toReviewDto).
+  return (await apiFetch<OrderReview>(path(id, "/review"), { method: "POST", body: JSON.stringify(body) })).data
+}
+
+/** POST /orders/:id/disputes (T13, T15, T17, T19). JSON tanpa nominal; bukti diunggah terpisah (D80). */
+export async function openDispute(id: string, body: { category: DisputeCategory; description: string }): Promise<DisputeDto> {
+  return (await apiFetch<DisputeDto>(path(id, "/disputes"), { method: "POST", body: JSON.stringify(body) })).data
+}
+
+/** GET /disputes/:id. Bukti membawa signed URL berumur pendek, jangan disimpan lama. */
+export async function getDispute(disputeId: string): Promise<DisputeDetail> {
+  return (await apiFetch<DisputeDetail>(`/disputes/${encodeURIComponent(disputeId)}`)).data
+}
+
+/** POST /disputes/:id/evidences, multipart field `file`, satu berkas per request (D80). */
+export async function uploadEvidence(disputeId: string, file: File): Promise<EvidenceDto> {
+  const form = new FormData()
+  form.append("file", file)
+  return (await apiFetch<EvidenceDto>(`/disputes/${encodeURIComponent(disputeId)}/evidences`, { method: "POST", body: form })).data
 }

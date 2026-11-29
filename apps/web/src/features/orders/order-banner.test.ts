@@ -67,6 +67,39 @@ describe("getOrderBanner, penampil client", () => {
     expect(banner({ status: "CANCELLED", cancelled_by: "SYSTEM", paid_at: null })?.body).toBe("Sistem membatalkan pesanan ini.")
   })
 
+  it("usulan D298: nominal dan status refund dari OrderDto (D290)", () => {
+    const refund = { amount: 80_000, status: "PROCESSING" as const }
+    expect(banner({ status: "CANCELLED", cancelled_by: "PROVIDER", paid_at: at(-60), refund })).toMatchObject({
+      body: "Penyedia membatalkan pesanan ini. Dana dikembalikan kepadamu.",
+      refund,
+    })
+    expect(banner({ status: "REFUNDED", refund: { amount: 80_000, status: "COMPLETED" } })).toMatchObject({
+      title: "Dana dikembalikan",
+      refund: { amount: 80_000, status: "COMPLETED" },
+    })
+    expect(banner({ status: "REFUNDED" })?.refund).toBeUndefined()
+    // Putusan sebagian berakhir SETTLED dengan refund.
+    expect(banner({ status: "SETTLED", refund: { amount: 30_000, status: "REQUESTED" } })).toMatchObject({
+      body: "Komplain sudah diputus. Sebagian dana dikembalikan kepadamu.",
+      refund: { amount: 30_000, status: "REQUESTED" },
+    })
+    expect(banner({ status: "SETTLED" })?.refund).toBeUndefined()
+  })
+
+  it("pembayaran telat (D119): penjelasan dan nominal dari late_payment", () => {
+    const late_payment = { amount: 80_000, refund_status: "REQUESTED" as const }
+    expect(banner({ status: "PAYMENT_EXPIRED", paid_at: null, late_payment })).toMatchObject({
+      body: "Pembayaranmu masuk setelah batas waktu, jadi dananya dikembalikan.",
+      refund: { amount: 80_000, status: "REQUESTED" },
+      link: { label: "Pesan ulang" },
+    })
+    expect(banner({ status: "CANCELLED", cancelled_by: "CLIENT", paid_at: null, late_payment })).toMatchObject({
+      body: "Kamu membatalkan pesanan ini. Pembayaranmu masuk setelah batas waktu, jadi dananya dikembalikan.",
+      refund: { amount: 80_000, status: "REQUESTED" },
+    })
+    expect(banner({ status: "PAYMENT_EXPIRED", paid_at: null })?.refund).toBeUndefined()
+  })
+
   it("kembali dari invoice (D287): menunggu, lalu belum terkonfirmasi, hanya saat ACCEPTED", () => {
     const order = makeOrder({ status: "ACCEPTED", payment_deadline_at: at(30) })
     const viewer = getViewer(order, ME.client)

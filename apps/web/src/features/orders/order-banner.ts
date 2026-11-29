@@ -1,6 +1,7 @@
 import type { BannerTone } from "@/components/shared/status-banner"
 import { DISPUTE_STATUS_META, ORDER_ACTOR_LABEL } from "@/lib/enum-labels"
 import { formatTanggalJam } from "@/lib/time"
+import type { RefundStatus } from "@/types/api/enums"
 import type { OrderDetail } from "@/types/api/order"
 import type { Viewer } from "./order-actions"
 import { isAwaitingSystem } from "./order-timing"
@@ -18,6 +19,8 @@ export interface OrderBanner {
   waiting?: boolean
   escrow?: boolean
   link?: { href: string; label: string }
+  /** D290: nominal dan status pengembalian dana, ditampilkan dengan label REFUND_STATUS_META. */
+  refund?: { amount: number; status: RefundStatus }
 }
 
 /** Kembali dari halaman invoice (usulan D287): menunggu PAID dari server, lalu belum terkonfirmasi setelah 2 menit. */
@@ -85,7 +88,10 @@ export function getOrderBanner(order: OrderDetail, viewer: Viewer, now: Date, ct
         ...timed(order.settlement_due_at, "Batas ajukan komplain"),
       }
     case "SETTLED":
-      return { tone: "success", title: "Pesanan tuntas", body: "Dana sudah diteruskan ke penyedia." }
+      // Putusan komplain sebagian (RESOLVED_PARTIAL) berakhir di SETTLED dengan refund (usulan D298).
+      return order.refund
+        ? { tone: "success", title: "Pesanan tuntas", body: "Komplain sudah diputus. Sebagian dana dikembalikan kepadamu.", refund: order.refund }
+        : { tone: "success", title: "Pesanan tuntas", body: "Dana sudah diteruskan ke penyedia." }
     case "DISPUTED":
       return {
         tone: "destructive",
@@ -97,20 +103,37 @@ export function getOrderBanner(order: OrderDetail, viewer: Viewer, now: Date, ct
     case "EXPIRED":
       return { tone: "neutral", title: "Penyedia tidak merespons tepat waktu", body: "Pesanan berakhir tanpa konfirmasi.", link: pesanUlang }
     case "PAYMENT_EXPIRED":
-      return { tone: "neutral", title: "Batas pembayaran lewat", body: "Pesanan berakhir karena belum dibayar.", link: pesanUlang }
+      return {
+        tone: "neutral",
+        title: "Batas pembayaran lewat",
+        body: order.late_payment ? LATE_PAYMENT : "Pesanan berakhir karena belum dibayar.",
+        link: pesanUlang,
+        ...lateRefund(order),
+      }
     case "CANCELLED": {
       const by = order.cancelled_by === "CLIENT" ? "Kamu" : order.cancelled_by ? capitalize(ORDER_ACTOR_LABEL[order.cancelled_by]) : null
       const who = by ? `${by} membatalkan pesanan ini.` : "Pesanan ini dibatalkan."
-      return {
-        tone: "neutral",
-        title: "Pesanan dibatalkan",
-        body: order.paid_at ? `${who} Pengembalian dana sedang diproses.` : who,
-      }
+      // Usulan D298: nominal dan status dari `refund` (D290). Pembayaran telat (D119) tidak pernah
+      // mengisi paid_at order, jadi penjelasannya dari `late_payment`.
+      if (order.late_payment) return { tone: "neutral", title: "Pesanan dibatalkan", body: `${who} ${LATE_PAYMENT}`, ...lateRefund(order) }
+      if (!order.paid_at) return { tone: "neutral", title: "Pesanan dibatalkan", body: who }
+      return order.refund
+        ? { tone: "neutral", title: "Pesanan dibatalkan", body: `${who} Dana dikembalikan kepadamu.`, refund: order.refund }
+        : { tone: "neutral", title: "Pesanan dibatalkan", body: `${who} Pengembalian dana sedang diproses.` }
     }
     case "REFUNDED":
-      // shortcut: OrderDto belum membawa nominal refund (calon H167); tampilkan nominal begitu ada.
-      return { tone: "neutral", title: "Dana sudah dikembalikan", body: "Pembayaranmu untuk pesanan ini sudah dikembalikan." }
+      return {
+        tone: "neutral",
+        title: "Dana dikembalikan",
+        body: "Pembayaranmu untuk pesanan ini dikembalikan.",
+        ...(order.refund ? { refund: order.refund } : {}),
+      }
   }
 }
+
+/** Matriks 2.10 (D119): pembayaran yang masuk setelah batas tercatat tanpa menghidupkan order, lalu direfund sistem. */
+const LATE_PAYMENT = "Pembayaranmu masuk setelah batas waktu, jadi dananya dikembalikan."
+const lateRefund = (order: OrderDetail) =>
+  order.late_payment ? { refund: { amount: order.late_payment.amount, status: order.late_payment.refund_status } } : {}
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

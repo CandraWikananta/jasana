@@ -1,4 +1,4 @@
-import type { OrderStatus } from "@jasana/shared"
+import type { OrderActorType, OrderStatus } from "@jasana/shared"
 import type { QueryClient, QueryKey } from "@tanstack/react-query"
 import type { OrderMessageDto } from "@/types/api/order"
 import { qk } from "./query-keys"
@@ -11,6 +11,8 @@ export interface OrderStatusChangedPayload {
   order_id: string
   from_status: OrderStatus | null
   to_status: OrderStatus
+  /** H170: aktor baris riwayat transisi ini. */
+  actor: OrderActorType
   timestamp: string
 }
 
