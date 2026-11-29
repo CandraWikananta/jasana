@@ -263,7 +263,7 @@ export async function listOrders(userId: string, query: ListOrdersQuery): Promis
   } else {
     where = { clientId: userId };
   }
-  if (query.status) where = { AND: [where, { status: query.status }] };
+  if (query.status) where = { AND: [where, { status: { in: query.status } }] };
 
   const [[rows, total], reviewWindowDays] = await Promise.all([
     prisma.$transaction([

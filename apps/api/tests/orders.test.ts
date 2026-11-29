@@ -221,6 +221,26 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
       expect((await list(w.w3, 'worker')).body.data[0].id).toBe(order.id);
       expect((await list(w.client, 'provider')).status).toBe(403);
     });
+
+    it('GET /orders menyaring satu atau beberapa status (usulan D280)', async () => {
+      const pending = await createOrder({ scheduled_at: at(0) });
+      const accepted = await acceptedOrder(24 * 60, w.w2.workerId);
+      const list = (query: string) => request(app).get(`/api/v1/orders?${query}`).set(...auth(w.client));
+      const ids = async (query: string) => {
+        const res = await list(query);
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+        return { ids: res.body.data.map((o: { id: string }) => o.id).sort(), total: res.body.meta.total };
+      };
+      const both = { ids: [pending.id, accepted.id].sort(), total: 2 };
+
+      expect(await ids('status=ACCEPTED')).toEqual({ ids: [accepted.id], total: 1 });
+      expect(await ids('status=PENDING_ACCEPTANCE,ACCEPTED')).toEqual(both);
+      expect(await ids('status=PENDING_ACCEPTANCE&status=ACCEPTED')).toEqual(both);
+      expect(await ids('status=%20PENDING_ACCEPTANCE%20,ACCEPTED,ACCEPTED')).toEqual(both);
+      expect(await ids('status=PAID,CANCELLED')).toEqual({ ids: [], total: 0 });
+      expect(await ids('status=')).toEqual(both);
+      expect((await list('status=ACCEPTED,SALAH')).status).toBe(422);
+    });
   });
 
   // -------------------------------------------------------------------------
