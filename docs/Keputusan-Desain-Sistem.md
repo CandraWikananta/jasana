@@ -4,9 +4,9 @@
 **Nama sistem:** Jasana
 **Penyusun:** I Nyoman Gede Candra Wikananta (2305551065)
 **Bidang Keahlian:** Sistem Informasi, Teknologi Informasi, Universitas Udayana
-**Versi:** 2.67
-**Terakhir diperbarui:** 1 Desember 2026 (versi 2.67)
-**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.18 (D241 sampai D334); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung), dan W5 (pesanan sisi usaha, area pekerja, alur lapangan, termasuk uji check-in di iPhone lewat HTTPS), dan W6 (saldo dan pencairan). Berikutnya W7, W4, W9, lalu stress test k6 dan UAT
+**Versi:** 2.68
+**Terakhir diperbarui:** 1 Desember 2026 (versi 2.68)
+**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.18 (D241 sampai D341); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung), dan W5 (pesanan sisi usaha, area pekerja, alur lapangan, termasuk uji check-in di iPhone lewat HTTPS), W6 (saldo dan pencairan), dan W7a (antrean keputusan admin). Berikutnya W7b, W4, W9, lalu stress test k6 dan UAT
 
 ---
 
@@ -82,7 +82,12 @@
 | Frontend: area pekerja (D315 sampai D322) | 8 | 0 |
 | Frontend: alur lapangan dan akses HTTPS dev (D323 sampai D330) | 8 | 0 |
 | Frontend: saldo dan pencairan (D331 sampai D334) | 4 | 0 |
+| Frontend: antrean keputusan admin (D335 sampai D341) | 7 | 0 |
 | Keputusan terbuka tanpa nomor D (Bagian 7) | | 0 |
+
+**Perubahan pada versi 2.68:**
+
+1. Tujuh keputusan dari W7a, antrean keputusan admin (D335 sampai D341, Bagian 4BI). Tanpa perubahan backend. Dua komplain sungguhan diputus. H200 sampai H207 baru. PRD Frontend 4.2 dan PRD Backend 2.37 diperbarui
 
 **Perubahan pada versi 2.67:**
 
@@ -2580,6 +2585,24 @@ Dari W6 (`/usaha/saldo` dan kartu saldo di `/usaha`), 30 November sampai 1 Desem
 
 ---
 
+## 4BI. Keputusan Versi 2.68 (D335 sampai D341): Antrean Keputusan Admin
+
+Dari W7a (`/admin`, `/admin/komplain`, `/admin/komplain/[id]`, `/admin/pencairan`, `/admin/penyedia`, `/admin/perubahan-tipe`), 1 Desember 2026. Tanpa perubahan backend. Skenario admin PRD 10.3 untuk memutus komplain kini bisa dijalankan dari UI: komplain order B (dari pelanggan) diputus "Kembalikan sebagian" Rp40.000 dan komplain O1 (dari pemilik) diputus "Lepas dana ke penyedia", keduanya dengan gateway fake. Dua pencairan uji disetujui lewat Xendit sandbox tetapi tertahan di DISBURSING (H207), sehingga jalur gagal D137 dengan pengembalian saldo belum teruji sungguhan. Persetujuan dan penolakan pendaftaran penyedia serta perubahan tipe diuji dengan respons tiruan karena belum ada data sungguhan (H205).
+
+| # | Keputusan | Alasan |
+|---|---|---|
+| D335 | **Ringkasan dampak uang sebelum memutus komplain dihitung di browser** dengan rumus D133 yang sama dengan server (`partialSplit`), dari angka `GET /disputes/:id`, tanpa label "Perkiraan". Tiga baris: Ke pelanggan, Ke penyedia, Komisi platform; jumlahnya selalu sama dengan total pesanan. Diuji dengan contoh order B (40.000, 90.000, 10.000) | Admin harus tahu ke mana uang mengalir sebelum menekan tombol. Backend belum punya endpoint pratinjau, sehingga rumusnya disalin (H206) |
+| D336 | **Label putusan**: "Lepas dana ke penyedia" (RELEASE), "Kembalikan sebagian" (PARTIAL, dengan isian nominal), "Kembalikan penuh" (REFUND). Filter status admin memisahkan tiga status hasil putusan | Kode enum tidak boleh tampil di UI (Design System 9.2), dan admin perlu menyaring komplain menurut hasilnya |
+| D337 | **Panel pencairan admin punya "Kirim ulang"** (menyetujui ulang dari APPROVED setelah payout gagal sementara, D138) **dan "Periksa status"** (sinkronisasi ke Xendit lewat endpoint yang sudah ada, H106) | Admin perlu jalan keluar kalau webhook payout terlewat atau payout gagal sementara, tanpa menyentuh basis data |
+| D338 | **Pola keputusan admin**: alasan penolakan diketik di dalam panel (minimal 5, maksimal 1.000 karakter, sesuai skema backend), setiap keputusan akhir lewat `AlertDialog` konfirmasi, "Mulai tinjau" tanpa dialog. Pesan galat ditulis untuk admin. Ringkasan komplain dari W3d dipakai ulang dalam mode baca saja | Keputusan admin berdampak pada uang dan akun orang lain, jadi wajib beralasan dan dikonfirmasi. "Mulai tinjau" hanya mengubah status ke UNDER_REVIEW dan bisa dilanjutkan |
+| D339 | **Filter bawaan setiap antrean adalah status yang menunggu tindakan** (komplain OPEN, pencairan REQUESTED, pendaftaran PENDING), disimpan di URL sebagai `?status=` dan `?halaman=`. `/admin` menampilkan empat kartu dengan jumlah yang menunggu di tiap antrean | Admin membuka halaman untuk bertindak, jadi antrean yang menunggu tampil lebih dulu |
+| D340 | **Label dokumen e-KYC**: KTP, Swafoto dengan KTP, NPWP, Sertifikat, Izin usaha. Dokumen dibuka lewat signed URL di tab baru (`rel="noopener noreferrer"`), tanpa `next/image` (PRD 5.17) | Signed URL berumur pendek dan berkasnya bisa berupa PDF |
+| D341 | **Nomor rekening lengkap hanya tampil di panel detail pencairan**; tabel menyamarkannya seperti di area usaha (D334) | Admin butuh nomor lengkap saat memutuskan, tetapi tabel daftar tidak perlu memaparkannya |
+
+**Juga dari W7a:** sebelum jendela Xendit, cron diperiksa: tidak ada cron yang menyentuh refund atau menyinkronkan payout, sehingga refund order B (PROCESSING dengan referensi `fake-ref-`) tidak berubah setelah kembali ke gateway fake. Kerangka area admin (sidebar dan navigasi) sudah ada sejak W0. Perubahan data dicatat di Data-Simulasi Bagian 11.
+
+---
+
 ## 5. Alur Sistem End-to-End
 
 ### 5.1 Onboarding
@@ -3305,6 +3328,14 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [ ] **H197** `apps/web/.env.example` menunjuk API di port 3000, sedangkan `.env.example` root memakai `PORT=4000`. Samakan supaya penyiapan ulang tidak salah port. Dirapikan di W9 **(baru, W5c)**
 - [ ] **H198** Rekening tujuan harus diketik ulang di setiap pencairan karena tidak disimpan di profil usaha dan tidak diisi dari pencairan terakhir. Pertimbangkan pengisian dari pencairan terakhir di W9 **(baru, W6)**
 - [ ] **H199** `?halaman=` di atas jumlah halaman pada tabel saldo dan pencairan menampilkan tabel kosong tanpa koreksi otomatis (penanda `shortcut:` di `wallet-tables.tsx`). Dirapikan di W9 **(baru, W6)**
+- [ ] **H200** `GET /admin/disputes` tidak membawa nama pihak dan nominal pesanan, sehingga tabel komplain admin hanya bisa menampilkan nomor pesanan, kategori, dan status **(baru, W7a)**
+- [ ] **H201** Daftar perubahan tipe tidak membawa signed URL dokumen, sehingga membuka dokumen butuh permintaan kedua ke `GET /admin/provider-applications/:id` **(baru, W7a)**
+- [ ] **H202** Backend punya antrean refund manual (D140) tetapi frontend belum punya halamannya (misalnya `/admin/refunds`), dan PRD Frontend 4.2 belum mencantumkannya. Putuskan di W7b **(baru, W7a)**
+- [ ] **H203** Refund putusan komplain atas pembayaran yang dibuat dengan gateway fake tetap PROCESSING karena tidak ada sinkronisasi refund (contoh: refund order B `5749e86d-5dd2-4510-a46e-8282ac50af92`). Hanya terjadi di lingkungan uji **(baru, W7a)**
+- [ ] **H204** Basis data dev menyimpan dua pendaftaran penyedia PENDING sisa uji Postman (`pemohon@postman…`, `kpending@postman…`) yang muncul di antrean admin. Putus atau tandai sebelum UAT **(baru, W7a)**
+- [ ] **H205** Di W4, pendaftaran penyedia dan permintaan naik tipe yang dibuat lewat UI W4 diputus sungguhan lewat halaman admin W7a, untuk menguji alur ujung ke ujung (mendaftar, diverifikasi, jasa tayang) **(baru, W7a)**
+- [ ] **H206** Ringkasan dampak putusan komplain menyalin rumus server (`partialSplit`, D133, D335). Kalau salah satu diubah, yang lain harus ikut. Usulan jangka panjang: endpoint pratinjau di backend sebagai satu sumber rumus **(baru, W7a)**
+- [ ] **H207** Payout Xendit sandbox tertahan ACCEPTED lebih dari 6 menit pada 1 Desember 2026 (di sesi 8a hanya sekitar 5 detik), sehingga pencairan `9bce64dd…`, `b97e6fdb…`, dan pencairan lama `ed913010…` berstatus DISBURSING. **Jangan menekan "Periksa status" saat gateway fake aktif**: gateway fake selalu menjawab SUCCEEDED, sehingga `b97e` (rekening 999999) akan selesai tanpa pengembalian saldo dan uji gagal D137 hilang. Selesaikan di jendela Xendit berikutnya, atau cek dulu di dashboard Xendit (Test mode, Payouts) **(baru, W7a)**
 - [ ] **H82** Admin fee withdrawal berupa nilai flat yang mengikuti perkiraan biaya payout Xendit **(baru, D84)**. Untuk nominal di atas Rp250.000 biaya sebenarnya sedikit lebih besar dan selisihnya ditanggung platform
 
 ---
@@ -3341,7 +3372,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 
 ## 11. Langkah Berikutnya
 
-1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.18 (D241 sampai D334). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304), W5 selesai: W5a pesanan sisi usaha (D305 sampai D314), W5b area pekerja (D315 sampai D322), W5c alur lapangan (D323 sampai D330). W6 saldo dan pencairan selesai (D331 sampai D334). Sebelum demo, jalankan `npm run sim:online`; kalau script sempat mati paksa, jalankan `--pulihkan`. Urutan berikutnya: W7, W4, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
+1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.18 (D241 sampai D341). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304), W5 selesai: W5a pesanan sisi usaha (D305 sampai D314), W5b area pekerja (D315 sampai D322), W5c alur lapangan (D323 sampai D330). W6 saldo dan pencairan selesai (D331 sampai D334). W7a antrean keputusan admin selesai (D335 sampai D341); selesaikan dua pencairan DISBURSING di jendela Xendit berikutnya (H207). Sebelum demo, jalankan `npm run sim:online`; kalau script sempat mati paksa, jalankan `--pulihkan`. Urutan berikutnya: W7b, W4, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
 2. Fase 9 selesai 17 November 2026 setelah evaluasi tiga run (Bagian 4AB dan 4AG). Fase 10 selesai 17 November 2026 (1.004 test lulus, D177 sampai D203), dengan uji sandbox 10a dan 10b lulus dan uji sandbox 10c dijalankan penyusun. Paralel: penyusun menyusun dataset 30 sampai 50 skenario berlabel (H15, D153) dan mencatat model serta batas kuota project Gemini di AI Studio
 3. Selesai: Fase 8 (15 November 2026, 751 test lulus, D131 sampai D150) beserta uji sandbox payout dan refund. Uji sandbox refund PARTIAL hasil putusan sengketa lulus. Sebelumnya Fase 7 (11 November 2026, 627 test lulus) beserta uji sandbox Xendit sungguhan (12 November 2026), sebelumnya audit hutang teknis (9 November 2026) dan sesi perapian (10 November 2026)
 4. Selesai: data simulasi Bali di Supabase dev (D204 sampai D209)
@@ -3423,6 +3454,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 | 2.65 | 30 November 2026 | Area pekerja W5b: pemulihan `sim:online` (D315), jarak tawaran di klien (D316), invalidasi lewat notifikasi (D317), banner pendamping (D318), tab tugas (D319), polling detail pendamping (D320), sudut pandang pekerja (D321), tab satu baris (D322). Kriteria perebutan tawaran W5 lulus. H190 ditutup, H191 sampai H193 baru. Design System v2.16, Matriks UI Order 1.7. Tanpa migrasi |
 | 2.66 | 30 November 2026 | Alur lapangan W5c, penutup W5: tombol 48 px di area pekerja (D323), hasil check-in (D324), kiriman posisi selama perjalanan (D325), penanda di peta pemilik (D326), implementasi D299 (D327), kartu pemilik sebagai penanggung jawab (D328), input kode enam kotak (D329), akses HTTPS dev lewat tunnel (D330). Uji check-in di iPhone lulus. H189 dan H192 ditutup, H194 sampai H197 baru. Design System v2.17, Matriks UI Order 1.8. Tanpa migrasi |
 | 2.67 | 1 Desember 2026 | Saldo dan pencairan W6: label ledger dan bank (D331), `GET /settings` publik dan `order_number` di ledger (D332), tabel di HP (D333), rincian pencairan (D334). H177, H181 ditutup, H191 ditutup sebagai diterima, H198 dan H199 baru. Design System v2.18, PRD Backend 2.36. Tanpa migrasi |
+| 2.68 | 1 Desember 2026 | Antrean keputusan admin W7a: ringkasan dampak putusan (D335), label putusan (D336), Kirim ulang dan Periksa status (D337), pola keputusan admin (D338), filter bawaan antrean (D339), label dokumen e-KYC (D340), rekening lengkap hanya di panel (D341). Dua komplain diputus sungguhan. H200 sampai H207 baru. PRD Backend 2.37. Tanpa migrasi |
 
 ---
 
