@@ -690,7 +690,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W2 | Selesai untuk lingkup demo: beranda, `/cari`, `/listing/[id]`, `/penyedia/[id]`, 404 global | `/kategori/[id]`, sub-kategori dan filter atribut dinamis di `/cari`, radius, rentang harga, Lighthouse halaman detail |
 | W1 | **Selesai** (W1a autentikasi, W1b akun, W1c alamat dengan peta) | |
 | W3 | **Selesai** (W3a sampai W3d), termasuk uji Xendit sandbox ujung ke ujung (register 4BC) | |
-| W5 | W5a pesanan sisi usaha dan W5b area pekerja **selesai** | W5c: alur lapangan, posisi pekerja di peta, banner D299, uji check-in di HP lewat HTTPS |
+| W5 | **Selesai** (W5a pesanan sisi usaha, W5b area pekerja, W5c alur lapangan), termasuk uji check-in di iPhone lewat HTTPS (register 4BG) | |
 | W8 | **Selesai** (W8a halaman Asisten, W8b widget dan klaim sesi) | |
 | W4, W6, W7, W9 | Belum | |
 
@@ -722,7 +722,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | # | Pertanyaan | Usulan |
 |---|---|---|
 | 1 | Seluruh FE1 sampai FE14 | **Selesai.** Dicatat sebagai D210 sampai D223 |
-| 2 | Alamat staging berbasis HTTPS untuk UAT dan uji HP | Dibutuhkan paling lambat W5 |
+| 2 | Alamat staging berbasis HTTPS untuk UAT dan uji HP | Uji HP di W5 memakai tunnel ngrok (D330). Untuk UAT dengan responden, tetap perlu alamat HTTPS yang stabil |
 | 3 | Mockup Figma (artefak desain 8): halaman mana yang dibuat lebih dulu | **Selesai dengan cara lain.** Design System v1.5 dan mockup menggantikan Figma (D224) |
 | 4 | Penyesuaian `CORS_ORIGIN` dan `TRUST_PROXY` di backend untuk Route Handler sesi | `CORS_ORIGIN` sudah memuat origin Next. `TRUST_PROXY` dicek di awal W0 bagian 3 |
 
