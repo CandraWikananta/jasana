@@ -220,7 +220,9 @@ export function getOrderActions(
   // Batalkan (Matriks 3.4). Pekerja yang bukan pemilik tidak pernah melihatnya.
   if (CANCEL_BY[status]?.(viewer)) {
     const paid = status === "PAID" || status === "ON_THE_WAY"
-    add("cancel", "destructive", {
+    // D299 (usulan D327): jadwal lewat tapi pekerja belum berangkat, Batalkan jadi aksi utama client.
+    const noShow = viewer.isClient && status === "PAID" && order.booking_mode === "SCHEDULED" && passed(order.scheduled_at, now)
+    add("cancel", noShow ? "primary" : "destructive", {
       needsConfirm: true,
       confirmText: !paid
         ? "Pesanan dibatalkan."
@@ -252,19 +254,23 @@ export type ClientActionId = (typeof CLIENT_ACTION_IDS)[number]
 
 /**
  * Aksi yang punya handler di /usaha/pesanan/[id] dan dashboard usaha. Aksi pelaksanaan pemilik yang juga
- * penanggung jawab (Berangkat dan seterusnya) menyusul di W5c, jadi belum ada di sini.
+ * penanggung jawab tidak di sini: dikerjakan dari area pekerja (usulan D328, H189), lewat getOwnerViewer.
  */
 export const OWNER_ACTION_IDS = [
   "accept", "reject", "claim", "reassign", "edit_crew", "cancel", "open_dispute", "add_evidence",
 ] as const satisfies readonly OrderActionId[]
 export type OwnerActionId = (typeof OWNER_ACTION_IDS)[number]
 
-/**
- * Aksi yang punya handler di area pekerja W5b: kartu tawaran dan /pekerja/tugas/[id]. Aksi lapangan
- * (depart, check_in, start, finish, verify) menyusul di W5c (H192), jadi untuk sementara tidak dirender
- * dan memberi peringatan development (D298).
- */
-export const WORKER_ACTION_IDS = ["claim", "skip_offer"] as const satisfies readonly OrderActionId[]
+/** Aksi tawaran (Matriks 2.1): kartu tawaran dan /pekerja/tugas/[id]. */
+export const OFFER_ACTION_IDS = ["claim", "skip_offer"] as const satisfies readonly OrderActionId[]
+export type OfferActionId = (typeof OFFER_ACTION_IDS)[number]
+
+/** Aksi lapangan penanggung jawab (Matriks 2.3 sampai 2.7), hanya di /pekerja/tugas/[id]. */
+export const FIELD_ACTION_IDS = ["depart", "check_in", "start", "finish", "verify"] as const satisfies readonly OrderActionId[]
+export type FieldActionId = (typeof FIELD_ACTION_IDS)[number]
+
+/** Seluruh aksi yang punya handler di area pekerja (H192). */
+export const WORKER_ACTION_IDS = [...OFFER_ACTION_IDS, ...FIELD_ACTION_IDS] as const satisfies readonly OrderActionId[]
 export type WorkerActionId = (typeof WORKER_ACTION_IDS)[number]
 
 /**
@@ -275,6 +281,14 @@ export type WorkerActionId = (typeof WORKER_ACTION_IDS)[number]
  */
 export function getWorkerViewer(order: OrderDetail, me: Me): Viewer {
   return { ...getViewer(order, me, { offered: true }), isOwner: false, isClient: false }
+}
+
+/**
+ * Penampil di area usaha (usulan D328, H189): pemilik yang juga penanggung jawab tidak mendapat aksi
+ * lapangan di sini. GPS, kirim posisi, dan input kode cukup hidup di /pekerja/tugas/[id] (D321).
+ */
+export function getOwnerViewer(order: OrderDetail, me: Me, opts: { offered?: boolean } = {}): Viewer {
+  return { ...getViewer(order, me, opts), isAssignee: false }
 }
 
 /**

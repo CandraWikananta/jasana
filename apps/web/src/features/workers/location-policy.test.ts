@@ -1,12 +1,23 @@
 import { describe, expect, it } from "vitest"
 import { makeOrder } from "@/features/orders/order-actions.fixtures"
 import { haversineMeters } from "@/lib/geo"
-import { MAX_INTERVAL_MS, MOVE_THRESHOLD_M, offerDistance, shouldSendLocation } from "./location-policy"
+import { MAX_INTERVAL_MS, MOVE_THRESHOLD_M, offerDistance, shouldSendLocation, TRIP_POLICY } from "./location-policy"
 
 const RENON = { lat: -8.6705, lng: 115.2346 }
 /** Satu derajat lintang sekitar 111.195 m. */
 const north = (meters: number) => ({ lat: RENON.lat + meters / 111_195, lng: RENON.lng })
 const T0 = 1_800_000_000_000
+
+describe("shouldSendLocation, kebijakan perjalanan (usulan D325)", () => {
+  const last = { at: RENON, sentAt: T0 }
+  it("kiriman pertama langsung, lalu 30 m atau 30 detik", () => {
+    expect(shouldSendLocation(null, RENON, T0, TRIP_POLICY)).toBe(true)
+    expect(shouldSendLocation(last, north(25), T0 + 1000, TRIP_POLICY)).toBe(false)
+    expect(shouldSendLocation(last, north(35), T0 + 1000, TRIP_POLICY)).toBe(true)
+    expect(shouldSendLocation(last, RENON, T0 + 29_999, TRIP_POLICY)).toBe(false)
+    expect(shouldSendLocation(last, RENON, T0 + 30_000, TRIP_POLICY)).toBe(true)
+  })
+})
 
 describe("shouldSendLocation (D66)", () => {
   const last = { at: RENON, sentAt: T0 }

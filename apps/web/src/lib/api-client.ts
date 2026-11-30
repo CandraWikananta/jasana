@@ -12,8 +12,20 @@ type ApiInit = RequestInit & { query?: QueryParams }
 
 const isBrowser = () => typeof window !== "undefined"
 
+/**
+ * Usulan D330: base relatif (uji HP lewat tunnel) dijadikan absolut. Browser memakai origin halaman, lalu
+ * rewrites Next meneruskan ke API; SSR halaman publik langsung ke API_INTERNAL_BASE_URL (server ke server).
+ */
+export function resolveApiBase(base: string, browserOrigin: string | null, internalBase: string | undefined): string {
+  if (!base.startsWith("/")) return base
+  if (browserOrigin) return browserOrigin + base
+  if (!internalBase) throw new Error("API_INTERNAL_BASE_URL wajib diisi untuk NEXT_PUBLIC_API_BASE_URL relatif")
+  return internalBase.replace(/\/$/, "")
+}
+
 function buildUrl(path: string, query: QueryParams | undefined): URL {
-  const url = new URL(publicEnv.NEXT_PUBLIC_API_BASE_URL + path)
+  const base = resolveApiBase(publicEnv.NEXT_PUBLIC_API_BASE_URL, isBrowser() ? window.location.origin : null, process.env.API_INTERNAL_BASE_URL)
+  const url = new URL(base + path)
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value))
   }
@@ -69,7 +81,7 @@ export async function apiFetch<T>(
   const body = (await res.json().catch(() => null)) as SuccessEnvelope<T> | ErrorEnvelope | null
   if (res.ok && body?.success === true) return { data: body.data, meta: body.meta }
   const retryAfter = parseRetryAfter(res.headers.get("retry-after"))
-  if (body?.success === false) throw new ApiError(res.status, body.error.code, body.error.details ?? [], retryAfter)
+  if (body?.success === false) throw new ApiError(res.status, body.error.code, body.error.details ?? [], retryAfter, body.error.message ?? null)
   throw new ApiError(res.status, null, [], retryAfter)
 }
 

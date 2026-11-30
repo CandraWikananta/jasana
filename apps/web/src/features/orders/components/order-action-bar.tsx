@@ -105,7 +105,7 @@ export function useActionRunner(onRun: RunAction) {
  * Di bawah lg menempel di bawah layar (di atas navigasi bawah HP); mulai lg mengalir di kolom kanan.
  * Jarak bawah, toast, dan scroll-padding mengikuti `data-order-action-bar` di globals.css (usulan D282).
  */
-export function OrderActionBar({ actions, onRun }: { actions: OrderAction[]; onRun: RunAction }) {
+export function OrderActionBar({ actions, onRun, size = "md" }: { actions: OrderAction[]; onRun: RunAction; size?: "md" | "lg" }) {
   const { running, press, confirmDialog } = useActionRunner(onRun)
   // Usulan D306: sheet "Aksi lainnya" di bawah lg. State di sini, jadi ikut dibuang ResetOnLeave pembungkus halaman.
   const [moreOpen, setMoreOpen] = useState(false)
@@ -120,6 +120,7 @@ export function OrderActionBar({ actions, onRun }: { actions: OrderAction[]; onR
     <Button
       key={action.id}
       variant={BUTTON_VARIANT[action.variant]}
+      size={size}
       className={className}
       disabled={!action.enabled || (running !== null && running !== action.id)}
       loading={running === action.id && !action.needsConfirm}
@@ -135,6 +136,7 @@ export function OrderActionBar({ actions, onRun }: { actions: OrderAction[]; onR
     <Button
       key={action.id}
       variant={BUTTON_VARIANT[action.variant]}
+      size={size}
       className="w-full"
       disabled={!action.enabled || running !== null}
       aria-describedby={action.disabledReason ? noteId : undefined}
@@ -152,6 +154,7 @@ export function OrderActionBar({ actions, onRun }: { actions: OrderAction[]; onR
       <div
         // Tinggi bar tetap per jumlah baris alasan, supaya ruang bawah, toast, dan scroll-padding bisa dihitung di CSS.
         data-order-action-bar={reasons.length === 0 ? "" : reasons.length === 1 ? "note" : "note2"}
+        data-order-action-bar-size={size}
         className="order-action-bar fixed inset-x-0 z-30 border-t border-border bg-card px-safe shadow-sm lg:static lg:border-0 lg:bg-transparent lg:px-0 lg:shadow-none"
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-3 md:px-6 lg:max-w-none lg:p-0">
@@ -164,7 +167,7 @@ export function OrderActionBar({ actions, onRun }: { actions: OrderAction[]; onR
           <div className="flex gap-2 lg:hidden">
             {inline.map((action) => button(action, "min-w-0 flex-1"))}
             {hasMore && (
-              <Button variant="outline" className="shrink-0" disabled={running !== null} onClick={() => setMoreOpen(true)}>
+              <Button variant="outline" size={size} className="shrink-0" disabled={running !== null} onClick={() => setMoreOpen(true)}>
                 <Ellipsis aria-hidden />
                 Lainnya
               </Button>

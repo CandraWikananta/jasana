@@ -106,6 +106,23 @@ export const useChangeAssignment = (id: string) => useOwnerMutation(id, (workerI
 export const useSetCrew = (id: string) => useOwnerMutation(id, (ids: string[]) => setCrew(id, ids))
 
 /**
+ * Aksi lapangan penanggung jawab (T8 sampai T16). Cache detail dari respons server (aturan web 4); daftar
+ * tugas pekerja ikut diambil ulang. `mutationKey` yang sama menandai perubahan milik tab ini (D284).
+ */
+export function useFieldAction(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationKey: qk.orders.action(id),
+    mutationFn: (run: () => Promise<OrderDetail>) => run(),
+    onSuccess: (order) => {
+      client.setQueryData(qk.orders.detail(id), order)
+      void client.invalidateQueries({ queryKey: qk.orders.history(id) })
+      void client.invalidateQueries({ queryKey: qk.worker.orders })
+    },
+  })
+}
+
+/**
  * Batalkan pesanan. Cache detail baru diisi dari respons server (aturan web 4, tanpa optimistic
  * update). `mutationKey` menandai perubahan milik tab ini supaya tidak memunculkan toast (D284).
  */

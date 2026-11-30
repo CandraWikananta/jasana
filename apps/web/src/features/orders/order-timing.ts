@@ -9,6 +9,8 @@ const BOUNDARY_FIELDS = [
   "response_deadline_at",
   "payment_deadline_at",
   "depart_available_at",
+  // Banner D299 muncul tepat saat jadwal lewat (usulan D327).
+  "scheduled_at",
   "verification_expires_at",
   "verification_locked_until",
   "settlement_due_at",

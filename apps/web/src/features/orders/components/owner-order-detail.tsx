@@ -1,12 +1,15 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
+import type { OrderStatus } from "@jasana/shared"
+import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { ErrorState } from "@/components/shared/error-state"
 import { ForbiddenView } from "@/components/shared/forbidden-view"
 import { NotFoundView } from "@/components/shared/not-found-view"
 import { ResetOnLeave } from "@/components/shared/reset-on-leave"
+import { Button } from "@/components/ui/button"
 import { useMe } from "@/features/auth/queries"
 import { ApiError, isNotFound } from "@/lib/api-client"
 import { getErrorMessage } from "@/lib/error-messages"
@@ -15,11 +18,12 @@ import { qk } from "@/lib/query-keys"
 import { joinOrderRoom, onSocketEvent, useRealtimeStatus } from "@/lib/socket"
 import type { OrderDetail as Order } from "@/types/api/order"
 import { evidenceLeft as evidenceLeftOf } from "../evidence"
-import { getOrderActions, getViewer, type OwnerActionId } from "../order-actions"
+import { getOrderActions, getOwnerViewer, getViewer, type OwnerActionId } from "../order-actions"
 import { isOfferedTo } from "../order-candidates"
 import { detailPollInterval } from "../order-timing"
 import { useDispute, useOrder, useOrderOffers } from "../queries"
 import { useOrderNow } from "../use-order-now"
+import { useWorkerPosition } from "../use-worker-position"
 import { DISPUTE_CARD_ID, DisputeForm, DisputeSummary, useEvidenceQueue } from "./dispute-card"
 import { OrderDetail, OrderDetailSkeleton } from "./order-detail"
 import { useOwnerActions } from "./use-owner-actions"
@@ -77,7 +81,12 @@ function Loaded({ order, me }: { order: Order; me: NonNullable<ReturnType<typeof
   const offerOpen = order.status === "PENDING_ACCEPTANCE" && order.booking_mode === "AVAILABLE_NOW"
   // Usulan D308: pemilik yang juga pekerja ditawari kalau namanya ada di daftar penerima yang masih terbuka.
   const offers = useOrderOffers(order.id, offerOpen && me.worker !== null)
-  const viewer = getViewer(order, me, { offered: isOfferedTo(offers.data, me.worker?.id) })
+  const offerHint = { offered: isOfferedTo(offers.data, me.worker?.id) }
+  // Usulan D328 (H189): aksi lapangan pemilik yang juga penanggung jawab hanya di area pekerja.
+  const viewer = getOwnerViewer(order, me, offerHint)
+  const selfAssigned = getViewer(order, me, offerHint).isAssignee && FIELD_STATUSES.has(order.status)
+  // Usulan D326: room order sudah di-join, jadi penanda penanggung jawab ikut tampil di peta usaha.
+  const position = useWorkerPosition(order.id, order.status === "ON_THE_WAY")
   const { handlers: core, dialog } = useOwnerActions(order, me)
 
   const [disputeFormFor, setDisputeFormFor] = useState<Order["status"] | null>(null)
@@ -136,34 +145,50 @@ function Loaded({ order, me }: { order: Order; me: NonNullable<ReturnType<typeof
         handlers={handlers}
         ctx={ctx}
         afterBanner={
-          order.dispute ? (
-            <DisputeSummary
-              dispute={dispute.data}
-              loading={dispute.isPending}
-              failed={dispute.isError}
-              onRetry={() => void dispute.refetch()}
-              meId={me.id}
-              clientId={order.client_id}
-              queue={queue}
-              adding={addingEvidence && offered.has("add_evidence")}
-              onDoneAdding={() => setAddingFor(null)}
-              evidenceLeft={evidenceLeft}
-              addRef={addInput}
-            />
-          ) : (
-            disputeFormOpen &&
-            offered.has("open_dispute") && (
-              <DisputeForm orderId={order.id} side="PROVIDER" queue={queue} onCancel={() => setDisputeFormFor(null)} onError={disputeError} />
-            )
-          )
+          <>
+            {selfAssigned && (
+              <section aria-labelledby="judul-pj-sendiri" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+                <h2 id="judul-pj-sendiri" className="text-h3 font-semibold">
+                  Kamu penanggung jawab pesanan ini
+                </h2>
+                <p className="text-sm text-muted-foreground">Langkah di lokasi, dari Berangkat sampai kode verifikasi, dikerjakan dari area pekerja.</p>
+                <Button asChild variant="outline" className="self-start">
+                  <Link href={`/pekerja/tugas/${order.id}`}>Buka di area pekerja</Link>
+                </Button>
+              </section>
+            )}
+            {order.dispute ? (
+              <DisputeSummary
+                dispute={dispute.data}
+                loading={dispute.isPending}
+                failed={dispute.isError}
+                onRetry={() => void dispute.refetch()}
+                meId={me.id}
+                clientId={order.client_id}
+                queue={queue}
+                adding={addingEvidence && offered.has("add_evidence")}
+                onDoneAdding={() => setAddingFor(null)}
+                evidenceLeft={evidenceLeft}
+                addRef={addInput}
+              />
+            ) : (
+              disputeFormOpen &&
+              offered.has("open_dispute") && (
+                <DisputeForm orderId={order.id} side="PROVIDER" queue={queue} onCancel={() => setDisputeFormFor(null)} onError={disputeError} />
+              )
+            )}
+          </>
         }
-        workerPosition={null}
+        workerPosition={position}
         back={{ href: "/usaha/pesanan", label: "Pesanan usaha" }}
       />
       {dialog}
     </>
   )
 }
+
+/** Status yang punya langkah lapangan penanggung jawab (Matriks 2.3 sampai 2.7). */
+const FIELD_STATUSES = new Set<OrderStatus>(["PAID", "ON_THE_WAY", "ARRIVED", "IN_PROGRESS", "AWAITING_VERIFICATION"])
 
 /** Sama dengan ClientOrderDetail: gulir ke kartu lalu fokuskan isiannya, tanpa animasi kalau gerak dikurangi. */
 function focusCard(cardId: string, target: () => HTMLElement | null | undefined) {

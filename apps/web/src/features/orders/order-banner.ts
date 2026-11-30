@@ -74,6 +74,14 @@ function clientBanner(order: OrderDetail, now: Date, ctx: OrderBannerContext): O
         escrow: true,
       }
     case "PAID":
+      // D299 (usulan D327): jadwal lewat, pekerja belum berangkat. Batalkan ikut ditonjolkan di getOrderActions.
+      if (order.booking_mode === "SCHEDULED" && order.scheduled_at && now.getTime() >= new Date(order.scheduled_at).getTime()) {
+        return {
+          tone: "warning",
+          title: "Pekerja belum berangkat",
+          body: "Kamu bisa membatalkan pesanan, dan dananya dikembalikan penuh.",
+        }
+      }
       return order.booking_mode === "SCHEDULED" && order.scheduled_at
         ? { tone: "info", title: `Terjadwal ${formatTanggalJam(order.scheduled_at)}`, body: "Pembayaranmu sudah diterima.", escrow: true }
         : { tone: "info", title: "Pekerja segera berangkat", body: "Pembayaranmu sudah diterima.", escrow: true }
@@ -252,7 +260,7 @@ function workerBanner(order: OrderDetail, now: Date): OrderBanner {
     case "ON_THE_WAY":
       return { tone: "info", title: "Menuju lokasi", body: "Ikuti peta di bawah ke lokasi pelanggan." }
     case "ARRIVED":
-      return { tone: "info", title: "Kamu sudah check-in", body: "Mulai kerjakan begitu kamu siap." }
+      return { tone: "info", title: "Kamu sudah tiba di lokasi", body: "Mulai kerjakan begitu kamu siap." }
     case "IN_PROGRESS":
       return { tone: "info", title: "Sedang dikerjakan", body: "Tandai selesai setelah pekerjaan rampung." }
     case "AWAITING_VERIFICATION":

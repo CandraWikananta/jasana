@@ -94,6 +94,23 @@ export async function markMessagesRead(id: string): Promise<void> {
   await apiFetch<{ updated: number }>(path(id, "/messages/read"), { method: "PATCH" })
 }
 
+/**
+ * Aksi lapangan penanggung jawab (T8, T10, T12, T14, T16). Check-in hanya mengirim titik GPS mentah;
+ * jarak dihitung server (aturan web 11). Body tanpa nominal apa pun.
+ */
+export type FieldStep = "depart" | "start" | "finish"
+export async function runFieldStep(id: string, step: FieldStep): Promise<OrderDetail> {
+  return (await apiFetch<OrderDetail>(path(id, `/${step}`), { method: "POST" })).data
+}
+
+export async function checkIn(id: string, body: { latitude: number; longitude: number; accuracy_meters: number | null }): Promise<OrderDetail> {
+  return (await apiFetch<OrderDetail>(path(id, "/check-in"), { method: "POST", body: JSON.stringify(body) })).data
+}
+
+export async function verifyOrder(id: string, code: string): Promise<OrderDetail> {
+  return (await apiFetch<OrderDetail>(path(id, "/verify"), { method: "POST", body: JSON.stringify({ code }) })).data
+}
+
 /** POST /orders/:id/cancel (T4, T7, T9, T11). Alasan opsional dan tidak dikumpulkan di W3b. */
 export async function cancelOrder(id: string): Promise<OrderDetail> {
   return (await apiFetch<OrderDetail>(path(id, "/cancel"), { method: "POST", body: JSON.stringify({}) })).data

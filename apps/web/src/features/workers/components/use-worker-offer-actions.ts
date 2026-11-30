@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import type { WorkerActionId } from "@/features/orders/order-actions"
+import type { OfferActionId } from "@/features/orders/order-actions"
 import { ApiError } from "@/lib/api-client"
 import { getErrorMessage, getSelfWorkerErrorMessage } from "@/lib/error-messages"
 import { qk } from "@/lib/query-keys"
@@ -40,7 +40,7 @@ export function useWorkerOfferActions(order: OrderDetail, opts: { afterSkip?: ()
     toast.error(getSelfWorkerErrorMessage(code))
   }
 
-  const handlers: Record<WorkerActionId, () => Promise<string | void>> = {
+  const handlers: Record<OfferActionId, () => Promise<string | void>> = {
     claim: async () => {
       try {
         await claim.mutateAsync()

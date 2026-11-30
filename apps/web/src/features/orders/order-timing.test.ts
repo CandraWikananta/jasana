@@ -8,6 +8,10 @@ describe("msToNextBoundary", () => {
     expect(msToNextBoundary(order, NOW)).toBe(10 * 60_000 + 1000)
   })
 
+  it("jadwal ikut menjadi batas, supaya banner D299 muncul tanpa muat ulang (usulan D327)", () => {
+    expect(msToNextBoundary(makeOrder({ status: "PAID", scheduled_at: at(5), depart_available_at: at(-55) }), NOW)).toBe(5 * 60_000 + 1000)
+  })
+
   it("batas tepat di now masih dihitung, semua lewat berarti null", () => {
     expect(msToNextBoundary(makeOrder({ scheduled_at: null, settlement_due_at: NOW.toISOString() }), NOW)).toBe(1000)
     expect(msToNextBoundary(makeOrder({ scheduled_at: at(-120) }), NOW)).toBeNull()

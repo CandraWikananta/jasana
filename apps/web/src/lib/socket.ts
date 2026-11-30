@@ -123,6 +123,18 @@ export function emitPresence(): void {
   if (s.connected) s.emit("worker:presence")
 }
 
+/**
+ * Posisi penanggung jawab selama ON_THE_WAY (D112, usulan D325). Hanya diteruskan server ke room order,
+ * tidak ditulis ke basis data dan tidak mengubah state. Diabaikan saat terputus: posisi berikutnya
+ * dikirim lagi oleh watchPosition. Kembalian false berarti tidak terkirim.
+ */
+export function emitOrderLocation(orderId: string, lat: number, lng: number): boolean {
+  const s = getSocket()
+  if (!s.connected) return false
+  s.emit("order:location_update", { order_id: orderId, latitude: lat, longitude: lng })
+  return true
+}
+
 /** Untuk konsumen yang butuh payload langsung: kartu tawaran dan penanda posisi (W5). */
 export function onSocketEvent<E extends keyof ServerEvents>(event: E, handler: (payload: ServerEvents[E]) => void) {
   const s = getSocket()

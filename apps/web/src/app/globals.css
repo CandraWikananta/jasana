@@ -133,16 +133,20 @@
 }
 @media (max-width: 63.98rem) {
   :root:has([data-order-action-bar]) {
-    --order-bar-height: calc(4.25rem + 1px);
+    --order-bar-height: calc(4.25rem + 1px + var(--order-bar-extra, 0px));
     --toast-offset-bottom: calc(var(--order-bar-bottom) + var(--order-bar-height) + var(--order-bar-pad) + 1rem);
     scroll-padding-bottom: calc(var(--order-bar-bottom) + var(--order-bar-height) + var(--order-bar-pad));
   }
   :root:has([data-order-action-bar="note"]) {
-    --order-bar-height: calc(5.75rem + 1px);
+    --order-bar-height: calc(5.75rem + 1px + var(--order-bar-extra, 0px));
   }
   /* Dua alasan sekaligus bisa dua baris di HP. */
   :root:has([data-order-action-bar="note2"]) {
-    --order-bar-height: calc(6.75rem + 1px);
+    --order-bar-height: calc(6.75rem + 1px + var(--order-bar-extra, 0px));
+  }
+  /* Area pekerja (usulan D323): tombol lg 48 px, bar 4 px lebih tinggi. */
+  :root:has([data-order-action-bar-size="lg"]) {
+    --order-bar-extra: 0.25rem;
   }
 }
 .order-action-bar {

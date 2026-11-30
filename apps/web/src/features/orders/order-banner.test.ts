@@ -19,6 +19,16 @@ describe("getOrderBanner, penampil client", () => {
     }
   })
 
+  it("usulan D327 (D299): Terjadwal PAID lewat jadwal, banner mengajak membatalkan", () => {
+    expect(banner({ status: "PAID", scheduled_at: at(-1) })).toEqual({
+      tone: "warning",
+      title: "Pekerja belum berangkat",
+      body: "Kamu bisa membatalkan pesanan, dan dananya dikembalikan penuh.",
+    })
+    expect(banner({ status: "PAID", scheduled_at: at(1) })?.title).toMatch(/^Terjadwal/)
+    expect(banner({ status: "PAID", booking_mode: "AVAILABLE_NOW", scheduled_at: null })?.title).toBe("Pekerja segera berangkat")
+  })
+
   it("hitung mundur dari kolom server sesuai status", () => {
     expect(banner({ status: "PENDING_ACCEPTANCE", response_deadline_at: at(30) })?.countdown).toEqual({ until: at(30), label: "Sisa waktu konfirmasi" })
     expect(banner({ status: "ACCEPTED", payment_deadline_at: at(10) })?.countdown).toEqual({ until: at(10), label: "Batas bayar" })

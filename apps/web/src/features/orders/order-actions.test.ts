@@ -7,7 +7,9 @@ import {
   CLIENT_ACTION_IDS,
   getOrderActions,
   getViewer,
+  getOwnerViewer,
   getWorkerViewer,
+  FIELD_ACTION_IDS,
   OWNER_ACTION_IDS,
   splitBarActions,
   WORKER_ACTION_IDS,
@@ -369,6 +371,45 @@ describe("kolom OrderDto H131", () => {
     }
     // Di /usaha pemilik tetap Terima dan Tolak, tanpa Lewati (Matriks 1).
     expect(getOrderActions(offer, getViewer(offer, ME.owner, { offered: true }), NOW).map((a) => a.id)).not.toContain("skip_offer")
+  })
+
+  it("H192: setiap aksi penanggung jawab di area pekerja punya handler, dan aksi lapangan memang muncul", () => {
+    const handled = new Set<string>(WORKER_ACTION_IDS)
+    const seen = new Set<string>()
+    const variants: Partial<OrderDetail>[] = [{}, NOW_MODE, { depart_available_at: at(-1) }, { verification_locked_until: at(10) }]
+    for (const [me, workerId] of [[ME.worker, IDS.worker], [ME.individualOwner, IDS.ownerWorker], [ME.owner, IDS.ownerWorker]] as const) {
+      for (const status of STATUSES.filter((s) => s !== "PENDING_ACCEPTANCE")) {
+        for (const v of variants) {
+          const order = orderIn(status, { ...v, assigned_worker: { id: workerId, name: "Putu Arsana" } })
+          for (const a of getOrderActions(order, getWorkerViewer(order, me), NOW)) {
+            expect(handled.has(a.id), `${status} ${a.id}`).toBe(true)
+            seen.add(a.id)
+          }
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual([...FIELD_ACTION_IDS].sort())
+  })
+
+  it("usulan D328 (H189): pemilik yang juga penanggung jawab tidak mendapat aksi lapangan di area usaha", () => {
+    const handled = new Set<string>(OWNER_ACTION_IDS)
+    for (const status of STATUSES) {
+      for (const me of [ME.owner, ME.individualOwner]) {
+        const order = orderIn(status, { assigned_worker: { id: IDS.ownerWorker, name: "Made" } })
+        for (const a of getOrderActions(order, getOwnerViewer(order, me), NOW)) expect(handled.has(a.id), `${status} ${a.id}`).toBe(true)
+      }
+    }
+  })
+
+  it("usulan D327 (D299): Terjadwal PAID yang jadwalnya lewat, Batalkan client jadi aksi utama dan tetap lewat konfirmasi", () => {
+    const lewat = actionsFor(orderIn("PAID", { scheduled_at: at(-1) }), ME.client)
+    expect(lewat).toEqual([
+      expect.objectContaining({ id: "cancel", variant: "primary", needsConfirm: true, confirmText: "Pesanan dibatalkan dan dananya dikembalikan kepadamu." }),
+    ])
+    expect(actionsFor(orderIn("PAID", { scheduled_at: at(1) }), ME.client)[0]?.variant).toBe("destructive")
+    expect(actionsFor(orderIn("PAID", NOW_MODE), ME.client)[0]?.variant).toBe("destructive")
+    // Pemilik tetap outline: D299 hanya mengajak client.
+    expect(actionsFor(orderIn("PAID", { scheduled_at: at(-1) }), ME.owner).find((a) => a.id === "cancel")?.variant).toBe("destructive")
   })
 
   it("usulan D306: bar HP paling banyak dua slot, sisanya ke Lainnya dengan yang berbahaya terpisah", () => {

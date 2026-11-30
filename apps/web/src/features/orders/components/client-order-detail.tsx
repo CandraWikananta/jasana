@@ -20,6 +20,7 @@ import { getOrderActions, getViewer, type ClientActionId } from "../order-action
 import type { PaymentReturn } from "../order-banner"
 import { detailPollInterval } from "../order-timing"
 import { useCancelOrder, useDispute, useOrder, useRenewPayment, useRenewVerificationCode, useVerificationCode } from "../queries"
+import { useWorkerPosition } from "../use-worker-position"
 import { useOrderNow } from "../use-order-now"
 import { DISPUTE_CARD_ID, DisputeForm, DisputeSummary, useEvidenceQueue } from "./dispute-card"
 import { OrderDetail, OrderDetailSkeleton } from "./order-detail"
@@ -307,14 +308,3 @@ function focusCard(cardId: string, target: () => HTMLElement | null | undefined)
   )
 }
 
-/** Posisi penanggung jawab dari `order:location_update` (D112, hanya relay). Dibuang di luar ON_THE_WAY. */
-function useWorkerPosition(orderId: string, enabled: boolean) {
-  const [position, setPosition] = useState<{ lat: number; lng: number } | null>(null)
-  useEffect(() => {
-    if (!enabled) return
-    return onSocketEvent("order:location_update", (payload) => {
-      if (payload.order_id === orderId) setPosition({ lat: payload.latitude, lng: payload.longitude })
-    })
-  }, [orderId, enabled])
-  return enabled ? position : null
-}

@@ -2,7 +2,7 @@
 
 import { OfferCardView } from "@/features/orders/components/offer-card"
 import { useActionRunner } from "@/features/orders/components/order-action-bar"
-import { getOrderActions, getWorkerViewer, type WorkerActionId } from "@/features/orders/order-actions"
+import { getOrderActions, getWorkerViewer, type OfferActionId } from "@/features/orders/order-actions"
 import { useOrderNow } from "@/features/orders/use-order-now"
 import type { Me } from "@/types/api/auth"
 import type { OrderDetail } from "@/types/api/order"
@@ -21,7 +21,7 @@ export function WorkerOfferCard({ order, me, membership }: { order: OrderDetail;
   const live = useLivePosition()
   const handlers = useWorkerOfferActions(order)
   const actions = getOrderActions(order, getWorkerViewer(order, me), now).filter((a) => a.id in handlers)
-  const { running, press, confirmDialog } = useActionRunner(async (action) => handlers[action.id as WorkerActionId]())
+  const { running, press, confirmDialog } = useActionRunner(async (action) => handlers[action.id as OfferActionId]())
 
   return (
     <OfferCardView

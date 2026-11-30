@@ -1,7 +1,7 @@
 "use client"
 
 import type { OrderActorType } from "@jasana/shared"
-import { ChevronLeft } from "lucide-react"
+import { ChevronLeft, ExternalLink } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Countdown } from "@/components/shared/countdown"
@@ -18,7 +18,8 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { REFUND_STATUS_META } from "@/lib/enum-labels"
-import { formatDurasi } from "@/lib/format"
+import { formatDurasi, formatJarak } from "@/lib/format"
+import { haversineMeters } from "@/lib/geo"
 import { formatTanggalJam } from "@/lib/time"
 import type { OrderDetail as Order } from "@/types/api/order"
 import { getOrderActions, type OrderActionContext, type OrderActionId, type Viewer } from "../order-actions"
@@ -176,15 +177,43 @@ export function OrderDetail({
                   <Row term="Pendamping">{order.crew.length > 0 ? order.crew.map((c) => c.display_name).join(", ") : "Tidak ada"}</Row>
                 )}
                 <Row term="Alamat">
-                  <span className="break-words">{order.service.address}</span>
-                  {order.service.notes && <span className="block break-words text-muted-foreground">{order.service.notes}</span>}
+                  {/* PRD Frontend 5.7: alamat dan catatan lokasi berhuruf besar di area pekerja. */}
+                  <span className={narrow ? "text-base break-words" : "break-words"}>{order.service.address}</span>
+                  {order.service.notes && (
+                    <span className={narrow ? "block text-base break-words text-muted-foreground" : "block break-words text-muted-foreground"}>
+                      {order.service.notes}
+                    </span>
+                  )}
                 </Row>
               </dl>
-              <MapView
-                className="h-56"
-                label={markers.length > 1 ? "Peta lokasi layanan dan posisi penanggung jawab" : "Peta lokasi layanan"}
-                markers={markers}
-              />
+              <div className="flex min-w-0 flex-col gap-3">
+                <MapView
+                  className="h-56"
+                  label={markers.length > 1 ? "Peta lokasi layanan dan posisi penanggung jawab" : "Peta lokasi layanan"}
+                  markers={markers}
+                />
+                {/* Matriks 2.3 dan 2.4 kolom W (usulan D325): jarak hanya panduan, keputusan tetap Haversine server. */}
+                {viewer.isAssignee && (order.status === "PAID" || order.status === "ON_THE_WAY") && (
+                  <>
+                    {order.status === "ON_THE_WAY" && workerPosition && (
+                      <p className="text-sm text-muted-foreground">
+                        Sekitar {formatJarak(haversineMeters(workerPosition, { lat: order.service.latitude, lng: order.service.longitude }))} dari
+                        lokasi (perkiraan)
+                      </p>
+                    )}
+                    <Button asChild variant="outline" size={narrow ? "lg" : "md"}>
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${order.service.latitude},${order.service.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <ExternalLink aria-hidden />
+                        Buka di Google Maps
+                      </a>
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
           </section>
         </div>
@@ -208,6 +237,8 @@ export function OrderDetail({
           <OrderActionBar
             actions={actions}
             onRun={(action) => handlers[action.id]?.() ?? Promise.resolve()}
+            // Usulan D323: area pekerja (satu kolom sempit) memakai tombol lg 48 px, PRD Frontend 5.7.
+            size={narrow ? "lg" : "md"}
           />
         </aside>
 

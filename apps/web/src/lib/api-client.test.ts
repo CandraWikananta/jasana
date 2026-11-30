@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { ApiError, apiFetch, shouldRetry } from "./api-client"
+import { ApiError, apiFetch, resolveApiBase, shouldRetry } from "./api-client"
 import { getAccessToken, getSessionStatus, resetSessionForTests } from "./session"
 
 describe("shouldRetry", () => {
@@ -145,5 +145,14 @@ describe("apiFetch Content-Type", () => {
     await apiFetch("/b", { method: "POST", body: form })
     expect(typeOf(apiCalls()[0]!)).toBe("application/json")
     expect(typeOf(apiCalls()[1]!)).toBeNull()
+  })
+})
+
+describe("resolveApiBase (usulan D330)", () => {
+  it("URL lengkap apa adanya; path relatif ke origin halaman di browser, ke API internal di server", () => {
+    expect(resolveApiBase("http://localhost:3000/api/v1", "https://x.ngrok-free.app", "http://i.test/api/v1")).toBe("http://localhost:3000/api/v1")
+    expect(resolveApiBase("/api/v1", "https://x.ngrok-free.app", undefined)).toBe("https://x.ngrok-free.app/api/v1")
+    expect(resolveApiBase("/api/v1", null, "http://localhost:3000/api/v1/")).toBe("http://localhost:3000/api/v1")
+    expect(() => resolveApiBase("/api/v1", null, undefined)).toThrow(/API_INTERNAL_BASE_URL/)
   })
 })

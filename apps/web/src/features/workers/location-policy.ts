@@ -17,11 +17,26 @@ export interface SentLocation {
   sentAt: number
 }
 
+export interface SendPolicy {
+  moveM: number
+  intervalMs: number
+}
+
+/** Toggle ketersediaan, REST PATCH /workers/me/location (D66). */
+export const AVAILABILITY_POLICY: SendPolicy = { moveM: MOVE_THRESHOLD_M, intervalMs: MAX_INTERVAL_MS }
+
+/**
+ * Perjalanan ON_THE_WAY, socket `order:location_update` (usulan D325). Lebih rapat dari D66 karena
+ * penanda client harus terasa bergerak, dan event ini tidak menulis basis data (D112). Bukan
+ * platform_settings, jadi bukan pelanggaran aturan web 6.
+ */
+export const TRIP_POLICY: SendPolicy = { moveM: 30, intervalMs: 30_000 }
+
 /** Kirim kalau belum pernah, pindah lebih dari ambang, atau sudah lewat interval maksimum sejak kiriman terakhir. */
-export function shouldSendLocation(last: SentLocation | null, next: Point, now: number): boolean {
+export function shouldSendLocation(last: SentLocation | null, next: Point, now: number, policy: SendPolicy = AVAILABILITY_POLICY): boolean {
   if (!last) return true
-  if (now - last.sentAt >= MAX_INTERVAL_MS) return true
-  return haversineMeters(last.at, next) > MOVE_THRESHOLD_M
+  if (now - last.sentAt >= policy.intervalMs) return true
+  return haversineMeters(last.at, next) > policy.moveM
 }
 
 /**
