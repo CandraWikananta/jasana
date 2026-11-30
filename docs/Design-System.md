@@ -2,7 +2,7 @@
 
 **Artefak frontend 2 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 2.17 (disetujui)**, 30 November 2026
+**Versi 2.18 (disetujui)**, 1 Desember 2026
 
 Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: warna, tipografi, jarak, komponen, label status, format angka dan waktu, serta glosarium. Tujuannya satu: **empat area (publik dan client, usaha, pekerja, admin) terlihat dan terbaca seperti satu produk**, walaupun dibangun dalam belasan sesi Claude Code yang terpisah.
 
@@ -323,7 +323,7 @@ Dasar komponen dari **shadcn/ui** (disalin ke `src/components/ui`, berbasis Radi
 | `Dialog` | | Konfirmasi aksi berbahaya. Di HP berubah jadi `Sheet` dari bawah. Formulir yang berisi isian kata sandi atau lebih dari satu isian dibuka **di tempat** (di dalam panelnya), bukan di Dialog, dan hanya satu formulir terbuka sekaligus (D263) |
 | `Sheet` | bawah, kanan | Filter pencarian di HP, detail cepat di admin. `overscroll-behavior: contain` |
 | `Tabs` | | Maksimal 5 tab, tinggi daftar tab 44 px. Di HP bisa digeser. Tab aktif mengikuti penanda aktif pucat (Bagian 6.4). Tab yang dipilih disimpan di query URL (Bagian 10) |
-| `Table` / `DataTable` | | Area usaha dan admin. Header `caption` kapital, angka uang rata kanan dan `tabular-nums` |
+| `Table` / `DataTable` | | Area usaha dan admin. Header `caption` kapital, angka uang rata kanan dan `tabular-nums`. (D333) Di HP tabel bergulir mendatar di dalam region yang bisa difokus, tanpa varian kartu; dipasangkan dengan `Pagination` 20 baris |
 | `Skeleton` | | Mengikuti bentuk konten yang dimuat, bukan blok abu-abu tunggal |
 | `Toast` (sonner) | sukses, error, info | Pesan maksimal satu kalimat. Posisi bawah tengah di HP, kanan bawah di desktop. Jarak bawah lewat `--toast-offset-bottom`, supaya tidak menutupi navigasi bawah |
 | `Alert` / banner | success, info, warning, destructive, neutral (D281) | Banner status di atas halaman detail order (Bagian 1.4b) |
@@ -374,7 +374,7 @@ Setiap input punya `name` dan atribut berikut (D248), supaya isi otomatis browse
 | `VerificationCodeInput` | (D329) `InputOTP` enam kotak, `inputMode="numeric"`, `autoComplete="one-time-code"`, label "Kode verifikasi dari pelanggan", bisa diketik dan ditempel, tanpa kirim otomatis. Tombol Verifikasi ada di `OrderActionBar` (satu pintu aksi), Enter menjalankan hal yang sama. Menampilkan sisa percobaan, keadaan terkunci dengan `Countdown`, dan kode kedaluwarsa | Detail order sisi pekerja |
 | `OrderMessagesPanel` | (D289) Mengalir di halaman tanpa area gulir sendiri: terlama di atas, kotak tulis terakhir, tombol `ghost` "Muat pesan sebelumnya" di atas. Gelembung dan kotak tulis memakai ulang komponen percakapan Asisten (D268) lewat prop, dengan baris `caption` label pengirim dan jam WITA di atas tiap gelembung, dan "Terkirim" (`Check`) atau "Dibaca" (`CheckCheck`) di bawah pesan sendiri. Penghitung mulai 1.600 karakter. Saat tidak bisa mengirim, kotak tulis diganti satu baris `--muted-foreground`. Lencana belum dibaca di pemicu tab Pesan | Detail order |
 | `MapView`, `MapPicker` | Peta baca saja dan peta pemilih pin. Dimuat dinamis tanpa SSR | Form pesan, alamat, detail order, profil usaha |
-| `FileDropzone` | Varian `multipart` (e-KYC, bukti) dan `signedUrl` (foto listing). (D296) Varian multipart: `label` yang membungkus `input type=file` (terjangkau keyboard, di HP cukup sebagai tombol) ditambah area seret bergaris putus, teks jenis berkas ("JPG, PNG, atau PDF"), daftar berkas dengan ikon jenis, nama, ukuran, tombol Hapus, dan status per berkas (Menunggu, Mengunggah, Terunggah, Gagal dengan Coba lagi), serta penghitung "Kamu sudah mengunggah n dari 5 bukti". Ukuran tidak ditulis sebagai angka (H181) | Pendaftaran penyedia, komplain, editor jasa |
+| `FileDropzone` | Varian `multipart` (e-KYC, bukti) dan `signedUrl` (foto listing). (D296) Varian multipart: `label` yang membungkus `input type=file` (terjangkau keyboard, di HP cukup sebagai tombol) ditambah area seret bergaris putus, teks jenis berkas ("JPG, PNG, atau PDF"), daftar berkas dengan ikon jenis, nama, ukuran, tombol Hapus, dan status per berkas (Menunggu, Mengunggah, Terunggah, Gagal dengan Coba lagi), serta penghitung "Kamu sudah mengunggah n dari 5 bukti". Batas ukuran ditulis dari `GET /settings` (D332) | Pendaftaran penyedia, komplain, editor jasa |
 | `RatingInput` | (D294) `fieldset` dengan `legend` "Rating", lima radio asli yang tersembunyi secara visual, label berupa bintang 32 px dengan target 44 px. Bintang sampai pilihan terisi warna rating (1.4c). Teks "n dari 5, kata" (Sangat buruk, Buruk, Cukup, Bagus, Sangat bagus) selalu terlihat, galat di bawahnya | Kartu ulasan di detail order |
 | `AvailabilityToggle` | Toggle besar "Siap terima pesanan sekarang" sesuai Bagian 1.3b, dengan status izin lokasi | Area pekerja |
 | `EscrowNote` | Ikon `ShieldCheck` dan satu kalimat "Dana ditahan sampai pekerjaan selesai", `body-sm`, nada netral (`--muted-foreground`), tanpa kotak berwarna (D250) | Form pesan, halaman bayar, banner `PAID`, dan **detail jasa** (D255): di panel harga di bawah tombol Pesan (desktop) dan di blok "Cara memesan" (HP) |
@@ -564,6 +564,7 @@ Istilah di kolom tengah adalah satu-satunya yang dipakai di UI.
 | settlement | **Dana cair** | settlement |
 | wallet | **Saldo**: "Saldo tersedia" (available), "Saldo tertahan" (pending) | dompet, wallet |
 | withdrawal | Tombol **"Tarik saldo"**, riwayat **"Pencairan"** | withdraw |
+| jenis ledger | **Dana ditahan**, **Dana cair**, **Pencairan**, **Pencairan dikembalikan**, **Pengembalian dana ke pelanggan**, **Penyesuaian admin** (D331) | ESCROW_HOLD dan kode enum lain |
 | e-KYC | **Verifikasi identitas usaha** | KYC, e-KYC |
 | taxonomy request | **Usulkan jenis jasa** atau **Usulkan pilihan** | taksonomi, atribut |
 | SPEC | **Spesifikasi** | SPEC |
@@ -972,3 +973,4 @@ Untuk sesi Claude Code yang memindahkan kode W0 dan W2 ke v2.1. Struktur kompone
 | 2.15 | 30 November 2026 | Dari W5a. Perilaku `OfferCard` pemilik saat waktu habis, sheet "Aksi lainnya" (D306), dan dialog pilih pekerja di 6.2 |
 | 2.16 | 30 November 2026 | Dari W5b. Istilah "Tugas" dan "Ketersediaan" di glosarium 9.2. Tab tugas pekerja satu baris dengan label pendek (D322) |
 | 2.17 | 30 November 2026 | Dari W5c. `VerificationCodeInput` (D329) dan ukuran `lg` bar aksi di area pekerja (D323) di 6.2 |
+| 2.18 | 1 Desember 2026 | Dari W6. Tabel di HP (D333) di 6.1, batas ukuran `FileDropzone` dari server (D332) di 6.2, label jenis ledger di 9.2 (D331) |
