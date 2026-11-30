@@ -15,9 +15,34 @@ const url = (name: string) =>
     .url(`${name} harus URL lengkap, misalnya http://localhost:3000`)
     .transform((value) => value.replace(/\/$/, ""))
 
+const isAbsoluteUrl = (value: string) => {
+  if (!/^https?:\/\/[^/\s]+/.test(value)) return false
+  try {
+    new URL(value)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Usulan D330: selain URL lengkap, path relatif ("/api/v1", "/") untuk uji HP lewat satu tunnel HTTPS. Path
+ * relatif membuat next.config memasang rewrites ke API, jadi browser cukup bicara ke origin halaman.
+ */
+const publicUrl = (name: string) =>
+  requiredString(name)
+    .refine(
+      (value) => /^\/(?!\/)\S*$/.test(value) || isAbsoluteUrl(value),
+      `${name} harus URL lengkap, misalnya http://localhost:3000, atau path relatif seperti /api/v1`,
+    )
+    .transform((value) => (value.length > 1 ? value.replace(/\/$/, "") : value))
+
+/** Base relatif berarti API diakses lewat rewrites Next (usulan D330). */
+export const isRelativeBase = (value: string) => value.startsWith("/")
+
 export const publicEnvSchema = z.object({
-  NEXT_PUBLIC_API_BASE_URL: url("NEXT_PUBLIC_API_BASE_URL"),
-  NEXT_PUBLIC_SOCKET_URL: url("NEXT_PUBLIC_SOCKET_URL"),
+  NEXT_PUBLIC_API_BASE_URL: publicUrl("NEXT_PUBLIC_API_BASE_URL"),
+  NEXT_PUBLIC_SOCKET_URL: publicUrl("NEXT_PUBLIC_SOCKET_URL"),
 })
 
 export const serverEnvSchema = z.object({

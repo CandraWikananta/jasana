@@ -43,7 +43,12 @@ export function upstreamHeaders(req: Request, extra: Record<string, string> = {}
  */
 export function isSameOrigin(req: NextRequest): boolean {
   const origin = req.headers.get("origin")
-  return origin !== null && origin === req.nextUrl.origin
+  if (origin === null) return false
+  if (origin === req.nextUrl.origin) return true
+  // Usulan D330: di balik tunnel dev, nextUrl tetap localhost. Origin tunnel diterima hanya kalau sama persis
+  // dengan DEV_TUNNEL_HOST lewat HTTPS dan header Host-nya juga tunnel itu; kosong berarti mati.
+  const tunnel = process.env.DEV_TUNNEL_HOST?.trim()
+  return !!tunnel && origin === `https://${tunnel}` && req.headers.get("host") === tunnel
 }
 
 export function jsonNoStore(body: unknown, init: ResponseInit = {}): NextResponse {

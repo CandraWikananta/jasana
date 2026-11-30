@@ -16,6 +16,16 @@ describe("env (PRD Frontend 9.4)", () => {
     expect(env.NEXT_PUBLIC_API_BASE_URL).toBe("http://localhost:3000/api/v1")
   })
 
+  it("usulan D330: variabel publik boleh path relatif untuk tunnel, tapi bukan alamat tanpa skema", () => {
+    const env = parseEnv(publicEnvSchema, { NEXT_PUBLIC_API_BASE_URL: "/api/v1/", NEXT_PUBLIC_SOCKET_URL: "/" })
+    expect(env).toEqual({ NEXT_PUBLIC_API_BASE_URL: "/api/v1", NEXT_PUBLIC_SOCKET_URL: "/" })
+    for (const bad of ["//evil.test/api", "localhost:3000", "api/v1", "http://"]) {
+      expect(() => parseEnv(publicEnvSchema, { NEXT_PUBLIC_API_BASE_URL: bad, NEXT_PUBLIC_SOCKET_URL: "/" }), bad).toThrow(/URL lengkap/)
+    }
+    // Server tetap wajib URL lengkap.
+    expect(() => parseEnv(serverEnvSchema, { ...validServer, API_INTERNAL_BASE_URL: "/api/v1" })).toThrow(/harus URL lengkap/)
+  })
+
   it("variabel kosong atau hilang membuat aplikasi gagal start", () => {
     expect(() => parseEnv(publicEnvSchema, { NEXT_PUBLIC_API_BASE_URL: "http://x.test" })).toThrow(
       /NEXT_PUBLIC_SOCKET_URL wajib diisi/,

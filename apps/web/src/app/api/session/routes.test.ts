@@ -82,6 +82,26 @@ describe("Origin (ketiga Route Handler)", () => {
   }
 })
 
+describe("Origin di balik tunnel dev (usulan D330)", () => {
+  const TUNNEL = "uji.ngrok-free.app"
+  afterEach(() => vi.unstubAllEnvs())
+  const viaTunnel = (origin: string, host = TUNNEL) =>
+    refresh(request("/api/session/refresh", { origin, cookie: "jasana_refresh=token-lama", headers: { host, "x-forwarded-proto": "https" } }))
+
+  it("mati tanpa DEV_TUNNEL_HOST", async () => {
+    expect((await viaTunnel(`https://${TUNNEL}`)).status).toBe(403)
+  })
+
+  it("origin tunnel lewat HTTPS dengan Host yang sama diterima, selain itu tetap 403", async () => {
+    vi.stubEnv("DEV_TUNNEL_HOST", TUNNEL)
+    fetchMock.mockResolvedValue(apiReply(401, { success: false, error: { code: "UNAUTHORIZED", message: "x", details: [] } }))
+    expect((await viaTunnel(`https://${TUNNEL}`)).status).toBe(401)
+    expect((await viaTunnel(`http://${TUNNEL}`)).status).toBe(403)
+    expect((await viaTunnel("https://jahat.test", "jahat.test")).status).toBe(403)
+    expect((await viaTunnel(`https://${TUNNEL}`, "jahat.test")).status).toBe(403)
+  })
+})
+
 describe("POST /api/session/login", () => {
   it("meneruskan kredensial, User-Agent, dan X-Forwarded-For paling kanan", async () => {
     fetchMock.mockResolvedValue(apiReply(200, { success: true, data: { ...tokens, user: { id: "u1" } } }))
