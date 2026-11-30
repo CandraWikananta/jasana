@@ -7,7 +7,7 @@ import request from 'supertest';
 import type { Express } from 'express';
 import { createApp } from '../src/app';
 import { hasTestDatabase, resetDatabase } from './helpers/integration';
-import { auth, newWorld, paidScheduledOrder, type World } from './helpers/orders';
+import { auth, fundWallet, newWorld, paidScheduledOrder, type World } from './helpers/orders';
 import { prisma } from '@jasana/database';
 
 describe.skipIf(!hasTestDatabase)('wallet usaha (D129)', () => {
@@ -47,7 +47,22 @@ describe.skipIf(!hasTestDatabase)('wallet usaha (D129)', () => {
       }),
     ]);
     expect(typeof page.body.data[0].id).toBe('string');
+    expect(page.body.data[0].order_number).toBe((await prisma.order.findUniqueOrThrow({ where: { id: first.id } })).orderNumber);
 
     expect((await request(app).get('/api/v1/providers/me/wallet/transactions?limit=101').set(...auth(w.owner))).status).toBe(422);
+  });
+
+  it('usulan D332: order_number hanya untuk baris yang punya order, baris pencairan null', async () => {
+    await fundWallet(app, w);
+    const account = { bank_code: 'ID_BCA', bank_account_number: '1234567890', bank_account_name: 'Nyoman Uji' };
+    const created = await request(app).post('/api/v1/providers/me/withdrawals').set(...auth(w.owner)).send({ amount: 50000, ...account });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+
+    const res = await request(app).get('/api/v1/providers/me/wallet/transactions').set(...auth(w.owner));
+    const rows = res.body.data as { type: string; order_id: string | null; order_number: string | null }[];
+    expect(rows[0]).toMatchObject({ type: 'WITHDRAWAL', order_id: null, order_number: null });
+    const withOrder = rows.filter((r) => r.order_id !== null);
+    expect(withOrder.length).toBeGreaterThan(0);
+    for (const row of withOrder) expect(row.order_number).toMatch(/^ORD-/);
   });
 });

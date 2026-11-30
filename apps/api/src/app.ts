@@ -41,6 +41,7 @@ import { createWebhooksRouter } from './modules/webhooks/webhooks.routes';
 import { createDisputesRouter } from './modules/disputes/disputes.routes';
 import { createChatRouter } from './modules/chat/chat.routes';
 import { createNotificationsRouter } from './modules/notifications/notifications.routes';
+import { createPublicSettingsRouter } from './modules/settings/settings.routes';
 import {
   createProviderListingsRouter,
   createPublicListingsRouter,
@@ -110,6 +111,7 @@ export function createApp(): Express {
   app.use(`${API_PREFIX}/webhooks`, createWebhooksRouter());
   app.use(`${API_PREFIX}/chat`, createChatRouter());
   app.use(`${API_PREFIX}/notifications`, createNotificationsRouter());
+  app.use(`${API_PREFIX}/settings`, createPublicSettingsRouter());
   // D101: simulasi pembayaran tidak pernah ada di luar gateway palsu.
   if (env.PAYMENT_GATEWAY === 'fake') app.use(`${API_PREFIX}/dev`, createDevRouter());
   // /categories dan /subcategories, publik.

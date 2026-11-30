@@ -24,13 +24,15 @@ export async function getWallet(provider: ProviderContext) {
 export async function listTransactions(provider: ProviderContext, query: WalletTransactionsQuery): Promise<Paginated<unknown>> {
   const where = { wallet: { providerProfileId: provider.id } };
   const [rows, total] = await prisma.$transaction([
-    prisma.walletTransaction.findMany({ where, orderBy: { id: 'desc' }, ...skipTake(query) }),
+    // Usulan D332: nomor pesanan untuk tautan riwayat saldo, dalam kueri yang sama.
+    prisma.walletTransaction.findMany({ where, orderBy: { id: 'desc' }, include: { order: { select: { orderNumber: true } } }, ...skipTake(query) }),
     prisma.walletTransaction.count({ where }),
   ]);
   return {
     items: rows.map((row) => ({
       id: row.id.toString(),
       order_id: row.orderId,
+      order_number: row.order?.orderNumber ?? null,
       withdrawal_id: row.withdrawalId,
       type: row.type,
       amount_available_delta: rupiah(row.amountAvailableDelta),

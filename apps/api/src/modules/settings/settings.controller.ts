@@ -12,6 +12,11 @@ export const list = asyncHandler(async (_req, res) => {
   sendOk(res, await service.listSettings());
 });
 
-export const update = asyncHandler(async (req, res) => {
+/** GET /settings, publik (usulan D332). */
+export const listPublic = asyncHandler(async (_req, res) => {
+  sendOk(res, await service.getPublicSettings());
+});
+
+export const update =asyncHandler(async (req, res) => {
   sendOk(res, await service.updateSettings(currentUser(req).id, req.body as SettingsPatch));
 });
