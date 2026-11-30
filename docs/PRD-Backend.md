@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.35 |
+| Versi | 2.36 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -479,7 +479,7 @@ Status yang dihitung: ACCEPTED dan PAID.
 
 ### 3.5 Parameter Sistem (`platform_settings`)
 
-Disimpan sebagai key-value JSONB supaya bisa diubah saat eksperimen tanpa deploy ulang. Diubah admin lewat `PATCH /admin/settings` (Bagian 4.4). Seluruh nilai bilangan bulat, dan rentangnya dijaga di jalur tulis (D181, sesi 10c). Server membaca ulang nilainya setiap kali dibutuhkan tanpa cache, jadi perubahan langsung berlaku di permintaan berikutnya. Baris yang belum ada atau isinya tidak sah memakai nilai default.
+Disimpan sebagai key-value JSONB supaya bisa diubah saat eksperimen tanpa deploy ulang. Diubah admin lewat `PATCH /admin/settings` (Bagian 4.4). Seluruh nilai bilangan bulat, dan rentangnya dijaga di jalur tulis (D181, sesi 10c). Server membaca ulang nilainya setiap kali dibutuhkan tanpa cache, jadi perubahan langsung berlaku di permintaan berikutnya. Baris yang belum ada atau isinya tidak sah memakai nilai default. Lima parameter juga bisa dibaca publik lewat `GET /settings`: `withdrawal_min_amount`, `withdrawal_admin_fee`, `order_message_max_length`, `dispute_evidence_max_size_mb`, `kyc_document_max_size_mb` (D332).
 
 | Key | Nilai default | Rentang | Fungsi |
 |---|---|---|---|
@@ -798,7 +798,7 @@ Query parameter `GET /listings`:
 | Method | Path | Akses | Fungsi |
 |---|---|---|---|
 | GET | `/providers/me/wallet` | PR | Saldo available dan pending. Tersedia sejak Fase 7 (D129) |
-| GET | `/providers/me/wallet/transactions` | PR | Riwayat ledger, terpaginasi, terbaru dulu. Tersedia sejak Fase 7 (D129) |
+| GET | `/providers/me/wallet/transactions` | PR | Riwayat ledger, terpaginasi, terbaru dulu. Tersedia sejak Fase 7 (D129). Baris yang terkait pesanan membawa `order_number` (D332) |
 | POST | `/providers/me/withdrawals` | PR | Ajukan pencairan, saldo langsung didebit |
 | GET | `/providers/me/withdrawals` | PR | Riwayat pengajuan |
 | GET | `/admin/withdrawals` | A | Antrean pengajuan |
@@ -851,6 +851,7 @@ Akses **P** pada endpoint chatbot berarti sesi tamu, yang diidentifikasi lewat h
 | GET | `/admin/reports/providers` | A | Laporan performa penyedia termasuk SLA miss, terpaginasi |
 | GET | `/admin/reports/workers` | A | Laporan performa pekerja, akurasi check-in (V2), SLA miss, terpaginasi |
 | GET | `/admin/reports/revenue` | A | Laporan pendapatan platform per hari WITA, sumber sama dengan V4 dan ledger |
+| GET | `/settings` | Publik | Daftar putih lima parameter: `withdrawal_min_amount`, `withdrawal_admin_fee`, `order_message_max_length`, `dispute_evidence_max_size_mb`, `kyc_document_max_size_mb` (D332) |
 | GET | `/admin/settings` | A | 25 parameter terdaftar beserta nilai efektif, default, rentang, dan jejak `updated_by` |
 | PATCH | `/admin/settings` | A | Ubah satu atau beberapa parameter secara atomik, dengan validasi rentang dan relasi antarkunci (D181) |
 | GET | `/health` | P | Health check (status API dan basis data) |
@@ -1743,3 +1744,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.33 | 29 November 2026 | `review` di `OrderDto` (D293, register v2.62) |
 | 2.34 | 30 November 2026 | Sesi pra-W5 (register v2.63): akses baca pendamping (D300), `GET /orders/:id/offers` (D301), format `service_address` (D302) |
 | 2.35 | 30 November 2026 | `client_name` di `OrderDto` dan event `order:created` (D314, register v2.64) |
+| 2.36 | 1 Desember 2026 | `GET /settings` publik dan `order_number` di ledger (D332, register v2.67) |

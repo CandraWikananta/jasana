@@ -531,7 +531,7 @@ Aturan bersama:
 | 403 lainnya | Pesan dari peta. Untuk aksi order, refetch `/auth/me` dan data terkait |
 | 404 | Halaman "Tidak ditemukan" |
 | 409 | Pesan dari peta, lalu refetch data terkait. 409 berarti kondisi sudah berubah, bukan input yang salah |
-| 413 | "Berkas terlalu besar. Maksimal 5 MB" |
+| 413 | "Berkas terlalu besar. Maksimal {N} MB", N dari `GET /settings` (D332) |
 | 429 | Pesan dari peta. Kalau ada header `Retry-After`, tampilkan kapan bisa mencoba lagi |
 | 500, 502, 503 | Pesan ramah + "Coba lagi". Tanpa detail teknis |
 
@@ -677,7 +677,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | **W3. Pemesanan sisi pelanggan** | Formulir pesan, daftar dan detail pesanan sisi client, pembayaran, kode verifikasi, ulasan, pesan dalam order, komplain | Skenario client end-to-end berjalan dengan Xendit sandbox. Pratinjau harga sama dengan angka server untuk kasus servis AC |
 | **W4. Pendaftaran dan kelola usaha** | Daftar penyedia dan dokumen, profil usaha, editor jasa lengkap, kelola pekerja, usulan taksonomi, naik tipe | Jasa baru bisa dibuat sampai tayang. Syarat tayang D92 tampil saat belum terpenuhi. Unggah foto selalu diikuti pencatatan |
 | **W5. Pesanan sisi usaha dan alur lapangan** | Kotak pesanan usaha, terima dan tugaskan, ganti penanggung jawab, pendamping, tawaran realtime, toggle ketersediaan dan lokasi, alur lapangan, posisi pekerja di peta client | Dua pekerja berebut satu tawaran: tepat satu menang, kartu hilang di layar lain dan di dashboard pemilik. Check-in di dalam dan di luar radius memberi hasil yang benar di HP lewat HTTPS |
-| **W6. Uang** | Saldo, ledger, pencairan, komplain sisi usaha | Biaya admin dan nominal diterima tampil sebelum konfirmasi, dibaca dari backend |
+| **W6. Uang** | Saldo, ledger, pencairan (komplain sisi usaha selesai di W5) | Biaya admin dan nominal diterima tampil sebelum konfirmasi, dibaca dari backend |
 | **W7. Admin** | Seluruh halaman Bagian 4.2 area admin | Seluruh skenario admin di 10.3 berjalan |
 | **W8. Asisten** | Widget dan halaman Asisten, sesi tamu dan login, klaim sesi, kartu rekomendasi | Tamu yang mendaftar di tengah percakapan bisa melanjutkan percakapan yang sama |
 | **W9. Notifikasi dan perapian** | Pusat notifikasi, audit empat state di seluruh halaman, audit aksesibilitas, cek responsif tiga lebar, uji coba skenario UAT | Seluruh skenario 10.3 dijalankan sekali tanpa hambatan |
@@ -692,7 +692,8 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W3 | **Selesai** (W3a sampai W3d), termasuk uji Xendit sandbox ujung ke ujung (register 4BC) | |
 | W5 | **Selesai** (W5a pesanan sisi usaha, W5b area pekerja, W5c alur lapangan), termasuk uji check-in di iPhone lewat HTTPS (register 4BG) | |
 | W8 | **Selesai** (W8a halaman Asisten, W8b widget dan klaim sesi) | |
-| W4, W6, W7, W9 | Belum | |
+| W6 | **Selesai**, saldo dan pencairan (register 4BH) | |
+| W4, W7, W9 | Belum | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).
 
@@ -710,8 +711,8 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | 2 | Bentuk `GET /auth/me`: field untuk `provider_profile_id`, status usaha, `worker_id`, status keanggotaan, `email_verified_at`. **Dicek di W0 bagian 3:** `provider` berstatus apa pun, `worker` hanya ACTIVE, tanpa `accepts_assignments` (itu dari `/workers/me`) | W0 | `getViewer()` dan pengalih area salah |
 | 3 | Path link di template email backend (verifikasi, reset sandi, konfirmasi ganti email) | W1 | Link di email membuka halaman 404 |
 | 4 | Endpoint keputusan lanjutan yang menyentuh UI: tolak tawaran (D102), minta kode baru (D111), dan seluruh keputusan Fase 6 sampai 10 (D100 sampai D203). **Dicek di W0 bagian 4:** `POST /orders/:id/decline-offer` dan `POST /orders/:id/verification-code`, dicatat di Matriks v1.1 | W3, W5 | Tombol di Matriks memanggil endpoint yang salah |
-| 5 | Endpoint yang mengekspos parameter publik: minimum dan biaya pencairan, ambang lokasi pekerja, jeda boleh berangkat | W5, W6 | Angka terpaksa ditulis di frontend |
-| 6 | Nilai enum `location_source`, status pencairan, status refund, status dan putusan komplain, daftar bank tujuan | W3, W6 | Label dan formulir tidak cocok |
+| 5 | Endpoint yang mengekspos parameter publik: minimum dan biaya pencairan, ambang lokasi pekerja, jeda boleh berangkat | W5, W6 | Angka terpaksa ditulis di frontend. **Dicek di W6:** `GET /settings` publik (D332); ambang lokasi tetap konstanta frontend (D198) |
+| 6 | Nilai enum `location_source`, status pencairan, status refund, status dan putusan komplain, daftar bank tujuan | W3, W6 | Label dan formulir tidak cocok. **Dicek di W6:** enam kode bank Xendit, rekening diisi per pencairan (register 4BH) |
 | 7 | Ada tidaknya endpoint daftar kandidat pekerja yang sudah tersaring untuk dialog Terima | W5 | Kalau tidak ada, dialog memakai pekerja terpetakan dan mengandalkan 409. **Dicek di W5a:** tidak ada, kandidat disaring di client dari `GET /providers/me/workers` (register 4BE) |
 | 8 | Semantik filter bernilai banyak di `GET /listings`. Belum terpakai, karena filter atribut dinamis di `/cari` belum dibuat | W2 lanjutan | Hasil filter membingungkan |
 | 9 | Bentuk respons rekomendasi Asisten (D151 sampai D155) | W8 | Kartu rekomendasi tidak bisa dirender |
@@ -829,7 +830,7 @@ Isi awal `lib/error-messages.ts`. Kode baru dari Fase 6 sampai 10 ditambahkan sa
 | Kode | Pesan |
 |---|---|
 | `INVALID_JSON` | Permintaan tidak bisa diproses. Muat ulang halaman lalu coba lagi. |
-| `PAYLOAD_TOO_LARGE` | Berkas terlalu besar. Maksimal 5 MB. |
+| `PAYLOAD_TOO_LARGE` | Berkas terlalu besar. Maksimal {N} MB (dari `GET /settings`, D332). |
 | `CORS_ORIGIN_NOT_ALLOWED` | Permintaan ditolak server. (Pesan ini hanya muncul kalau konfigurasi `CORS_ORIGIN` salah) |
 | `SERVICE_UNAVAILABLE` | Layanan sedang tidak tersedia. Coba lagi beberapa saat. |
 | `INTERNAL_ERROR` | Terjadi kesalahan di server. Coba lagi beberapa saat. |
