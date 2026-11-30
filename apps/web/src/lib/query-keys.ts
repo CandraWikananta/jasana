@@ -49,6 +49,17 @@ export const qk = {
     sessions: ["chat", "sessions"] as const,
     messages: (scope: "guest" | "account", sessionId: string | null) => ["chat", "messages", scope, sessionId] as const,
   },
+  /** Antrean admin (W7a). Awalan `admin` menyegarkan seluruh antrean dan ringkasan sekaligus setelah putusan. */
+  admin: {
+    all: ["admin"] as const,
+    count: (queue: string, status: string | null) => ["admin", "count", queue, status] as const,
+    disputes: (status: string | null, page: number) => ["admin", "disputes", status, page] as const,
+    withdrawals: (status: string | null, page: number) => ["admin", "withdrawals", status, page] as const,
+    applications: (status: string, page: number) => ["admin", "applications", status, page] as const,
+    /** Detail berisi signed URL dokumen e-KYC, jadi tidak disimpan setelah Sheet ditutup. */
+    application: (id: string) => ["admin", "application", id] as const,
+    typeUpgrades: (page: number) => ["admin", "type-upgrades", page] as const,
+  },
   categories: ["categories"] as const,
   attributes: (subcategoryId: string) => ["subcategories", subcategoryId, "attributes"] as const,
 }

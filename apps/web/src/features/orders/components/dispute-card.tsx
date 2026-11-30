@@ -320,14 +320,15 @@ export function DisputeSummary({
   onRetry: () => void
   meId: string
   clientId: string
-  queue: Queue
-  adding: boolean
-  onDoneAdding: () => void
-  evidenceLeft: number | undefined
-  addRef: React.Ref<HTMLInputElement>
+  /** Bagian Tambah bukti; tanpa ini (admin, Matriks 2.9 A) kartu hanya dibaca. */
+  queue?: Queue
+  adding?: boolean
+  onDoneAdding?: () => void
+  evidenceLeft?: number
+  addRef?: React.Ref<HTMLInputElement>
 }) {
   const who = (userId: string) => (userId === meId ? "Kamu" : userId === clientId ? "Pelanggan" : "Penyedia")
-  const pending = queue.items.length > 0
+  const pending = (queue?.items.length ?? 0) > 0
 
   return (
     <section id={DISPUTE_CARD_ID} aria-labelledby="judul-komplain" className="flex scroll-mt-24 flex-col gap-4 rounded-lg border border-border bg-card p-4 md:p-5">
@@ -408,7 +409,7 @@ export function DisputeSummary({
             )}
           </div>
 
-          {(adding || pending) && (
+          {queue && (adding || pending) && (
             <div className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold">{adding ? "Tambah bukti" : "Unggahan bukti"}</h3>
               <FileDropzone

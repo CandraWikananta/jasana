@@ -20,6 +20,7 @@ import {
   Undo2,
 } from "lucide-react"
 import type { OrderActorType } from "@jasana/shared"
+import type { DisputeDecision, KycDocumentStatus, KycDocumentType } from "@/types/api/admin"
 import type { ProviderVerificationStatus } from "@/types/api/auth"
 import type {
   DisputeStatus,
@@ -165,6 +166,37 @@ export const REFUND_STATUS_META: Record<RefundStatus, StatusMeta> = {
   PROCESSING: { label: "Diproses", tone: "warning", icon: Send },
   COMPLETED: { label: "Berhasil", tone: "success", icon: CircleCheck },
   FAILED: { label: "Gagal", tone: "destructive", icon: Ban },
+}
+
+/** Putusan komplain di area admin (usulan D336). Badge status tetap "Diputus"; filter admin membedakan ketiganya. */
+export const DISPUTE_DECISION_LABEL: Record<DisputeDecision, string> = {
+  RELEASE: "Lepas dana ke penyedia",
+  PARTIAL: "Kembalikan sebagian",
+  REFUND: "Kembalikan penuh",
+}
+
+/** Pilihan filter status antrean komplain admin, urut alur. CLOSED tidak pernah ditulis backend. */
+export const ADMIN_DISPUTE_FILTER: { value: DisputeStatus; label: string }[] = [
+  { value: "OPEN", label: "Dibuka" },
+  { value: "UNDER_REVIEW", label: "Ditinjau admin" },
+  { value: "RESOLVED_RELEASE", label: `Diputus: ${DISPUTE_DECISION_LABEL.RELEASE.toLowerCase()}` },
+  { value: "RESOLVED_PARTIAL", label: `Diputus: ${DISPUTE_DECISION_LABEL.PARTIAL.toLowerCase()}` },
+  { value: "RESOLVED_REFUND", label: `Diputus: ${DISPUTE_DECISION_LABEL.REFUND.toLowerCase()}` },
+]
+
+/** Jenis dokumen verifikasi identitas usaha (usulan D340, glosarium DS 9.2). */
+export const KYC_DOCUMENT_LABEL: Record<KycDocumentType, string> = {
+  KTP: "KTP",
+  SELFIE_KTP: "Swafoto dengan KTP",
+  NPWP: "NPWP",
+  CERTIFICATE: "Sertifikat",
+  BUSINESS_LICENSE: "Izin usaha",
+}
+
+export const KYC_DOCUMENT_STATUS_META: Record<KycDocumentStatus, StatusMeta> = {
+  PENDING: { label: "Menunggu", tone: "warning", icon: Hourglass },
+  APPROVED: { label: "Disetujui", tone: "success", icon: CircleCheck },
+  REJECTED: { label: "Ditolak", tone: "destructive", icon: CircleX },
 }
 
 /** Status kirim notifikasi email. */

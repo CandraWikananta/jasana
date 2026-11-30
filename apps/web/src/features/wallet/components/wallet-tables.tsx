@@ -20,7 +20,7 @@ import { useWalletTransactions, useWithdrawals } from "../queries"
 import { maskedAccount } from "../withdrawal"
 
 /** Tanggal dan jam dua baris, supaya tabel muat di samping sidebar pada 1280 px. */
-function When({ iso }: { iso: string }) {
+export function When({ iso }: { iso: string }) {
   return (
     <>
       <span className="block">{formatTanggal(iso)}</span>
@@ -31,7 +31,7 @@ function When({ iso }: { iso: string }) {
 
 // shortcut: ?halaman= di atas jumlah halaman menampilkan tabel tanpa baris dan tautan Sebelumnya, tanpa koreksi
 // otomatis. Cukup selama halaman hanya dibuat oleh Pagination sendiri; tambahkan pengalihan kalau tautan dibagikan.
-const pagesOf =(total: number | undefined) => Math.max(1, Math.ceil((total ?? 0) / WALLET_PAGE_SIZE))
+export const pagesOf = (total: number | undefined) => Math.max(1, Math.ceil((total ?? 0) / WALLET_PAGE_SIZE))
 
 /** Perubahan saldo bertanda; nol tidak ditulis "Rp0" supaya kolom yang berubah mudah dibaca. */
 function Delta({ amount }: { amount: number }) {
@@ -47,7 +47,7 @@ function Delta({ amount }: { amount: number }) {
   return <span className="tabular-nums">{amount > 0 ? `+${formatRupiah(amount)}` : formatRupiah(amount)}</span>
 }
 
-function TableSkeleton({ label, columns }: { label: string; columns: number }) {
+export function TableSkeleton({ label, columns }: { label: string; columns: number }) {
   return (
     <div aria-busy="true" aria-label={label} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
       {[0, 1, 2, 3].map((row) => (
@@ -61,7 +61,7 @@ function TableSkeleton({ label, columns }: { label: string; columns: number }) {
   )
 }
 
-const errorView = (error: unknown, retry: () => void) => (
+export const errorView = (error: unknown, retry: () => void) => (
   <ErrorState message={getErrorMessage(error instanceof ApiError ? error.code : null)} onRetry={retry} />
 )
 

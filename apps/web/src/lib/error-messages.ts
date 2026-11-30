@@ -94,6 +94,18 @@ export function getSelfWorkerErrorMessage(code: string | null | undefined): stri
   return getErrorMessage(code)
 }
 
+/** Kode yang pesan umumnya ditulis untuk pemilik usaha atau client, dari sudut pandang admin (W7a). */
+const ADMIN_MESSAGES: Partial<Record<ErrorCode, string>> = {
+  PROVIDER_STATE_CONFLICT: "Pengajuan ini sudah diproses atau datanya belum lengkap. Halaman diperbarui.",
+  WORKER_MEMBERSHIP_CONFLICT: "Pemohon masih pekerja aktif di usaha lain, jadi pengajuannya belum bisa disetujui.",
+  ORDER_TRANSITION_NOT_ALLOWED: "Status pesanan ini sudah berubah atau belum dibayar lunas. Halaman diperbarui.",
+}
+
+export function getAdminErrorMessage(code: string | null | undefined): string {
+  if (code && Object.hasOwn(ADMIN_MESSAGES, code)) return ADMIN_MESSAGES[code as ErrorCode]!
+  return getErrorMessage(code)
+}
+
 /**
  * Pesan 401 khusus halaman masuk. Lampiran A memetakan UNAUTHORIZED ke "Sesimu sudah berakhir",
  * yang salah arti untuk kredensial keliru. Akun nonaktif juga 401 dengan kode yang sama, dan
