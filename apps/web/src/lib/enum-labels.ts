@@ -26,8 +26,10 @@ import type {
   EmailDeliveryStatus,
   ListingStatus,
   MembershipStatus,
+  PayoutBankCode,
   RefundStatus,
   TaxonomyRequestStatus,
+  WalletTransactionType,
   WithdrawalStatus,
 } from "@/types/api/enums"
 import type { DisputeCategory } from "@/types/api/dispute"
@@ -136,6 +138,26 @@ export const WITHDRAWAL_STATUS_META: Record<WithdrawalStatus, StatusMeta> = {
   REJECTED: { label: "Ditolak", tone: "destructive", icon: CircleX },
   FAILED: { label: "Gagal", tone: "destructive", icon: CircleX },
   REVERSED: { label: "Dibatalkan, saldo dikembalikan", tone: "neutral", icon: Undo2 },
+}
+
+/** Jenis baris riwayat saldo (usulan D331, glosarium DS 9.2). Kode enum tidak pernah tampil. */
+export const LEDGER_TYPE_LABEL: Record<WalletTransactionType, string> = {
+  ESCROW_HOLD: "Dana ditahan",
+  ESCROW_RELEASE: "Dana cair",
+  WITHDRAWAL: "Pencairan",
+  WITHDRAWAL_REVERSAL: "Pencairan dikembalikan",
+  REFUND_DEDUCTION: "Pengembalian dana ke pelanggan",
+  ADJUSTMENT: "Penyesuaian admin",
+}
+
+/** Bank tujuan pencairan (D137). Urutan ini urutan pilihan di formulir. */
+export const BANK_LABEL: Record<PayoutBankCode, string> = {
+  ID_BCA: "BCA",
+  ID_BNI: "BNI",
+  ID_BRI: "BRI",
+  ID_MANDIRI: "Mandiri",
+  ID_PERMATA: "Permata",
+  ID_BSI: "BSI",
 }
 
 export const REFUND_STATUS_META: Record<RefundStatus, StatusMeta> = {

@@ -9,6 +9,8 @@ import { LINK_CLASS } from "@/components/shared/link-class"
 import { ResetOnLeave } from "@/components/shared/reset-on-leave"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { MoneyText } from "@/components/shared/money-text"
+import { useWallet } from "@/features/wallet/queries"
 import { getCapabilities } from "@/features/auth/capabilities"
 import { useMe } from "@/features/auth/queries"
 import { PublicProfileLink } from "@/features/providers/components/public-profile-link"
@@ -26,7 +28,7 @@ const OFFER_POLL_MS = 10_000
 
 /**
  * /usaha (PRD Frontend 4.2, W5a): tawaran Sekarang realtime, pesanan Terjadwal yang menunggu respons,
- * dan tautan saldo tanpa angka (saldo dibangun di W6). Sumbernya satu daftar server (usulan D307):
+ * dan ringkasan saldo (W6, kunci query sama dengan /usaha/saldo). Sumbernya satu daftar server (usulan D307):
  * `order:offer`, `order:offer_closed`, dan `order:created` hanya menginvalidasi. Dialog dan konfirmasi
  * kartu ada di dalam ResetOnLeave, jadi dibuang saat halaman ditinggal (pola D284).
  */
@@ -142,14 +144,51 @@ function Verified({ me }: { me: Me }) {
         <h2 id="judul-saldo" className="text-h3 font-semibold">
           Saldo
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Pendapatan pesanan masuk ke saldo usaha setelah masa komplain berakhir. Rincian dan pencairan ada di halaman saldo.
-        </p>
+        <WalletSummary />
         <Button asChild variant="outline" className="self-start">
           <Link href="/usaha/saldo">Buka saldo</Link>
         </Button>
       </aside>
     </div>
+  )
+}
+
+function WalletSummary() {
+  const wallet = useWallet()
+  if (wallet.isPending) {
+    return (
+      <div className="flex flex-col gap-3" aria-busy="true" aria-label="Memuat saldo">
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-12 w-full" />
+      </div>
+    )
+  }
+  if (!wallet.data) {
+    return (
+      <div role="alert" className="flex flex-col items-start gap-2">
+        <p className="text-sm text-muted-foreground">{getErrorMessage(wallet.error instanceof ApiError ? wallet.error.code : null)}</p>
+        <Button variant="outline" size="sm" onClick={() => void wallet.refetch()}>
+          Coba lagi
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <dl className="flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <dt className="text-sm text-muted-foreground">Saldo tersedia</dt>
+        <dd>
+          <MoneyText amount={wallet.data.balance_available} className="text-h2 font-bold" />
+        </dd>
+      </div>
+      <div className="flex flex-col gap-0.5">
+        <dt className="text-sm text-muted-foreground">Saldo tertahan</dt>
+        <dd className="flex flex-col gap-0.5">
+          <MoneyText amount={wallet.data.balance_pending} className="text-h3 font-semibold" />
+          <span className="text-sm text-muted-foreground">Dana pesanan ditahan sampai batas komplain lewat.</span>
+        </dd>
+      </div>
+    </dl>
   )
 }
 

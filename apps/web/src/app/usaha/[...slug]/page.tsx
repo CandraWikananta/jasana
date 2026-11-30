@@ -5,7 +5,7 @@ import { PlaceholderPage } from "@/components/shared/placeholder-page"
 // Penampung sementara supaya menu sidebar tidak 404. Rute yang lebih spesifik menang begitu dibuat.
 // Judul dan ikon diambil dari menu; slug di luar menu tetap 404.
 // Menu yang sudah punya halaman sendiri tidak dibuat ulang di sini, supaya tidak ada dua keluaran untuk satu path.
-const BUILT = new Set(["pesanan"])
+const BUILT = new Set(["pesanan", "saldo"])
 
 export function generateStaticParams() {
   return navSlugs("usaha").filter(({ slug }) => !BUILT.has(slug[0]!))

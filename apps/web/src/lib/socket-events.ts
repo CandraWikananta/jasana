@@ -111,7 +111,10 @@ export function invalidationsFor(event: string, payload: unknown): QueryKey[] {
       // Usulan D317: pekerja tidak punya room sendiri dan status order hanya dikirim ke room order. Penugasan
       // baru, penambahan sebagai pendamping, dan toggle yang dimatikan karena tidak merespons tawaran (D116)
       // hanya terlihat lewat notifikasi, jadi daftar tugas dan keanggotaan ikut diambil ulang.
-      return [qk.notifications, qk.worker.orders, qk.worker.me]
+      // Keputusan admin atas pencairan (W7) hanya sampai lewat notifikasi WITHDRAWAL; saldo bisa kembali (D134).
+      return (payload as Partial<NotificationPayload> | null)?.type === "WITHDRAWAL"
+        ? [qk.notifications, qk.worker.orders, qk.worker.me, qk.wallet]
+        : [qk.notifications, qk.worker.orders, qk.worker.me]
     // order:location_update menggerakkan penanda peta lewat onSocketEvent, tanpa invalidasi.
     default:
       return []

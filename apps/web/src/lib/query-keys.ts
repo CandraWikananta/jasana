@@ -30,7 +30,12 @@ export const qk = {
     /** GET /workers/me: keanggotaan, toggle ketersediaan, dan jasa yang dipetakan. */
     me: ["worker", "me"] as const,
   },
+  /** Saldo usaha. Juga awalan riwayat saldo dan pencairan, jadi satu invalidasi menyegarkan semuanya. */
   wallet: ["wallet"] as const,
+  walletTransactions: (page: number) => ["wallet", "transactions", page] as const,
+  withdrawals: (page: number) => ["wallet", "withdrawals", page] as const,
+  /** GET /settings, parameter publik (usulan D332). */
+  publicSettings: ["settings", "public"] as const,
   notifications: ["notifications"] as const,
   notificationsUnread: ["notifications", "unread"] as const,
   listings: {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { disputeCategoriesFor, DISPUTE_CATEGORY_LABEL } from "@/lib/enum-labels"
-import { evidenceLeft, isAcceptedEvidence } from "./evidence"
+import { evidenceLeft, isAcceptedEvidence, evidenceHint, tooLargeMessage } from "./evidence"
 
 describe("isAcceptedEvidence", () => {
   it("JPEG, PNG, PDF lolos; jenis lain ditolak; tanpa MIME jatuh ke ekstensi", () => {
@@ -30,5 +30,14 @@ describe("kategori komplain", () => {
     expect(disputeCategoriesFor("CLIENT")).toContain("PROVIDER_NO_SHOW")
     expect(disputeCategoriesFor("PROVIDER")).not.toContain("PROVIDER_NO_SHOW")
     expect(disputeCategoriesFor("PROVIDER")).toHaveLength(5)
+  })
+})
+
+describe("batas ukuran bukti (H181)", () => {
+  it("menyebut angka dari GET /settings, tanpa angka sebelum termuat", () => {
+    expect(evidenceHint(5)).toBe("JPG, PNG, atau PDF, maksimal 5 MB")
+    expect(evidenceHint(undefined)).toBe("JPG, PNG, atau PDF")
+    expect(tooLargeMessage(8)).toBe("Berkas melebihi 8 MB. Pilih berkas yang lebih kecil.")
+    expect(tooLargeMessage(undefined)).toBe("Berkas melebihi batas ukuran. Pilih berkas yang lebih kecil.")
   })
 })

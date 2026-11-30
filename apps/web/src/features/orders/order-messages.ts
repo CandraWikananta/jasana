@@ -4,9 +4,13 @@ import type { Viewer } from "./order-actions"
 
 // Pesan dalam order (Matriks 3.2, usulan D289). Murni, diberi `now` dari luar, seperti getOrderActions.
 
-/** Batas kotak tulis. Server membaca `order_message_max_length` yang tidak diekspos (calon H177); 2000 adalah plafon CHECK basis data. */
-export const ORDER_MESSAGE_MAX_LENGTH = 2000
-export const ORDER_MESSAGE_COUNTER_FROM = 1600
+/**
+ * Batas kotak tulis = `order_message_max_length` dari GET /settings (usulan D332, menutup H177). Sampai termuat
+ * dipakai 2000, plafon CHECK basis data (bukan setting), dan server tetap menolak lewat 422.
+ */
+export const ORDER_MESSAGE_DB_MAX_LENGTH = 2000
+/** Penghitung muncul di 80% batas (DS 6.2: mulai 1.600 dari 2.000). */
+export const messageCounterFrom = (max: number) => Math.floor(max * 0.8)
 
 /** Cermin `isMessageWindowOpen` di order-messages.service.ts (H70). */
 const OPEN: ReadonlySet<OrderStatus> = new Set(["ACCEPTED", "PAID", "ON_THE_WAY", "ARRIVED", "IN_PROGRESS", "AWAITING_VERIFICATION"])

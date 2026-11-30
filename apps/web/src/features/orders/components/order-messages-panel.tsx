@@ -19,12 +19,13 @@ import type { Viewer } from "../order-actions"
 import {
   getMessageComposer,
   mergeMessages,
-  ORDER_MESSAGE_COUNTER_FROM,
-  ORDER_MESSAGE_MAX_LENGTH,
+  messageCounterFrom,
+  ORDER_MESSAGE_DB_MAX_LENGTH,
   senderLabel,
   unreadFromOtherSide,
 } from "../order-messages"
 import { useMarkMessagesRead, useOrderMessages, useSendMessage } from "../queries"
+import { usePublicSettings } from "@/features/settings/queries"
 
 /**
  * OrderMessagesPanel DS 6.2 (Matriks 3.2, usulan D289). Mengalir di halaman tanpa area gulir sendiri:
@@ -60,6 +61,7 @@ export function OrderMessagesPanel({
   const messages = mergeMessages(query.data?.pages.map((p) => p.data) ?? [])
   const unread = unreadFromOtherSide(messages, viewer, meId)
   const composer = getMessageComposer(order, viewer, now)
+  const maxLength = usePublicSettings().data?.order_message_max_length ?? ORDER_MESSAGE_DB_MAX_LENGTH
   const newest = messages.at(-1)
 
   // Tandai dibaca selama tab terlihat. Yang dikirim hanya saat ada pesan lawan yang belum dibaca.
@@ -166,8 +168,8 @@ export function OrderMessagesPanel({
             onSend={submit}
             sending={send.isPending}
             inputRef={inputRef}
-            maxLength={ORDER_MESSAGE_MAX_LENGTH}
-            counterFrom={ORDER_MESSAGE_COUNTER_FROM}
+            maxLength={maxLength}
+            counterFrom={messageCounterFrom(maxLength)}
             label="Tulis pesan"
             placeholder="Tulis pesan…"
             describedBy={failure ? failureId : undefined}

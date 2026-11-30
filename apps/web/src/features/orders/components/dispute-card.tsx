@@ -29,14 +29,18 @@ import { formatAngka } from "@/lib/format"
 import { qk } from "@/lib/query-keys"
 import { formatTanggalJam } from "@/lib/time"
 import type { DisputeCategory, DisputeDetail } from "@/types/api/dispute"
-import { EVIDENCE_ACCEPT, EVIDENCE_MAX_PER_PARTY, isAcceptedEvidence } from "../evidence"
+import { EVIDENCE_ACCEPT, EVIDENCE_MAX_PER_PARTY, evidenceHint, isAcceptedEvidence, tooLargeMessage } from "../evidence"
+import { usePublicSettings } from "@/features/settings/queries"
 import { useOpenDispute, useUploadEvidence } from "../queries"
 import { ChoiceList, ChoiceRow } from "./choice-list"
 
 /** Cermin batas `description` openDisputeSchema backend (2000), bukan setting. */
 const DESCRIPTION_MAX = 2000
 const DESCRIPTION_COUNTER_FROM = 1600
-const EVIDENCE_HINT = "JPG, PNG, atau PDF"
+/** Batas ukuran bukti dari GET /settings (H181), untuk teks area unggah dan pesan 413. */
+function useEvidenceMaxMb() {
+  return usePublicSettings().data?.dispute_evidence_max_size_mb
+}
 
 export const DISPUTE_CARD_ID = "kartu-komplain"
 
@@ -49,6 +53,7 @@ let seq = 0
 export function useEvidenceQueue(onConflict: (err: unknown) => void) {
   const client = useQueryClient()
   const upload = useUploadEvidence()
+  const maxMb = useEvidenceMaxMb()
   const [items, setItems] = useState<UploadItem[]>([])
   const patch = (key: string, next: Partial<UploadItem>) =>
     setItems((list) => list.map((item) => (item.key === key ? { ...item, ...next } : item)))
@@ -81,7 +86,7 @@ export function useEvidenceQueue(onConflict: (err: unknown) => void) {
         const code = err instanceof ApiError ? err.code : null
         // Komplain sudah diputus atau jatah habis: kondisi berubah, halaman diperbarui (Matriks 6).
         const final = code === "DISPUTE_STATE_CONFLICT" || code === "DISPUTE_EVIDENCE_LIMIT_REACHED" || code === "UNSUPPORTED_FILE_TYPE" || code === "PAYLOAD_TOO_LARGE"
-        patch(item.key, { status: "error", error: getErrorMessage(code), retryable: !final })
+        patch(item.key, { status: "error", error: code === "PAYLOAD_TOO_LARGE" ? tooLargeMessage(maxMb) : getErrorMessage(code), retryable: !final })
         if (code === "DISPUTE_STATE_CONFLICT") onConflict(err)
       }
     }
@@ -93,6 +98,7 @@ export function useEvidenceQueue(onConflict: (err: unknown) => void) {
 
   return {
     items,
+    maxMb,
     uploading: upload.isPending,
     stage,
     send,
@@ -245,7 +251,7 @@ export function DisputeForm({
           <FileDropzone
             items={queue.items}
             accept={EVIDENCE_ACCEPT}
-            hint={EVIDENCE_HINT}
+            hint={evidenceHint(queue.maxMb)}
             disabled={busy}
             onAdd={(files) => queue.stage(files, EVIDENCE_MAX_PER_PARTY - queue.items.filter((i) => i.status === "idle").length)}
             onRemove={queue.remove}
@@ -408,7 +414,7 @@ export function DisputeSummary({
               <FileDropzone
                 items={queue.items}
                 accept={EVIDENCE_ACCEPT}
-                hint={EVIDENCE_HINT}
+                hint={evidenceHint(queue.maxMb)}
                 inputRef={addRef}
                 disabled={!adding || queue.uploading}
                 onAdd={(files) => {
