@@ -151,6 +151,26 @@ export function listSettings(): Promise<SettingDto[]> {
 }
 
 /**
+ * Usulan D332. Parameter yang boleh dibaca siapa pun, supaya frontend tidak menulis ulang angkanya
+ * (aturan web 6, H177, H181). Hanya nilai efektif: rentang, deskripsi, dan jejak admin tidak ikut.
+ */
+export const PUBLIC_SETTING_KEYS = [
+  'withdrawal_min_amount',
+  'withdrawal_admin_fee',
+  'order_message_max_length',
+  'dispute_evidence_max_size_mb',
+  'kyc_document_max_size_mb',
+] as const satisfies readonly NumericSettingKey[];
+
+export type PublicSettings = Record<(typeof PUBLIC_SETTING_KEYS)[number], number>;
+
+export async function getPublicSettings(): Promise<PublicSettings> {
+  const all = await readAll(prisma);
+  const value = new Map(all.map((s) => [s.key, s.value]));
+  return Object.fromEntries(PUBLIC_SETTING_KEYS.map((key) => [key, value.get(key)!])) as PublicSettings;
+}
+
+/**
  * Kunci advisory lock transaksi PATCH (usulan D199, menutup H119). Konstan, dipakai hanya di sini,
  * supaya dua PATCH yang bersamaan diserialkan: pemeriksaan antarkunci kedua membaca hasil yang
  * pertama, bukan nilai lama.

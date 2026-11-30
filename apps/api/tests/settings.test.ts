@@ -3,7 +3,9 @@
  */
 
 import { beforeEach, describe, expect, it } from 'vitest';
+import request from 'supertest';
 import { prisma } from '@jasana/database';
+import { createApp } from '../src/app';
 import { getNumberSetting } from '../src/modules/settings/settings.service';
 import { hasTestDatabase, resetDatabase } from './helpers/integration';
 
@@ -30,5 +32,26 @@ describe.skipIf(!hasTestDatabase)('getNumberSetting', () => {
 
   it('tanpa baris memakai default PRD', async () => {
     expect(await getNumberSetting('schedule_conflict_buffer_minutes')).toBe(30);
+  });
+});
+
+describe.skipIf(!hasTestDatabase)('GET /settings publik (usulan D332)', () => {
+  beforeEach(resetDatabase);
+
+  it('tanpa login, tepat lima kunci berisi nilai efektif, tanpa data admin', async () => {
+    await prisma.platformSetting.upsert({
+      where: { key: 'withdrawal_admin_fee' },
+      create: { key: 'withdrawal_admin_fee', value: 7000 },
+      update: { value: 7000 },
+    });
+    const res = await request(createApp()).get('/api/v1/settings');
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.data).toEqual({
+      withdrawal_min_amount: 50000,
+      withdrawal_admin_fee: 7000,
+      order_message_max_length: 2000,
+      dispute_evidence_max_size_mb: 5,
+      kyc_document_max_size_mb: 5,
+    });
   });
 });
