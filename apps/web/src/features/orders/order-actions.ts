@@ -260,6 +260,24 @@ export const OWNER_ACTION_IDS = [
 export type OwnerActionId = (typeof OWNER_ACTION_IDS)[number]
 
 /**
+ * Aksi yang punya handler di area pekerja W5b: kartu tawaran dan /pekerja/tugas/[id]. Aksi lapangan
+ * (depart, check_in, start, finish, verify) menyusul di W5c (H192), jadi untuk sementara tidak dirender
+ * dan memberi peringatan development (D298).
+ */
+export const WORKER_ACTION_IDS = ["claim", "skip_offer"] as const satisfies readonly OrderActionId[]
+export type WorkerActionId = (typeof WORKER_ACTION_IDS)[number]
+
+/**
+ * Penampil di area pekerja (usulan D321): sudut pandang pekerja saja. Pemilik yang juga pekerja tampil
+ * sebagai pekerja biasa di sini; Terima, Tolak, penugasan, dan banner pemilik tetap di /usaha. Baris yang
+ * sampai ke area ini datang dari GET /orders?as=worker atau GET /orders/:id yang hanya memberi akses ke
+ * penerima tawaran yang belum melewati, jadi `offered` selalu benar untuk PENDING_ACCEPTANCE di sini.
+ */
+export function getWorkerViewer(order: OrderDetail, me: Me): Viewer {
+  return { ...getViewer(order, me, { offered: true }), isOwner: false, isClient: false }
+}
+
+/**
  * Usulan D306 (menutup H169): di bawah lg bar paling banyak dua slot. Kalau aksinya lebih dari dua, yang
  * tampil aksi pertama menurut ORDER ditambah "Lainnya"; sisanya ke sheet, yang berbahaya paling bawah.
  */

@@ -16,7 +16,7 @@ export async function getOrder(id: string): Promise<OrderDetail> {
 }
 
 /** GET /orders per peran (`as`), `status` berupa daftar (usulan D280). */
-export function listOrders(params: { as: "client" | "provider"; status: OrderStatus[]; page: number; limit: number }) {
+export function listOrders(params: { as: "client" | "provider" | "worker"; status: OrderStatus[]; page: number; limit: number }) {
   return apiFetch<OrderDetail[]>("/orders", {
     query: { as: params.as, status: params.status.join(","), page: params.page, limit: params.limit },
   })
@@ -28,6 +28,14 @@ export function listOrders(params: { as: "client" | "provider"; status: OrderSta
  */
 export async function acceptOrder(id: string, body: { assigned_worker_id?: string; crew_worker_ids?: string[] }): Promise<OrderDetail> {
   return (await apiFetch<OrderDetail>(path(id, "/accept"), { method: "POST", body: JSON.stringify(body) })).data
+}
+
+/**
+ * POST /orders/:id/decline-offer (D102): Lewati tawaran Sekarang. Tanpa body dan bukan transisi; kalau
+ * seluruh penerima sudah melewati, server langsung mengakhiri order (D56).
+ */
+export async function declineOffer(id: string): Promise<{ order_id: string; declined: true; order_status: "EXPIRED" | "PENDING_ACCEPTANCE" }> {
+  return (await apiFetch<{ order_id: string; declined: true; order_status: "EXPIRED" | "PENDING_ACCEPTANCE" }>(path(id, "/decline-offer"), { method: "POST" })).data
 }
 
 /** POST /orders/:id/reject (T2), hanya pemilik (D102). Alasan opsional dan tidak dikumpulkan (usulan D313). */

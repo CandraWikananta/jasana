@@ -108,7 +108,10 @@ export function invalidationsFor(event: string, payload: unknown): QueryKey[] {
     case "order:created":
       return [qk.orders.lists]
     case "notification:new":
-      return [qk.notifications]
+      // Usulan D317: pekerja tidak punya room sendiri dan status order hanya dikirim ke room order. Penugasan
+      // baru, penambahan sebagai pendamping, dan toggle yang dimatikan karena tidak merespons tawaran (D116)
+      // hanya terlihat lewat notifikasi, jadi daftar tugas dan keanggotaan ikut diambil ulang.
+      return [qk.notifications, qk.worker.orders, qk.worker.me]
     // order:location_update menggerakkan penanda peta lewat onSocketEvent, tanpa invalidasi.
     default:
       return []
@@ -117,9 +120,10 @@ export function invalidationsFor(event: string, payload: unknown): QueryKey[] {
 
 /**
  * Event selama koneksi putus hilang, jadi setelah tersambung ULANG seluruh data yang biasanya
- * diperbarui socket dianggap basi. Awalan ["orders"] mencakup daftar, detail, dan pesan.
+ * diperbarui socket dianggap basi. Awalan ["orders"] mencakup daftar, detail, dan pesan. Toggle pekerja
+ * ikut, karena presence-sweep bisa mematikannya selama koneksi putus tanpa event apa pun (usulan D317).
  */
-export const RECONNECT_INVALIDATIONS: QueryKey[] = [qk.orders.all, qk.worker.orders, qk.notifications]
+export const RECONNECT_INVALIDATIONS: QueryKey[] = [qk.orders.all, qk.worker.orders, qk.notifications, qk.worker.me]
 
 export function createRealtimeHandlers(client: QueryClient) {
   const invalidate = (keys: QueryKey[]) => {

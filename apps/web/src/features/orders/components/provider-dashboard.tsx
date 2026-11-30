@@ -1,10 +1,7 @@
 "use client"
 
-import { useQueryClient } from "@tanstack/react-query"
 import { ClipboardList, Zap } from "lucide-react"
 import Link from "next/link"
-import { useEffect } from "react"
-import { toast } from "sonner"
 import { Countdown } from "@/components/shared/countdown"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
@@ -17,11 +14,11 @@ import { useMe } from "@/features/auth/queries"
 import { PublicProfileLink } from "@/features/providers/components/public-profile-link"
 import { ApiError } from "@/lib/api-client"
 import { getErrorMessage } from "@/lib/error-messages"
-import { qk } from "@/lib/query-keys"
-import { onSocketEvent, useRealtimeStatus } from "@/lib/socket"
+import { useRealtimeStatus } from "@/lib/socket"
 import type { Me } from "@/types/api/auth"
 import type { OrderDetail } from "@/types/api/order"
 import { useProviderPendingOrders } from "../queries"
+import { useClaimedElsewhereToast } from "../use-claimed-elsewhere-toast"
 import { OfferCard } from "./offer-card"
 import { OrderCard, OrderCardSkeleton } from "./order-card"
 
@@ -63,26 +60,6 @@ function Dashboard() {
         )
       )}
     </div>
-  )
-}
-
-/** Matriks 2.1: kartu yang diambil pihak lain hilang dengan toast. Aksi tab ini sendiri tidak diberi toast. */
-const OWN_ACTION_WINDOW_MS = 15_000
-
-function useClaimedElsewhereToast() {
-  const client = useQueryClient()
-  useEffect(
-    () =>
-      onSocketEvent("order:offer_closed", (payload) => {
-        if (payload.reason !== "CLAIMED") return
-        const since = Date.now() - OWN_ACTION_WINDOW_MS
-        const mine = client
-          .getMutationCache()
-          .findAll({ mutationKey: qk.orders.action(payload.order_id) })
-          .some((m) => m.state.submittedAt >= since)
-        if (!mine) toast("Pesanan sudah diambil")
-      }),
-    [client],
   )
 }
 

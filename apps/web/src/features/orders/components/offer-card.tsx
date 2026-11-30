@@ -1,13 +1,13 @@
 "use client"
 
-import { ListChecks, MapPin, Timer } from "lucide-react"
+import { ListChecks, MapPin, Navigation, Timer } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useRef } from "react"
 import { Countdown } from "@/components/shared/countdown"
 import { LINK_CLASS } from "@/components/shared/link-class"
 import { ModeBadge } from "@/components/shared/mode-badge"
 import { Button } from "@/components/ui/button"
-import { formatDurasi } from "@/lib/format"
+import { formatDurasi, formatJarak } from "@/lib/format"
 import type { Me } from "@/types/api/auth"
 import type { OrderDetail } from "@/types/api/order"
 import { getOrderActions, getViewer, type OrderAction } from "../order-actions"
@@ -35,6 +35,39 @@ export function OfferCard({ order, me }: { order: OrderDetail; me: Me }) {
     return handler ? handler() : undefined
   })
 
+  return (
+    <OfferCardView order={order} now={now} actions={actions} running={running} onPress={press} href={`/usaha/pesanan/${order.id}`}>
+      {confirmDialog}
+      {dialog}
+    </OfferCardView>
+  )
+}
+
+/**
+ * Isi kartu tawaran tanpa sumber aksi, dipakai pemilik (OfferCard) dan pekerja (WorkerOfferCard, W5b).
+ * Tombol hanya dari `actions` hasil getOrderActions (aturan web 3). `distanceMeters` hanya untuk pekerja,
+ * dan null berarti tidak ditampilkan sama sekali (usulan D316).
+ */
+export function OfferCardView({
+  order,
+  now,
+  actions,
+  running,
+  onPress,
+  href,
+  distanceMeters = null,
+  children,
+}: {
+  order: OrderDetail
+  now: Date
+  actions: OrderAction[]
+  running: string | null
+  onPress: (action: OrderAction) => void
+  href: string
+  distanceMeters?: number | null
+  children?: React.ReactNode
+}) {
+
   // Dari kolom server (aturan web 6). Tolak tetap ditawarkan getOrderActions setelah batas (Matriks 2.1
   // hanya menonaktifkan Terima, Ambil, dan Lewati), jadi "habis" tidak sama dengan "semua tombol nonaktif".
   const expired = order.response_deadline_at !== null && now.getTime() >= new Date(order.response_deadline_at).getTime()
@@ -58,7 +91,7 @@ export function OfferCard({ order, me }: { order: OrderDetail; me: Me }) {
       <div className="flex flex-col gap-2">
         <h3 id={titleId} className="text-h3 font-semibold break-words">
           <Link
-            href={`/usaha/pesanan/${order.id}`}
+            href={href}
             className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
           >
             {order.listing.title}
@@ -72,6 +105,13 @@ export function OfferCard({ order, me }: { order: OrderDetail; me: Me }) {
             <MapPin aria-hidden className="mt-0.5 size-4 shrink-0" />
             <span className="min-w-0 break-words">{order.service.address}</span>
           </li>
+          {distanceMeters !== null && (
+            <li className="flex items-center gap-2">
+              <Navigation aria-hidden className="size-4 shrink-0" />
+              {/* Garis lurus dari posisimu, hanya panduan (aturan web 11); rute sebenarnya lebih jauh. */}
+              <span>Sekitar {formatJarak(distanceMeters)} dari posisimu</span>
+            </li>
+          )}
           {order.duration_minutes !== null && (
             <li className="flex items-center gap-2">
               <Timer aria-hidden className="size-4 shrink-0" />
@@ -98,7 +138,7 @@ export function OfferCard({ order, me }: { order: OrderDetail; me: Me }) {
       >
         <div className="flex flex-wrap gap-2">
           {actions.map((action) => (
-            <CardButton key={action.id} action={action} running={running} onPress={press} />
+            <CardButton key={action.id} action={action} running={running} onPress={onPress} />
           ))}
         </div>
         {expired && (
@@ -107,11 +147,10 @@ export function OfferCard({ order, me }: { order: OrderDetail; me: Me }) {
           </p>
         )}
       </div>
-      <Link href={`/usaha/pesanan/${order.id}`} className={`${LINK_CLASS} inline-flex min-h-11 items-center self-start text-sm`}>
+      <Link href={href} className={`${LINK_CLASS} inline-flex min-h-11 items-center self-start text-sm`}>
         Lihat detail pesanan
       </Link>
-      {confirmDialog}
-      {dialog}
+      {children}
     </article>
   )
 }

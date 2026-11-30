@@ -30,11 +30,12 @@ export interface OrderBannerContext {
   payment?: PaymentReturn | null
 }
 
-/** Teks banner per penampil: client (W3) dan pemilik (W5a). Pekerja menyusul di W5b (null = tanpa banner). */
+/** Teks banner per penampil: client (W3), pemilik (W5a), penanggung jawab, penerima tawaran, dan pendamping (W5b). */
 export function getOrderBanner(order: OrderDetail, viewer: Viewer, now: Date, ctx: OrderBannerContext = {}): OrderBanner | null {
   if (viewer.isClient) return clientBanner(order, now, ctx)
   if (viewer.isOwner) return ownerBanner(order, now)
-  // shortcut: penanggung jawab dan pendamping mendapat banner di W5b (area pekerja).
+  if (viewer.isAssignee || viewer.isOfferRecipient) return workerBanner(order, now)
+  if (viewer.isCrew) return crewBanner(order)
   return null
 }
 
@@ -224,6 +225,87 @@ function ownerBanner(order: OrderDetail, now: Date): OrderBanner {
     }
     case "REFUNDED":
       return { tone: "neutral", title: "Dana dikembalikan ke pelanggan", body: "Pembayaran pesanan ini dikembalikan ke pelanggan." }
+  }
+}
+
+/**
+ * Kolom W dan Wo Matriks Bagian 2. Pekerja tidak mengurus uang (D300, D48), jadi tidak ada hitung mundur
+ * bayar maupun rincian dana; yang ditonjolkan jadwal dan langkah berikutnya. Pelanggan disebut
+ * "pelanggan" (glosarium DS 9.2). Aksi lapangan menyusul di W5c.
+ */
+function workerBanner(order: OrderDetail, now: Date): OrderBanner {
+  const timed = timedFor(order, now)
+  switch (order.status) {
+    case "PENDING_ACCEPTANCE":
+      return {
+        tone: "warning",
+        title: "Tawaran pesanan sekarang",
+        body: "Ambil kalau kamu bisa segera berangkat ke lokasi pelanggan, atau lewati.",
+        ...timed(order.response_deadline_at, "Sisa waktu respons"),
+      }
+    case "ACCEPTED":
+      return { tone: "warning", title: "Kamu ditugaskan", body: "Menunggu pembayaran pelanggan. Pekerjaan dimulai setelah pelanggan membayar." }
+    case "PAID":
+      return order.booking_mode === "SCHEDULED" && order.scheduled_at
+        ? { tone: "info", title: `Terjadwal ${formatTanggalJam(order.scheduled_at)}`, body: "Pelanggan sudah membayar. Periksa alamat dan catatan di bawah sebelum berangkat." }
+        : { tone: "info", title: "Segera berangkat", body: "Pelanggan sudah membayar dan menunggumu. Periksa alamat dan catatan di bawah." }
+    case "ON_THE_WAY":
+      return { tone: "info", title: "Menuju lokasi", body: "Ikuti peta di bawah ke lokasi pelanggan." }
+    case "ARRIVED":
+      return { tone: "info", title: "Kamu sudah check-in", body: "Mulai kerjakan begitu kamu siap." }
+    case "IN_PROGRESS":
+      return { tone: "info", title: "Sedang dikerjakan", body: "Tandai selesai setelah pekerjaan rampung." }
+    case "AWAITING_VERIFICATION":
+      return { tone: "warning", title: "Minta kode verifikasi", body: "Pelanggan memeriksa hasilnya, lalu memberikan kode verifikasi kepadamu." }
+    default:
+      return sharedFieldBanner(order)
+  }
+}
+
+/** Kolom K Matriks Bagian 2 (usulan D318): baca saja, tanpa aksi apa pun (D69, D300). */
+function crewBanner(order: OrderDetail): OrderBanner {
+  const pj = order.assigned_worker?.name ?? "Penanggung jawab"
+  switch (order.status) {
+    case "ACCEPTED":
+      return { tone: "info", title: "Kamu ikut sebagai pendamping", body: `Penanggung jawab: ${pj}. Menunggu pembayaran pelanggan.` }
+    case "PAID":
+      return order.scheduled_at
+        ? { tone: "info", title: `Terjadwal ${formatTanggalJam(order.scheduled_at)}`, body: `Kamu ikut sebagai pendamping ${pj}. Periksa jadwal dan alamat di bawah.` }
+        : { tone: "info", title: "Kamu ikut sebagai pendamping", body: `Penanggung jawab: ${pj}. Periksa jadwal dan alamat di bawah.` }
+    case "ON_THE_WAY":
+      return { tone: "info", title: "Penanggung jawab sedang menuju lokasi", body: `${pj} sedang menuju lokasi pelanggan.` }
+    case "ARRIVED":
+      return { tone: "info", title: "Penanggung jawab sudah tiba di lokasi", body: `${pj} sudah sampai di lokasi pelanggan.` }
+    case "IN_PROGRESS":
+      return { tone: "info", title: "Pekerjaan sedang berlangsung", body: "Kamu ikut membantu penanggung jawab." }
+    case "AWAITING_VERIFICATION":
+      return { tone: "warning", title: "Menunggu kode verifikasi dari pelanggan", body: "Penanggung jawab memasukkan kode yang diberikan pelanggan." }
+    default:
+      return sharedFieldBanner(order)
+  }
+}
+
+/**
+ * Status yang sama untuk W dan K. DISPUTED satu kalimat untuk keduanya: komplain diputus admin, bukan
+ * pemilik usaha (koreksi atas Matriks kolom W).
+ */
+function sharedFieldBanner(order: OrderDetail): OrderBanner {
+  switch (order.status) {
+    case "COMPLETED":
+      return { tone: "success", title: "Pekerjaan selesai", body: "Pelanggan sudah memverifikasi pekerjaan ini." }
+    case "DISPUTED":
+      return { tone: "destructive", title: "Dalam komplain", body: "Pesanan ini sedang dalam komplain." }
+    case "SETTLED":
+      return { tone: "success", title: "Tuntas", body: "Pesanan ini sudah tuntas." }
+    case "PAYMENT_EXPIRED":
+      return { tone: "neutral", title: "Dibatalkan sistem", body: "Pelanggan tidak membayar sebelum batas waktu." }
+    case "CANCELLED":
+    case "REFUNDED":
+      return { tone: "neutral", title: "Dibatalkan", body: "Pesanan ini dibatalkan." }
+    default:
+      // REJECTED dan EXPIRED tidak pernah tampil ke pekerja (Matriks 2: "Tidak muncul"); tawaran yang
+      // ditutup tidak lagi bisa dibuka (403). Teks netral sebagai jaring pengaman.
+      return { tone: "neutral", title: "Tawaran sudah ditutup", body: "Pesanan ini tidak lagi ditawarkan kepadamu." }
   }
 }
 

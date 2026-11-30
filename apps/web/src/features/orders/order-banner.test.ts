@@ -1,8 +1,8 @@
 import { ALLOWED_TRANSITIONS, type OrderStatus } from "@jasana/shared"
 import { describe, expect, it } from "vitest"
 import type { OrderDetail } from "@/types/api/order"
-import { getViewer } from "./order-actions"
-import { ME, NOW, at, makeOrder } from "./order-actions.fixtures"
+import { getViewer, getWorkerViewer } from "./order-actions"
+import { IDS, ME, NOW, at, makeOrder } from "./order-actions.fixtures"
 import { getOrderBanner } from "./order-banner"
 
 const banner = (overrides: Partial<OrderDetail>, me = ME.client) => {
@@ -120,8 +120,60 @@ describe("getOrderBanner, penampil client", () => {
     expect(banner({ status: "AWAITING_VERIFICATION" })).toMatchObject({ title: "Pekerja menandai pekerjaan selesai" })
   })
 
-  it("pekerja belum punya banner (W5b), pemilik punya (usulan D311)", () => {
+  it("pemilik punya banner sendiri (usulan D311)", () => {
     expect(banner({ status: "PAID" }, ME.owner)?.title).toBeTruthy()
-    expect(banner({ status: "PAID" }, ME.worker)).toBeNull()
+  })
+})
+
+describe("getOrderBanner, penampil pekerja (W5b)", () => {
+  const worker = (overrides: Partial<OrderDetail>, me = ME.worker) => {
+    const order = makeOrder(overrides)
+    return getOrderBanner(order, getWorkerViewer(order, me), NOW)
+  }
+  const VISIBLE: OrderStatus[] = ["ACCEPTED", "PAID", "ON_THE_WAY", "ARRIVED", "IN_PROGRESS", "AWAITING_VERIFICATION", "COMPLETED", "DISPUTED", "SETTLED", "PAYMENT_EXPIRED", "CANCELLED", "REFUNDED"]
+
+  it("penanggung jawab dan pendamping punya banner di setiap status yang terlihat (Matriks 2, kolom W dan K)", () => {
+    for (const status of VISIBLE) {
+      for (const me of [ME.worker, ME.crew]) {
+        const b = worker({ status }, me)
+        expect(b?.title, `${status} ${me.id}`).toBeTruthy()
+        expect(b?.body, `${status} ${me.id}`).toBeTruthy()
+      }
+    }
+  })
+
+  it("pekerja tidak pernah melihat hitung mundur bayar atau rincian dana (D300)", () => {
+    for (const status of VISIBLE) {
+      const b = worker({ status, payment_deadline_at: at(10), settlement_due_at: at(60) })
+      expect(b?.countdown, status).toBeUndefined()
+      expect(b?.escrow, status).toBeUndefined()
+      expect(b?.refund, status).toBeUndefined()
+    }
+  })
+
+  it("teks kolom K usulan D318", () => {
+    expect(worker({ status: "ON_THE_WAY" }, ME.crew)?.title).toBe("Penanggung jawab sedang menuju lokasi")
+    expect(worker({ status: "ARRIVED" }, ME.crew)?.title).toBe("Penanggung jawab sudah tiba di lokasi")
+    expect(worker({ status: "IN_PROGRESS" }, ME.crew)?.title).toBe("Pekerjaan sedang berlangsung")
+    expect(worker({ status: "AWAITING_VERIFICATION" }, ME.crew)?.title).toBe("Menunggu kode verifikasi dari pelanggan")
+    expect(worker({ status: "COMPLETED" }, ME.crew)?.title).toBe("Pekerjaan selesai")
+  })
+
+  it("DISPUTED sama untuk penanggung jawab dan pendamping: komplain diputus admin, bukan pemilik usaha", () => {
+    const w = worker({ status: "DISPUTED" })
+    expect(w).toEqual(worker({ status: "DISPUTED" }, ME.crew))
+    expect(w?.body).toBe("Pesanan ini sedang dalam komplain.")
+  })
+
+  it("penerima tawaran melihat hitung mundur respons dari kolom server", () => {
+    const b = worker({ status: "PENDING_ACCEPTANCE", booking_mode: "AVAILABLE_NOW", assigned_worker: null, crew: [], response_deadline_at: at(4) })
+    expect(b?.countdown).toEqual({ until: at(4), label: "Sisa waktu respons" })
+  })
+
+  it("pemilik yang juga penanggung jawab di area pekerja melihat banner pekerja (usulan D321)", () => {
+    const order = makeOrder({ status: "PAID", assigned_worker: { id: IDS.ownerWorker, name: "Pemilik" } })
+    expect(getOrderBanner(order, getWorkerViewer(order, ME.owner), NOW)?.body).toContain("Periksa alamat")
+    // Di /usaha tetap banner pemilik.
+    expect(getOrderBanner(order, getViewer(order, ME.owner), NOW)?.body).not.toContain("Periksa alamat")
   })
 })

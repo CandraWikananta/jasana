@@ -23,7 +23,13 @@ export const qk = {
   providerWorkers: ["provider", "workers"] as const,
   /** Detail komplain beserta signed URL bukti (10 menit), jadi tidak disimpan lama. */
   disputes: { detail: (id: string) => ["disputes", "detail", id] as const },
-  worker: { orders: ["worker", "orders"] as const },
+  worker: {
+    /** Awalan seluruh daftar GET /orders?as=worker; event socket menginvalidasi awalan ini. */
+    orders: ["worker", "orders"] as const,
+    ordersList: (filter: Record<string, unknown>) => ["worker", "orders", filter] as const,
+    /** GET /workers/me: keanggotaan, toggle ketersediaan, dan jasa yang dipetakan. */
+    me: ["worker", "me"] as const,
+  },
   wallet: ["wallet"] as const,
   notifications: ["notifications"] as const,
   notificationsUnread: ["notifications", "unread"] as const,

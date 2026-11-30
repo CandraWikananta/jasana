@@ -78,6 +78,23 @@ export function getErrorMessage(code: string | null | undefined): string {
 }
 
 /**
+ * Kode yang sama dengan sudut pandang berbeda: pesan umumnya ditulis untuk pemilik yang memilih pekerja
+ * ("Pilih pekerja lain"). Saat pekerja sendiri yang mengambil tawaran atau menyalakan toggle, kalimatnya
+ * tentang dirinya.
+ */
+const SELF_WORKER_MESSAGES: Partial<Record<ErrorCode, string>> = {
+  WORKER_HAS_INFLIGHT_ORDER: "Kamu sedang mengerjakan pesanan lain. Selesaikan dulu sebelum mengambil tawaran baru.",
+  WORKER_SCHEDULE_CONFLICT: "Jadwalmu bentrok dengan pesanan lain.",
+  WORKER_NOT_ASSIGNABLE: "Pemilik usaha belum mengaktifkan penugasan untukmu.",
+  WORKER_NOT_MAPPED_TO_LISTING: "Kamu belum dipetakan ke jasa ini oleh pemilik usaha.",
+}
+
+export function getSelfWorkerErrorMessage(code: string | null | undefined): string {
+  if (code && Object.hasOwn(SELF_WORKER_MESSAGES, code)) return SELF_WORKER_MESSAGES[code as ErrorCode]!
+  return getErrorMessage(code)
+}
+
+/**
  * Pesan 401 khusus halaman masuk. Lampiran A memetakan UNAUTHORIZED ke "Sesimu sudah berakhir",
  * yang salah arti untuk kredensial keliru. Akun nonaktif juga 401 dengan kode yang sama, dan
  * sengaja tidak dibedakan supaya status akun tidak bocor.

@@ -5,23 +5,28 @@ import { getCapabilities } from "@/features/auth/capabilities"
 import { useMe } from "@/features/auth/queries"
 import { useRealtimeStatus } from "@/lib/socket"
 import { openOfferCount, stripOfferPrefix, withOfferPrefix } from "../offer-title"
+import { useWorkerOffers } from "@/features/workers/queries"
 import { useProviderPendingOrders } from "../queries"
 
 /** PRD Frontend 8 dan Matriks 5: tawaran diambil ulang tiap 10 detik selama socket terputus. */
 const OFFER_POLL_MS = 10_000
 
 /**
- * Judul tab "(n) Tawaran baru" di seluruh area usaha (PRD Frontend 5.6, usulan D309). Dipasang di layout
- * usaha, jadi tetap terlihat saat pemilik membuka halaman usaha lain atau tab browser lain. Sumbernya
- * query daftar Baru yang sama dengan dashboard (usulan D307). Efeknya berhenti dan judul dipulihkan saat
- * area ditinggal (Cache Components menyembunyikan layout, efek dibersihkan).
+ * Judul tab "(n) Tawaran baru" di seluruh area usaha atau pekerja (PRD Frontend 5.6, usulan D309). Dipasang
+ * di layout area, jadi tetap terlihat saat membuka halaman lain di area itu atau tab browser lain.
+ * Sumbernya query yang sama dengan dashboard usaha atau beranda pekerja (usulan D307), jadi tidak ada
+ * permintaan tambahan. Efeknya berhenti dan judul dipulihkan saat area ditinggal (Cache Components
+ * menyembunyikan layout, efek dibersihkan).
  */
-export function OfferTitleSync() {
+export function OfferTitleSync({ source = "provider" }: { source?: "provider" | "worker" }) {
   const { data: me } = useMe()
-  const enabled = getCapabilities(me).isVerifiedProvider
+  const caps = getCapabilities(me)
+  const enabled = source === "provider" ? caps.isVerifiedProvider : caps.isWorker
   const realtime = useRealtimeStatus()
-  const pending = useProviderPendingOrders({ enabled, refetchInterval: realtime === "disconnected" ? OFFER_POLL_MS : false })
-  const orders = pending.data?.pages.flatMap((page) => page.data)
+  const refetchInterval = realtime === "disconnected" ? OFFER_POLL_MS : false
+  const pending = useProviderPendingOrders({ enabled: enabled && source === "provider", refetchInterval })
+  const offers = useWorkerOffers({ enabled: enabled && source === "worker", refetchInterval })
+  const orders = source === "provider" ? pending.data?.pages.flatMap((page) => page.data) : offers.data
   const [now, setNow] = useState(() => new Date())
 
   // Hitung ulang tepat saat batas respons tawaran terdekat lewat, bukan tiap detik.

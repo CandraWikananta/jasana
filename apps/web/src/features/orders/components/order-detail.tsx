@@ -65,6 +65,7 @@ export function OrderDetail({
   afterBanner,
   workerPosition,
   back,
+  narrow = false,
 }: {
   order: Order
   viewer: Viewer
@@ -81,6 +82,11 @@ export function OrderDetail({
   /** Dari `order:location_update`, hanya saat ON_THE_WAY (Matriks 3.5). */
   workerPosition: { lat: number; lng: number } | null
   back: { href: string; label: string }
+  /**
+   * Area satu kolom sempit (pekerja, PRD Frontend 4.1): grid dua kolom lg dan rincian dua kolom md diukur
+   * dari lebar layar, bukan kolomnya, jadi di desktop isinya akan terjepit. Di sini semuanya bertumpuk.
+   */
+  narrow?: boolean
 }) {
   const actions = getOrderActions(order, viewer, now, ctx).filter((action) => {
     if (handlers[action.id]) return true
@@ -95,8 +101,8 @@ export function OrderDetail({
 
   return (
     <>
-      <div className="mx-auto grid w-full max-w-3xl gap-6 lg:max-w-none lg:grid-cols-5 lg:items-start lg:gap-8">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-3">
+      <div className={narrow ? "grid w-full gap-6" : "mx-auto grid w-full max-w-3xl gap-6 lg:max-w-none lg:grid-cols-5 lg:items-start lg:gap-8"}>
+        <div className={narrow ? "flex min-w-0 flex-col gap-6" : "flex min-w-0 flex-col gap-6 lg:col-span-3"}>
           <header className="flex flex-col gap-3">
             <Button asChild variant="ghost" className="-ml-3 self-start">
               <Link href={back.href}>
@@ -145,7 +151,7 @@ export function OrderDetail({
             <h2 id="judul-rincian" className="text-h3 font-semibold">
               Rincian
             </h2>
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className={narrow ? "grid gap-5" : "grid gap-5 md:grid-cols-2"}>
               <dl className="flex flex-col gap-3 text-sm">
                 <Row term="Jasa">
                   {/* Judul jasa sudah di h1; baris ini hanya jalan ke halamannya. */}
@@ -153,8 +159,8 @@ export function OrderDetail({
                     Lihat halaman jasa
                   </Link>
                 </Row>
-                {/* Pemilik melihat usahanya sendiri, jadi barisnya diganti nama pelanggan (H187). */}
-                {viewer.isOwner ? (
+                {/* Pemilik dan pekerja melihat usahanya sendiri, jadi barisnya diganti nama pelanggan (H187). */}
+                {viewer.isOwner || fieldViewer(viewer) ? (
                   <Row term="Pelanggan">{order.client_name}</Row>
                 ) : (
                   order.provider.business_name && <Row term="Penyedia">{order.provider.business_name}</Row>
@@ -164,8 +170,9 @@ export function OrderDetail({
                 </Row>
                 {order.duration_minutes !== null && <Row term="Lama pengerjaan">{formatDurasi(order.duration_minutes)}</Row>}
                 <Row term="Penanggung jawab">{order.assigned_worker?.name ?? "Belum ditentukan"}</Row>
-                {/* D69: pendamping tidak pernah ditampilkan ke client; pemilik melihatnya di mode Terjadwal. */}
-                {viewer.isOwner && order.booking_mode === "SCHEDULED" && (
+                {/* D69: pendamping tidak pernah ditampilkan ke client. Pemilik, penanggung jawab, dan pendamping
+                    melihat susunan kru di mode Terjadwal (D300). */}
+                {(viewer.isOwner || viewer.isAssignee || viewer.isCrew) && order.booking_mode === "SCHEDULED" && (
                   <Row term="Pendamping">{order.crew.length > 0 ? order.crew.map((c) => c.display_name).join(", ") : "Tidak ada"}</Row>
                 )}
                 <Row term="Alamat">
@@ -182,7 +189,13 @@ export function OrderDetail({
           </section>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-5 rounded-lg border border-border bg-card p-4 md:p-5 lg:sticky lg:top-24 lg:col-span-2 lg:row-span-2">
+        <aside
+          className={
+            narrow
+              ? "flex min-w-0 flex-col gap-5 rounded-lg border border-border bg-card p-4 empty:hidden"
+              : "flex min-w-0 flex-col gap-5 rounded-lg border border-border bg-card p-4 md:p-5 lg:sticky lg:top-24 lg:col-span-2 lg:row-span-2"
+          }
+        >
           {/* Null untuk pendamping (D300, H185): tanpa seksi harga. */}
           {order.price && (
             <section aria-labelledby="judul-harga" className="flex flex-col gap-4">
@@ -198,12 +211,30 @@ export function OrderDetail({
           />
         </aside>
 
-        <OrderTabs order={order} viewer={viewer} self={self} meId={meId} now={now} />
+        {readsMessages(viewer) ? (
+          <OrderTabs order={order} viewer={viewer} self={self} meId={meId} now={now} narrow={narrow} />
+        ) : (
+          <section aria-labelledby="judul-riwayat" className={narrow ? "flex min-w-0 flex-col gap-3" : "flex min-w-0 flex-col gap-3 lg:col-span-3"}>
+            <h2 id="judul-riwayat" className="text-h3 font-semibold">
+              Riwayat
+            </h2>
+            <OrderTimeline orderId={order.id} self={self} />
+          </section>
+        )}
       </div>
       {actions.length > 0 && <OrderActionBarSpacer />}
     </>
   )
 }
+
+/** Penampil area pekerja: penanggung jawab, pendamping, atau penerima tawaran. */
+const fieldViewer = (v: Viewer) => v.isAssignee || v.isCrew || v.isOfferRecipient
+
+/**
+ * Pesan dalam order hanya untuk client, pemilik, dan penanggung jawab (H71). Pendamping dan penerima tawaran
+ * ditolak API, jadi mereka hanya mendapat Riwayat, tanpa memanggil endpoint pesan sama sekali (D300).
+ */
+const readsMessages = (v: Viewer) => v.isClient || v.isOwner || v.isAssignee
 
 function Row({ term, children }: { term: string; children: React.ReactNode }) {
   return (
@@ -220,12 +251,14 @@ function OrderTabs({
   self,
   meId,
   now,
+  narrow,
 }: {
   order: Order
   viewer: Viewer
   self: OrderActorType | null
   meId: string
   now: Date
+  narrow: boolean
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -243,7 +276,7 @@ function OrderTabs({
   }
 
   return (
-    <Tabs value={tab} onValueChange={change} className="min-w-0 lg:col-span-3">
+    <Tabs value={tab} onValueChange={change} className={narrow ? "min-w-0" : "min-w-0 lg:col-span-3"}>
       <TabsList aria-label="Pesan dan riwayat pesanan" className="w-full sm:w-auto">
         <TabsTrigger value="pesan">
           Pesan
@@ -268,10 +301,14 @@ function OrderTabs({
   )
 }
 
-export function OrderDetailSkeleton() {
+export function OrderDetailSkeleton({ narrow = false }: { narrow?: boolean }) {
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-6 lg:max-w-none lg:grid-cols-5 lg:gap-8" aria-busy="true" aria-label="Memuat pesanan">
-      <div className="flex flex-col gap-6 lg:col-span-3">
+    <div
+      className={narrow ? "grid w-full gap-6" : "mx-auto grid w-full max-w-3xl gap-6 lg:max-w-none lg:grid-cols-5 lg:gap-8"}
+      aria-busy="true"
+      aria-label="Memuat pesanan"
+    >
+      <div className={narrow ? "flex flex-col gap-6" : "flex flex-col gap-6 lg:col-span-3"}>
         <div className="flex flex-col gap-3">
           <Skeleton className="h-11 w-36" />
           <Skeleton className="h-9 w-3/4" />
@@ -284,7 +321,7 @@ export function OrderDetailSkeleton() {
         <Skeleton className="h-28 w-full rounded-lg" />
         <Skeleton className="h-80 w-full rounded-lg" />
       </div>
-      <Skeleton className="h-64 w-full rounded-lg lg:col-span-2" />
+      <Skeleton className={narrow ? "h-64 w-full rounded-lg" : "h-64 w-full rounded-lg lg:col-span-2"} />
     </div>
   )
 }

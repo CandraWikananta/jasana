@@ -3,7 +3,16 @@ import { describe, expect, it } from "vitest"
 import type { Me } from "@/types/api/auth"
 import type { OrderDetail, VerificationCodeDto } from "@/types/api/order"
 import { IDS, ME, NOW, at, makeOrder } from "./order-actions.fixtures"
-import { CLIENT_ACTION_IDS, getOrderActions, getViewer, OWNER_ACTION_IDS, splitBarActions, type OrderActionContext } from "./order-actions"
+import {
+  CLIENT_ACTION_IDS,
+  getOrderActions,
+  getViewer,
+  getWorkerViewer,
+  OWNER_ACTION_IDS,
+  splitBarActions,
+  WORKER_ACTION_IDS,
+  type OrderActionContext,
+} from "./order-actions"
 
 const STATUSES = Object.keys(ALLOWED_TRANSITIONS) as OrderStatus[]
 
@@ -338,6 +347,28 @@ describe("kolom OrderDto H131", () => {
         }
       }
     }
+  })
+
+  it("W5b: di area pekerja, pendamping tidak pernah punya aksi (D69, D300)", () => {
+    // Pendamping baru ada setelah diterima; di PENDING_ACCEPTANCE pekerja usaha itu adalah penerima tawaran.
+    for (const status of STATUSES.filter((s) => s !== "PENDING_ACCEPTANCE")) {
+      for (const v of [{}, NOW_MODE]) {
+        const order = orderIn(status, v)
+        expect(getOrderActions(order, getWorkerViewer(order, ME.crew), NOW), status).toEqual([])
+      }
+    }
+  })
+
+  it("W5b: tawaran di area pekerja hanya Ambil dan Lewati, juga untuk pemilik yang ikut ditawari (usulan D321)", () => {
+    const handled = new Set<string>(WORKER_ACTION_IDS)
+    const offer = orderIn("PENDING_ACCEPTANCE", { ...NOW_MODE, assigned_worker: null, crew: [] })
+    for (const me of [ME.worker, ME.owner, ME.individualOwner]) {
+      const got = getOrderActions(offer, getWorkerViewer(offer, me), NOW).map((a) => a.id)
+      expect(got, me.id).toEqual(["claim", "skip_offer"])
+      for (const id of got) expect(handled.has(id)).toBe(true)
+    }
+    // Di /usaha pemilik tetap Terima dan Tolak, tanpa Lewati (Matriks 1).
+    expect(getOrderActions(offer, getViewer(offer, ME.owner, { offered: true }), NOW).map((a) => a.id)).not.toContain("skip_offer")
   })
 
   it("usulan D306: bar HP paling banyak dua slot, sisanya ke Lainnya dengan yang berbahaya terpisah", () => {

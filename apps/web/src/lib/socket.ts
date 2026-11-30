@@ -113,6 +113,16 @@ export function joinOrderRoom(orderId: string): () => void {
   }
 }
 
+/**
+ * Denyut `worker:presence` dari area pekerja (PRD Frontend 8, aturan web 13). Tidak mengubah state:
+ * server hanya memperbarui waktu terakhir terlihat untuk toleransi putus sinyal (D65). Diabaikan
+ * saat socket tidak tersambung, karena sambung ulang sendiri sudah dihitung terlihat.
+ */
+export function emitPresence(): void {
+  const s = getSocket()
+  if (s.connected) s.emit("worker:presence")
+}
+
 /** Untuk konsumen yang butuh payload langsung: kartu tawaran dan penanda posisi (W5). */
 export function onSocketEvent<E extends keyof ServerEvents>(event: E, handler: (payload: ServerEvents[E]) => void) {
   const s = getSocket()

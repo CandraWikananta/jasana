@@ -246,7 +246,8 @@ describe("invalidationsFor (PRD Frontend 7.3)", () => {
     ["order:offer", { order_id: "o-1" }, [qk.worker.orders, qk.orders.lists]],
     ["order:offer_closed", { order_id: "o-1", reason: "CLAIMED" }, [qk.worker.orders, qk.orders.lists, qk.orders.offers("o-1")]],
     ["order:created", { order_id: "o-1" }, [qk.orders.lists]],
-    ["notification:new", { id: "1" }, [qk.notifications]],
+    // Usulan D317: penugasan, pendamping, dan toggle yang dimatikan SLA miss hanya datang lewat notifikasi.
+    ["notification:new", { id: "1" }, [qk.notifications, qk.worker.orders, qk.worker.me]],
     ["order:location_update", { order_id: "o-1", latitude: 0, longitude: 0 }, []],
     ["event:tak_dikenal", {}, []],
   ])("%s %j", (event, payload, expected) => {
