@@ -682,12 +682,17 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | **W8. Asisten** | Widget dan halaman Asisten, sesi tamu dan login, klaim sesi, kartu rekomendasi | Tamu yang mendaftar di tengah percakapan bisa melanjutkan percakapan yang sama |
 | **W9. Notifikasi dan perapian** | Pusat notifikasi, audit empat state di seluruh halaman, audit aksesibilitas, cek responsif tiga lebar, uji coba skenario UAT | Seluruh skenario 10.3 dijalankan sekali tanpa hambatan |
 
-**Status per 18 November 2026:**
+**Status per 30 November 2026:**
 
 | Fase | Status | Sisa |
 |---|---|---|
 | W0 | **Selesai.** Bagian 1 (scaffold, token, komponen dasar, galeri, penjaga token), bagian 2 (`api-client`, TanStack Query, `format`, `time`, `ListingCard`), bagian 3 (validasi env, sesi D231 sampai D234, `src/proxy.ts`, `/masuk`), dan bagian 4 (`getViewer`, `getOrderActions` dengan 90 test, `enum-labels` dan `EnumBadge`, layout empat area dengan penjagaan, banner email belum terverifikasi, klien Socket.IO) | Dipindah ke fase pemakainya: polling cadangan 10 dan 15 detik (W3, W5), toast perubahan status (W3), judul tab "(1) Tawaran baru" (W5), mengingat area terakhir (W9) |
 | W2 | Selesai untuk lingkup demo: beranda, `/cari`, `/listing/[id]`, `/penyedia/[id]`, 404 global | `/kategori/[id]`, sub-kategori dan filter atribut dinamis di `/cari`, radius, rentang harga, Lighthouse halaman detail |
+| W1 | **Selesai** (W1a autentikasi, W1b akun, W1c alamat dengan peta) | |
+| W3 | **Selesai** (W3a sampai W3d), termasuk uji Xendit sandbox ujung ke ujung (register 4BC) | |
+| W5 | W5a pesanan sisi usaha dan W5b area pekerja **selesai** | W5c: alur lapangan, posisi pekerja di peta, banner D299, uji check-in di HP lewat HTTPS |
+| W8 | **Selesai** (W8a halaman Asisten, W8b widget dan klaim sesi) | |
+| W4, W6, W7, W9 | Belum | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).
 
@@ -743,7 +748,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | 14 | Pemeriksaan `Origin` (D233) membandingkan dengan origin request yang dilihat Next | Dicek ulang di balik reverse proxy saat deploy (H128) |
 | 15 | `GET /workers/me/orders` tidak ada | Daftar tugas dan tawaran pekerja memakai `GET /orders?as=worker`. Kunci query `['worker', 'orders']` tetap |
 | 16 | `OrderDto` belum memuat batas kode verifikasi, komplain, ulasan, batas ulasan, jam boleh berangkat, dan tipe usaha | Ditangani lewat `ctx` dan konstanta sementara (D237). Ditambahkan di backend sebelum W3 (H131) |
-| 17 | Pendamping mendapat 403 di `GET /orders/:id`, dan daftar penerima tawaran tidak diekspos ke pemilik | Untuk W5 (H132, H133) |
+| 17 | Pendamping mendapat 403 di `GET /orders/:id`, dan daftar penerima tawaran tidak diekspos ke pemilik | **Selesai** di `main` sebelum W5: pendamping baca saja tanpa data uang (D300), `GET /orders/:id/offers` (D301) |
 | 18 | Enum di luar order belum ada di `packages/shared` | Tipe sementara di `src/types/api/enums.ts` (H135) |
 | 19 | `/usaha/daftar` ikut dijaga area usaha, sehingga akun tanpa usaha melihat 403 | Dikeluarkan dari penjagaan di W4 (H136) |
 | 20 | Halaman `[...slug]` "Segera hadir" di area usaha, pekerja, dan admin membuat URL apa pun menjawab 200 | Dihapus begitu rute aslinya ada (H136) |

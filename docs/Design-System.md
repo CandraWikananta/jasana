@@ -2,7 +2,7 @@
 
 **Artefak frontend 2 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 2.15 (disetujui)**, 30 November 2026
+**Versi 2.16 (disetujui)**, 30 November 2026
 
 Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: warna, tipografi, jarak, komponen, label status, format angka dan waktu, serta glosarium. Tujuannya satu: **empat area (publik dan client, usaha, pekerja, admin) terlihat dan terbaca seperti satu produk**, walaupun dibangun dalam belasan sesi Claude Code yang terpisah.
 
@@ -550,6 +550,8 @@ Istilah di kolom tengah adalah satu-satunya yang dipakai di UI.
 | worker | **Pekerja** | worker, kru, karyawan |
 | assigned worker | **Penanggung jawab** (D68) | teknisi, driver, pekerja yang mengerjakan |
 | crew | **Pendamping** | kru, asisten |
+| order sisi pekerja | **Tugas** (area pekerja) | job, order |
+| `is_available` pekerja | **Ketersediaan**, toggle "Siap terima pesanan sekarang" | online, aktif |
 | `AVAILABLE_NOW` | **Sekarang** (mode), "Bisa datang sekarang" (filter) | Available Now, instan, darurat |
 | `SCHEDULED` | **Terjadwal** | booking, reservasi |
 | tawaran Available Now | **Tawaran** | broadcast, request |
@@ -968,3 +970,4 @@ Untuk sesi Claude Code yang memindahkan kode W0 dan W2 ke v2.1. Struktur kompone
 | 2.13 | 29 November 2026 | Dari W3c. Komposisi `VerificationCodeDisplay` (D288) dan `OrderMessagesPanel` (D289) di 6.2 |
 | 2.14 | 29 November 2026 | Dari W3d. `RatingInput` baru (D294) dan varian multipart `FileDropzone` (D296) di 6.2 |
 | 2.15 | 30 November 2026 | Dari W5a. Perilaku `OfferCard` pemilik saat waktu habis, sheet "Aksi lainnya" (D306), dan dialog pilih pekerja di 6.2 |
+| 2.16 | 30 November 2026 | Dari W5b. Istilah "Tugas" dan "Ketersediaan" di glosarium 9.2. Tab tugas pekerja satu baris dengan label pendek (D322) |
