@@ -2,7 +2,7 @@
 
 **Artefak frontend 3 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 1.6**, 30 November 2026
+**Versi 1.7**, 30 November 2026
 
 Dokumen ini menurunkan `State-Machine-Order.md` ke sisi antarmuka: untuk setiap status order, apa yang dilihat tiap penampil, tombol apa yang ditawarkan, endpoint mana yang dipanggil, dan kapan tombol itu muncul.
 
@@ -176,10 +176,23 @@ Aturan kode verifikasi:
 | Penampil | Ditonjolkan | Aksi | Endpoint |
 |---|---|---|---|
 | C, O | Status komplain (`OPEN`, `UNDER_REVIEW`), bukti yang sudah diunggah, putusan kalau ada | Tambah bukti | `GET /disputes/:id`. `POST /disputes/:id/evidences` (**multipart**, D80) |
-| W | "Pesanan ini sedang dalam komplain dan ditangani pemilik usaha" | | |
+| W | "Pesanan ini sedang dalam komplain" (D318) | | |
 | A | Di area admin: bukti, **seluruh pesan dalam order**, riwayat status | Mulai tinjau. Putuskan: lepas dana, sebagian, atau refund | `POST /admin/disputes/:id/review`. `POST /admin/disputes/:id/resolve` (T20, T21) |
 
 Penanggung jawab tidak bisa membuka maupun menambah bukti komplain, kecuali dia juga pemilik (`isOwner`).
+
+### 2.9b Banner Pendamping (K) di Status Pelaksanaan
+
+Pendamping hanya membaca (D300), tanpa aksi, data uang, maupun Pesan. Teksnya dari D318:
+
+| Status | Banner K |
+|---|---|
+| `ON_THE_WAY` | "Penanggung jawab sedang menuju lokasi" |
+| `ARRIVED` | "Penanggung jawab sudah tiba di lokasi" |
+| `IN_PROGRESS` | "Pekerjaan sedang berlangsung" |
+| `AWAITING_VERIFICATION` | "Menunggu kode verifikasi dari pelanggan" |
+| `COMPLETED` | "Pekerjaan selesai" |
+| `DISPUTED` | "Pesanan ini sedang dalam komplain" |
 
 ### 2.10 Status Terminal
 
@@ -400,3 +413,4 @@ Paling banyak **satu** aksi bervarian `primary` per hasil. Kalau penampil punya 
 | 1.4 | 29 November 2026 | Teks SETTLED dengan refund sebagian, REFUNDED, dan pembayaran telat memakai `refund` dan `late_payment` (D297). Dari W3d |
 | 1.5 | 30 November 2026 | Pendamping membaca detail tanpa field uang (D300), daftar penerima tawaran lewat `/offers` (D301). Dari sesi pra-W5 |
 | 1.6 | 30 November 2026 | Ambil untuk pemilik penerima tawaran (D308), hitung mundur bayar di kolom O (D311), ajakan batal setelah jadwal lewat (D299), kartu tawaran dari daftar server dan `order:created` di Bagian 5 (D307, D314). Dari W5a |
+| 1.7 | 30 November 2026 | Banner pendamping 2.9b dan teks DISPUTED kolom W (D318). Dari W5b |

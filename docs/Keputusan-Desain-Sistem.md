@@ -4,9 +4,9 @@
 **Nama sistem:** Jasana
 **Penyusun:** I Nyoman Gede Candra Wikananta (2305551065)
 **Bidang Keahlian:** Sistem Informasi, Teknologi Informasi, Universitas Udayana
-**Versi:** 2.64
-**Terakhir diperbarui:** 30 November 2026 (versi 2.64)
-**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.15 (D241 sampai D314); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung), dan W5a (pesanan sisi usaha). Berikutnya W5b, W5c, W4, W6, W7, W9, lalu stress test k6 dan UAT
+**Versi:** 2.65
+**Terakhir diperbarui:** 30 November 2026 (versi 2.65)
+**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.16 (D241 sampai D322); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung), W5a (pesanan sisi usaha), dan W5b (area pekerja). Berikutnya W5c, W4, W6, W7, W9, lalu stress test k6 dan UAT
 
 ---
 
@@ -79,7 +79,12 @@
 | Frontend: ulasan, komplain, dan banner refund (D293 sampai D298) | 6 | 0 |
 | Pra-W5: order tanpa keberangkatan, akses pendamping, penerima tawaran, alamat, data demo (D299 sampai D304) | 6 | 0 |
 | Frontend: pesanan sisi usaha (D305 sampai D314) | 10 | 0 |
+| Frontend: area pekerja (D315 sampai D322) | 8 | 0 |
 | Keputusan terbuka tanpa nomor D (Bagian 7) | | 0 |
+
+**Perubahan pada versi 2.65:**
+
+1. Delapan keputusan dari W5b, area pekerja (D315 sampai D322, Bagian 4BF), termasuk perbaikan `sim:online` di `main` (D315). Kriteria W5 "dua pekerja berebut satu tawaran" lulus. H190 ditutup, H191 sampai H193 baru. Design System naik ke v2.16, Matriks UI Order 1.7, PRD Frontend 11 dan 12.3 diperbarui
 
 **Perubahan pada versi 2.64:**
 
@@ -2512,6 +2517,25 @@ Dari W5a (`/usaha`, `/usaha/pesanan`, `/usaha/pesanan/[id]`), 30 November 2026, 
 
 ---
 
+## 4BF. Keputusan Versi 2.65 (D315 sampai D322): Area Pekerja
+
+Dari W5b (`/pekerja`, `/pekerja/tugas`, `/pekerja/tugas/[id]`, `/pekerja/profil`), 30 November 2026, dengan perbaikan script `sim:online` di `main` (D315). **Kriteria PRD Frontend 11 untuk W5 sebagian terpenuhi:** dua pekerja berebut satu tawaran Sekarang, tepat satu menang dan langsung dibawa ke detail tugas, pekerja yang kalah mendapat toast "Pesanan ini sudah diambil", dan kartu hilang di layar pekerja lain maupun di dashboard pemilik. Kriteria check-in di HP lewat HTTPS menyusul di W5c. Konstanta lokasi D66 (200 m, 5 menit) terpaksa ditulis di frontend karena tidak diekspos backend (H191).
+
+| # | Keputusan | Alasan |
+|---|---|---|
+| D315 | **Pemulihan `sim:online` lewat basis data, bersyarat, khusus akun `@sim.jasana.test`** (merevisi kalimat "basis data hanya dibaca" di D303). Snapshot toggle dan lokasi (koordinat sebagai string desimal) ditulis ke berkas di folder temp sebelum apa pun diubah. Pemulihan dalam satu transaksi: toggle dimatikan hanya kalau masih menyala, lokasi dan `location_updated_at` dikembalikan hanya kalau koordinatnya masih yang ditulis script; yang sudah diubah pihak lain dilewati. Script menolak menyala selama snapshot lama ada, `--pulihkan` bisa dipakai walaupun server mati, menolak `NODE_ENV=production`, dan dijalankan dengan `node --import tsx` supaya Ctrl+C di Windows tidak mematikan proses sebelum pemulihan | CLI `tsx` di Windows mematikan proses anak 30 ms setelah SIGINT, sehingga toggle dan lokasi pekerja simulasi tertinggal (H190). Pemulihan bersyarat tidak menimpa perubahan yang dibuat manual atau oleh sistem saat demo. Uji di dev: penghentian lewat `q`, matikan paksa lalu `--pulihkan`, dan Ctrl+C sungguhan di PowerShell dan cmd, semuanya dengan selisih nol |
+| D316 | **Jarak di kartu tawaran pekerja dihitung di klien** (Haversine) dari posisi `watchPosition` terbaru, lalu dari lokasi terakhir di `/workers/me`. Kalau keduanya tidak ada, jarak tidak ditampilkan. Hanya untuk tampilan, tidak pernah dikirim ke server | `OrderDto` dan daftar `as=worker` tidak memuat jarak. Pekerja yang menerima tawaran selalu online dengan lokasi, dan jarak dari posisi terkini lebih akurat daripada jarak saat tawaran dibuat |
+| D317 | **`notification:new` dan sambung ulang socket memuat ulang daftar tugas dan keanggotaan pekerja.** Tidak ada event khusus untuk penugasan baru, penambahan pendamping, atau toggle yang dimatikan sistem (D116, sweep presence), sehingga notifikasi menjadi satu-satunya sinyal | Tanpa ini, tugas baru dan toggle yang dimatikan sistem baru terlihat setelah muat ulang manual |
+| D318 | **Banner pendamping (kolom K) untuk ON_THE_WAY sampai DISPUTED**: "Penanggung jawab sedang menuju lokasi", "Penanggung jawab sudah tiba di lokasi", "Pekerjaan sedang berlangsung", "Menunggu kode verifikasi dari pelanggan", "Pekerjaan selesai", dan "Pesanan ini sedang dalam komplain". Teks DISPUTED yang sama dipakai penanggung jawab (kolom W) | Matriks belum mendefinisikan kolom K untuk status itu. Komplain diputus admin, jadi kalimat "ditangani pemilik usaha" kurang tepat |
+| D319 | **Pembagian tab `/pekerja/tugas` di klien** dari satu halaman status non-terminal (sampai 100 baris): Aktif (penanggung jawab ON_THE_WAY sampai AWAITING_VERIFICATION, ditambah mode Sekarang yang ACCEPTED atau PAID), Terjadwal (penanggung jawab, Terjadwal ACCEPTED atau PAID, urut jadwal), Pendamping, dan Selesai (berhalaman: COMPLETED, DISPUTED dengan badge "Dalam komplain", SETTLED, CANCELLED, REFUNDED, PAYMENT_EXPIRED, dengan lencana "Pendamping" untuk peran pendamping). Tab disimpan di `?tab=` | `GET /orders?as=worker` tidak punya filter peran. Pekerja tidak punya aksi apa pun di pesanan yang dikomplain, jadi tab Aktif hanya berisi pekerjaan yang masih harus dilakukan |
+| D320 | **Detail tugas untuk pendamping dan penerima tawaran diambil ulang tiap 15 detik** selama halaman aktif. Hanya penanggung jawab yang masuk room order | Room order menolak pendamping dan penerima tawaran, sehingga mereka tidak menerima event |
+| D321 | **Area pekerja memakai sudut pandang pekerja** (`getWorkerViewer`). Pemilik yang juga pekerja tampil sebagai pekerja biasa di `/pekerja`, termasuk boleh Lewati; Terima, Tolak, dan banner pemilik tetap di `/usaha` | Satu area satu peran membuat tombol dan banner tidak bercampur |
+| D322 | **Tab tugas satu baris dengan label "Pendamping"** (bukan "Sebagai pendamping"), tinggi 44 px. Kalau tetap tidak muat di layar sangat sempit, baris tab bisa digeser mendatar. Arti lengkapnya ada di judul panel tab | Label panjang membuat empat tab tidak muat satu baris di 390 px. Susunan 2x2 merusak pola tab (urutan dan navigasi tombol panah) dan merupakan pola visual baru tanpa persetujuan |
+
+**Juga dari W5b:** pelacakan lokasi berjalan di layout area pekerja hanya selama toggle menyala, mengirim lokasi kalau berpindah lebih dari 200 m atau sudah lewat 5 menit, dan denyut presence tiap 2 menit; semuanya berhenti saat area ditinggal. `OfferCard` dipecah menjadi `OfferCardView` bersama pemilik dan pekerja, `OrderDetail` mendapat mode sempit untuk kolom `max-w-md`, dan catch-all `/pekerja/[...slug]` dihapus. Pendamping tidak melihat data uang maupun tab Pesan, dan endpoint pesan tidak dipanggil. Dua order uji dicatat di Data-Simulasi Bagian 11.
+
+---
+
 ## 5. Alur Sistem End-to-End
 
 ### 5.1 Onboarding
@@ -3227,7 +3251,10 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [x] **H187** **(ditutup 30 November 2026 di `main`, D314)** `OrderDto` belum memuat nama pelanggan untuk sisi usaha **(baru, W5a)**
 - [ ] **H188** Di HP, toast sukses bisa menutupi sheet atau dialog bawah selama sekitar 4 detik. Posisi toast mengikuti pola sejak W3 (D272, D282). Dirapikan di W9 **(baru, W5a)**
 - [ ] **H189** Pemilik yang sekaligus penanggung jawab belum punya tombol Berangkat dan aksi lapangan lain di halaman usaha (tombolnya tidak dirender dan dev memberi peringatan, D298). Dikerjakan di W5c **(baru, W5a)**
-- [ ] **H190** `npm run sim:online` di Windows hanya bisa dihentikan paksa, sehingga toggle tidak dikembalikan otomatis, dan lokasi terakhir pekerja yang diisi script tidak dikembalikan sama sekali. Perbaiki penanganan penghentian dan tambahkan perintah pemulihan dari snapshot sebelum dipakai untuk demo **(baru, W5a)**
+- [x] **H190** **(ditutup 30 November 2026 di `main`, D315)** `npm run sim:online` di Windows hanya bisa dihentikan paksa, sehingga toggle tidak dikembalikan otomatis, dan lokasi terakhir pekerja yang diisi script tidak dikembalikan sama sekali. Perbaiki penanganan penghentian dan tambahkan perintah pemulihan dari snapshot sebelum dipakai untuk demo **(baru, W5a)**
+- [ ] **H191** Ambang lokasi D66 (200 m dan 5 menit) dan jeda boleh berangkat ditulis di frontend dengan penanda `shortcut:` karena tidak diekspos backend (PRD Frontend 12.1 nomor 5). Usulan: endpoint parameter publik yang juga memuat batas ukuran unggah (H181) **(baru, W5b)**
+- [ ] **H192** `WORKER_ACTION_IDS` baru berisi Ambil dan Lewati. Aksi lapangan (Berangkat, Saya sudah sampai, Mulai, Selesai, Verifikasi) dan test "setiap aksi punya handler" untuk pekerja dikerjakan di W5c **(baru, W5b)**
+- [ ] **H193** Tawaran yang masuk saat pekerja sedang di area lain (misalnya `/pesanan` sebagai pelanggan) tidak terlihat, padahal socket tetap tersambung sehingga pekerja dianggap online. Belum ada toast atau tanda lintas area. Pertimbangkan di W9 **(baru, W5b)**
 - [ ] **H82** Admin fee withdrawal berupa nilai flat yang mengikuti perkiraan biaya payout Xendit **(baru, D84)**. Untuk nominal di atas Rp250.000 biaya sebenarnya sedikit lebih besar dan selisihnya ditanggung platform
 
 ---
@@ -3264,7 +3291,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 
 ## 11. Langkah Berikutnya
 
-1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.15 (D241 sampai D314). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304), W5a (pesanan sisi usaha) selesai (D305 sampai D314). Sebelum demo, jalankan `npm run sim:online` (perhatikan H190). Urutan berikutnya: W5b, W5c, W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
+1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.16 (D241 sampai D322). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304), W5a (pesanan sisi usaha, D305 sampai D314) dan W5b (area pekerja, D315 sampai D322) selesai. Sebelum demo, jalankan `npm run sim:online`; kalau script sempat mati paksa, jalankan `--pulihkan`. Urutan berikutnya: W5c, W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
 2. Fase 9 selesai 17 November 2026 setelah evaluasi tiga run (Bagian 4AB dan 4AG). Fase 10 selesai 17 November 2026 (1.004 test lulus, D177 sampai D203), dengan uji sandbox 10a dan 10b lulus dan uji sandbox 10c dijalankan penyusun. Paralel: penyusun menyusun dataset 30 sampai 50 skenario berlabel (H15, D153) dan mencatat model serta batas kuota project Gemini di AI Studio
 3. Selesai: Fase 8 (15 November 2026, 751 test lulus, D131 sampai D150) beserta uji sandbox payout dan refund. Uji sandbox refund PARTIAL hasil putusan sengketa lulus. Sebelumnya Fase 7 (11 November 2026, 627 test lulus) beserta uji sandbox Xendit sungguhan (12 November 2026), sebelumnya audit hutang teknis (9 November 2026) dan sesi perapian (10 November 2026)
 4. Selesai: data simulasi Bali di Supabase dev (D204 sampai D209)
@@ -3343,6 +3370,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 | 2.62 | 29 November 2026 | Penutup W3 (W3d): `review` di `OrderDto` (D293), kartu ulasan dan `RatingInput` (D294), formulir komplain di tempat (D295), `FileDropzone` multipart (D296), teks banner refund (D297), toast dari `actor` dan jembatan D283 dihapus (D298). Uji Xendit sandbox ujung ke ujung lulus. Design System v2.14, PRD Frontend 5.12 dan 5.13, PRD Backend 2.33, Matriks UI Order 1.4. H181 sampai H183 baru. Tanpa migrasi |
 | 2.63 | 30 November 2026 | Order PAID tanpa keberangkatan (D299), pendamping baca saja tanpa data uang (D300), daftar penerima tawaran (D301), snapshot alamat lengkap (D302), pekerja online demo (D303), judul demo unik diperbarui di tempat (D304). H132, H133, H141, H150, H179 ditutup, H184 dan H185 baru. PRD Backend v2.34, Matriks UI Order 1.5. Tanpa migrasi |
 | 2.64 | 30 November 2026 | Pesanan sisi usaha W5a: tab pemilik (D305), bar aksi HP dengan Lainnya (D306), kartu tawaran dari server (D307), pemilik sebagai penerima tawaran (D308), judul tab (D309), terima INDIVIDUAL tanpa dialog (D310), banner pemilik (D311), baris komisi dan pendamping (D312), tolak tanpa alasan (D313), `client_name` dan `order:created` (D314). H169, H185, H186, H187 ditutup, H188 sampai H190 baru. Design System v2.15, PRD Backend 2.35, Matriks UI Order 1.6. Tanpa migrasi |
+| 2.65 | 30 November 2026 | Area pekerja W5b: pemulihan `sim:online` (D315), jarak tawaran di klien (D316), invalidasi lewat notifikasi (D317), banner pendamping (D318), tab tugas (D319), polling detail pendamping (D320), sudut pandang pekerja (D321), tab satu baris (D322). Kriteria perebutan tawaran W5 lulus. H190 ditutup, H191 sampai H193 baru. Design System v2.16, Matriks UI Order 1.7. Tanpa migrasi |
 
 ---
 
