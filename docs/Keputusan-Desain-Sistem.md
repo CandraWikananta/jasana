@@ -4,9 +4,9 @@
 **Nama sistem:** Jasana
 **Penyusun:** I Nyoman Gede Candra Wikananta (2305551065)
 **Bidang Keahlian:** Sistem Informasi, Teknologi Informasi, Universitas Udayana
-**Versi:** 2.65
-**Terakhir diperbarui:** 30 November 2026 (versi 2.65)
-**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.16 (D241 sampai D322); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung), W5a (pesanan sisi usaha), dan W5b (area pekerja). Berikutnya W5c, W4, W6, W7, W9, lalu stress test k6 dan UAT
+**Versi:** 2.66
+**Terakhir diperbarui:** 30 November 2026 (versi 2.66)
+**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.17 (D241 sampai D330); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung), dan W5 (pesanan sisi usaha, area pekerja, alur lapangan, termasuk uji check-in di iPhone lewat HTTPS). Berikutnya W4, W6, W7, W9, lalu stress test k6 dan UAT
 
 ---
 
@@ -80,7 +80,12 @@
 | Pra-W5: order tanpa keberangkatan, akses pendamping, penerima tawaran, alamat, data demo (D299 sampai D304) | 6 | 0 |
 | Frontend: pesanan sisi usaha (D305 sampai D314) | 10 | 0 |
 | Frontend: area pekerja (D315 sampai D322) | 8 | 0 |
+| Frontend: alur lapangan dan akses HTTPS dev (D323 sampai D330) | 8 | 0 |
 | Keputusan terbuka tanpa nomor D (Bagian 7) | | 0 |
+
+**Perubahan pada versi 2.66:**
+
+1. Delapan keputusan dari W5c, alur lapangan (D323 sampai D330, Bagian 4BG). Fase W5 selesai, termasuk kriteria check-in di dalam dan di luar radius di HP lewat HTTPS. H189 dan H192 ditutup, H194 sampai H197 baru. Design System naik ke v2.17, Matriks UI Order 1.8, PRD Frontend 11 dan 12.2 diperbarui
 
 **Perubahan pada versi 2.65:**
 
@@ -2536,6 +2541,25 @@ Dari W5b (`/pekerja`, `/pekerja/tugas`, `/pekerja/tugas/[id]`, `/pekerja/profil`
 
 ---
 
+## 4BG. Keputusan Versi 2.66 (D323 sampai D330): Alur Lapangan
+
+Dari W5c (`/pekerja/tugas/[id]` dan detail pesanan client serta usaha), 30 November 2026. Tanpa perubahan backend. **Fase W5 selesai, dan kedua kriteria PRD Frontend 11 untuk W5 terpenuhi:** perebutan tawaran (Bagian 4BF), dan check-in di luar lalu di dalam radius memberi hasil yang benar di iPhone Safari sungguhan lewat HTTPS (ORD-20261130-26E57425: Berangkat, penanda pekerja terlihat di laptop pelanggan, check-in di luar radius dengan jarak, titik layanan dipindah ke posisi HP, check-in di dalam radius, Mulai, Selesai, verifikasi kode, COMPLETED). Alur lengkap juga diuji lewat Playwright dengan GPS tiruan pada ORD-20261130-AD90FD67, ditambah pesan dan komplain dari sisi pemilik.
+
+| # | Keputusan | Alasan |
+|---|---|---|
+| D323 | **Tombol bar aksi di area pekerja berukuran `lg` (48 px)**, termasuk tombol di sheet "Lainnya". Area lain tetap `md`. `OrderActionBar` mendapat prop `size`, diisi dari mode sempit `OrderDetail` | PRD Frontend 5.7: pekerja memakai HP di lapangan, sering dengan satu tangan atau sambil bergerak |
+| D324 | **Hasil check-in yang gagal tetap tampil** (`role="alert"`) sampai percobaan berikutnya: di luar radius ("Kamu masih di luar radius lokasi. Dekati alamat lalu coba lagi." beserta jarak dan batasnya), petunjuk GPS kurang akurat hanya kalau akurasi lebih buruk dari radius server, izin lokasi ditolak (dengan langkah untuk Safari iPhone dan Chrome), dan lokasi tidak terbaca. GPS diambil saat tombol ditekan (`enableHighAccuracy`, `maximumAge: 0`). Radius tidak pernah ditulis di frontend | Pekerja di lapangan perlu tahu apa yang harus dilakukan, bukan sekadar "gagal". Angka jarak dan radius sementara diurai dari teks galat (H194) |
+| D325 | **Posisi penanggung jawab dikirim lewat `order:location_update` hanya selama ON_THE_WAY**, dari `watchPosition` halaman tugas sendiri (tidak bergantung toggle): posisi pertama langsung, lalu setiap berpindah 30 m atau 30 detik. Berhenti saat status berubah atau halaman ditinggal. Pekerja melihat posisinya sendiri, perkiraan jarak ke lokasi, dan tautan "Buka di Google Maps" (PAID sampai ON_THE_WAY). Alamat dan catatan memakai ukuran `text-base` di area pekerja | Sesuai D112 (hanya relay) dan Matriks 3.5: pelanggan tidak boleh melihat posisi pekerja di luar perjalanan. Akibatnya, pelanggan yang membuka pesanan di tengah perjalanan bisa menunggu sampai 30 detik sebelum penanda muncul |
+| D326 | **Detail pesanan pemilik juga menampilkan penanda penanggung jawab** selama ON_THE_WAY, memakai hook bersama `useWorkerPosition` | Murah karena halaman usaha sudah masuk room order. Matriks 2.4 menyebutnya opsional |
+| D327 | **Implementasi D299**: untuk pelanggan, pesanan Terjadwal PAID yang jadwalnya sudah lewat tanpa keberangkatan menampilkan banner nada warning "Pekerja belum berangkat", dan Batalkan menjadi tombol utama (solid) yang tetap lewat `AlertDialog` dengan teks pengembalian dana. `scheduled_at` ikut menjadi batas waktu sehingga banner muncul tanpa muat ulang | Memberi jalan keluar yang jelas bagi pelanggan yang dananya tertahan, tanpa cron baru |
+| D328 | **Pemilik yang juga penanggung jawab** (menutup H189): detail di `/usaha` tidak merender aksi lapangan, tetapi menampilkan kartu "Kamu penanggung jawab pesanan ini. Langkah di lokasi dikerjakan dari area pekerja." dengan tombol ke `/pekerja/tugas/[id]` dari PAID sampai AWAITING_VERIFICATION | Satu area satu peran (D321). GPS, kiriman lokasi, dan input kode cukup hidup di satu halaman |
+| D329 | **`VerificationCodeInput` memakai `input-otp` (InputOTP shadcn), enam kotak**, `inputMode="numeric"`, `autoComplete="one-time-code"`, bisa diketik dan ditempel (hanya digit yang disimpan), tanpa kirim otomatis. Tombol Verifikasi tetap di bar aksi, dan Enter menjalankan hal yang sama. Menampilkan sisa percobaan setelah kode salah, keadaan terkunci dengan hitung mundur, dan kode kedaluwarsa | Sesuai bentuk di Matriks 2.7. Tanpa kirim otomatis supaya percobaan tidak terbuang karena salah ketik. Tombol di bar menjaga satu pintu aksi (D214) |
+| D330 | **Akses HTTPS untuk uji HP lewat satu tunnel, mati secara bawaan.** Kalau `NEXT_PUBLIC_API_BASE_URL` berupa path relatif (`/api/v1`), Next memasang rewrite ke API dan Socket.IO sehingga browser hanya bicara ke origin halaman; `DEV_TUNNEL_HOST` masuk ke `allowedDevOrigins` dan pemeriksaan Origin sesi; `NEXT_DIST_DIR` memisahkan folder build untuk server kedua. Tanpa variabel itu, localhost berperilaku persis seperti sebelumnya. Domain ngrok gratis kini berakhiran `.ngrok-free.dev`, dan `DEV_TUNNEL_HOST` harus sama persis | Geolocation di HP butuh HTTPS, dan `localhost:3000` tidak terjangkau dari HP. Satu tunnel cukup untuk halaman, API, dan socket. Uji menemukan bahwa domain yang tidak cocok membuat JavaScript diblokir sehingga tombol mati |
+
+**Juga dari W5c:** banner penanggung jawab di ARRIVED berbunyi "Kamu sudah tiba di lokasi" sesuai glosarium. Koordinat asli HP di uji iPhone dibersihkan lewat skrip (titik layanan pesanan, keempat baris check-in, dan lokasi pekerja), tanpa pernah dicetak; `distance_meters` dan `accuracy_meters` di baris check-in serta log ngrok dan Supabase berada di luar jangkauan pembersihan. Backend tidak menilai akurasi GPS saat check-in, sehingga kalimat D279 bahwa sumber lokasi "menentukan penilaian akurasi" belum tercermin di server; `accuracy_meters` hanya disimpan.
+
+---
+
 ## 5. Alur Sistem End-to-End
 
 ### 5.1 Onboarding
@@ -3250,11 +3274,15 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [x] **H186** **(ditutup 30 November 2026 di `main`, D314)** Order Terjadwal baru tidak memicu event socket ke room usaha **(baru, W5a)**
 - [x] **H187** **(ditutup 30 November 2026 di `main`, D314)** `OrderDto` belum memuat nama pelanggan untuk sisi usaha **(baru, W5a)**
 - [ ] **H188** Di HP, toast sukses bisa menutupi sheet atau dialog bawah selama sekitar 4 detik. Posisi toast mengikuti pola sejak W3 (D272, D282). Dirapikan di W9 **(baru, W5a)**
-- [ ] **H189** Pemilik yang sekaligus penanggung jawab belum punya tombol Berangkat dan aksi lapangan lain di halaman usaha (tombolnya tidak dirender dan dev memberi peringatan, D298). Dikerjakan di W5c **(baru, W5a)**
+- [x] **H189** **(ditutup 30 November 2026 di W5c, D328)** Pemilik yang sekaligus penanggung jawab belum punya tombol Berangkat dan aksi lapangan lain di halaman usaha (tombolnya tidak dirender dan dev memberi peringatan, D298). Dikerjakan di W5c **(baru, W5a)**
 - [x] **H190** **(ditutup 30 November 2026 di `main`, D315)** `npm run sim:online` di Windows hanya bisa dihentikan paksa, sehingga toggle tidak dikembalikan otomatis, dan lokasi terakhir pekerja yang diisi script tidak dikembalikan sama sekali. Perbaiki penanganan penghentian dan tambahkan perintah pemulihan dari snapshot sebelum dipakai untuk demo **(baru, W5a)**
 - [ ] **H191** Ambang lokasi D66 (200 m dan 5 menit) dan jeda boleh berangkat ditulis di frontend dengan penanda `shortcut:` karena tidak diekspos backend (PRD Frontend 12.1 nomor 5). Usulan: endpoint parameter publik yang juga memuat batas ukuran unggah (H181) **(baru, W5b)**
-- [ ] **H192** `WORKER_ACTION_IDS` baru berisi Ambil dan Lewati. Aksi lapangan (Berangkat, Saya sudah sampai, Mulai, Selesai, Verifikasi) dan test "setiap aksi punya handler" untuk pekerja dikerjakan di W5c **(baru, W5b)**
+- [x] **H192** **(ditutup 30 November 2026 di W5c: seluruh aksi lapangan punya handler, diuji)** `WORKER_ACTION_IDS` baru berisi Ambil dan Lewati. Aksi lapangan (Berangkat, Saya sudah sampai, Mulai, Selesai, Verifikasi) dan test "setiap aksi punya handler" untuk pekerja dikerjakan di W5c **(baru, W5b)**
 - [ ] **H193** Tawaran yang masuk saat pekerja sedang di area lain (misalnya `/pesanan` sebagai pelanggan) tidak terlihat, padahal socket tetap tersambung sehingga pekerja dianggap online. Belum ada toast atau tanda lintas area. Pertimbangkan di W9 **(baru, W5b)**
+- [ ] **H194** Jarak dan radius check-in serta sisa percobaan kode hanya ada di teks pesan galat (422), sehingga frontend mengurainya dengan regex (`field-errors.ts`, penanda `shortcut:`). Usulan backend: `details` terstruktur, dan `verification_attempts_left` di `OrderDto` supaya status percobaan tampil sebelum salah pertama **(baru, W5c)**
+- [ ] **H195** `order_checkins` menyimpan koordinat asli HP untuk setiap percobaan, termasuk yang gagal, tanpa aturan retensi atau anonimisasi. Untuk UAT dengan responden sungguhan, tetapkan kebijakannya (misalnya pembulatan atau penghapusan koordinat percobaan gagal) dan tulis di laporan **(baru, W5c)**
+- [ ] **H196** Server tidak membatasi frekuensi `order:location_update` (`apps/api/src/realtime/socket.ts`). Frontend sudah membatasi diri (D325), tetapi klien lain bisa membanjiri room. Tambahkan throttle per socket di `main` sebelum stress test **(baru, W5c)**
+- [ ] **H197** `apps/web/.env.example` menunjuk API di port 3000, sedangkan `.env.example` root memakai `PORT=4000`. Samakan supaya penyiapan ulang tidak salah port. Dirapikan di W9 **(baru, W5c)**
 - [ ] **H82** Admin fee withdrawal berupa nilai flat yang mengikuti perkiraan biaya payout Xendit **(baru, D84)**. Untuk nominal di atas Rp250.000 biaya sebenarnya sedikit lebih besar dan selisihnya ditanggung platform
 
 ---
@@ -3291,7 +3319,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 
 ## 11. Langkah Berikutnya
 
-1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.16 (D241 sampai D322). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304), W5a (pesanan sisi usaha, D305 sampai D314) dan W5b (area pekerja, D315 sampai D322) selesai. Sebelum demo, jalankan `npm run sim:online`; kalau script sempat mati paksa, jalankan `--pulihkan`. Urutan berikutnya: W5c, W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
+1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.17 (D241 sampai D330). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304), W5 selesai: W5a pesanan sisi usaha (D305 sampai D314), W5b area pekerja (D315 sampai D322), W5c alur lapangan (D323 sampai D330). Sebelum demo, jalankan `npm run sim:online`; kalau script sempat mati paksa, jalankan `--pulihkan`. Urutan berikutnya: W5, W4, W6, W7, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
 2. Fase 9 selesai 17 November 2026 setelah evaluasi tiga run (Bagian 4AB dan 4AG). Fase 10 selesai 17 November 2026 (1.004 test lulus, D177 sampai D203), dengan uji sandbox 10a dan 10b lulus dan uji sandbox 10c dijalankan penyusun. Paralel: penyusun menyusun dataset 30 sampai 50 skenario berlabel (H15, D153) dan mencatat model serta batas kuota project Gemini di AI Studio
 3. Selesai: Fase 8 (15 November 2026, 751 test lulus, D131 sampai D150) beserta uji sandbox payout dan refund. Uji sandbox refund PARTIAL hasil putusan sengketa lulus. Sebelumnya Fase 7 (11 November 2026, 627 test lulus) beserta uji sandbox Xendit sungguhan (12 November 2026), sebelumnya audit hutang teknis (9 November 2026) dan sesi perapian (10 November 2026)
 4. Selesai: data simulasi Bali di Supabase dev (D204 sampai D209)
@@ -3371,6 +3399,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 | 2.63 | 30 November 2026 | Order PAID tanpa keberangkatan (D299), pendamping baca saja tanpa data uang (D300), daftar penerima tawaran (D301), snapshot alamat lengkap (D302), pekerja online demo (D303), judul demo unik diperbarui di tempat (D304). H132, H133, H141, H150, H179 ditutup, H184 dan H185 baru. PRD Backend v2.34, Matriks UI Order 1.5. Tanpa migrasi |
 | 2.64 | 30 November 2026 | Pesanan sisi usaha W5a: tab pemilik (D305), bar aksi HP dengan Lainnya (D306), kartu tawaran dari server (D307), pemilik sebagai penerima tawaran (D308), judul tab (D309), terima INDIVIDUAL tanpa dialog (D310), banner pemilik (D311), baris komisi dan pendamping (D312), tolak tanpa alasan (D313), `client_name` dan `order:created` (D314). H169, H185, H186, H187 ditutup, H188 sampai H190 baru. Design System v2.15, PRD Backend 2.35, Matriks UI Order 1.6. Tanpa migrasi |
 | 2.65 | 30 November 2026 | Area pekerja W5b: pemulihan `sim:online` (D315), jarak tawaran di klien (D316), invalidasi lewat notifikasi (D317), banner pendamping (D318), tab tugas (D319), polling detail pendamping (D320), sudut pandang pekerja (D321), tab satu baris (D322). Kriteria perebutan tawaran W5 lulus. H190 ditutup, H191 sampai H193 baru. Design System v2.16, Matriks UI Order 1.7. Tanpa migrasi |
+| 2.66 | 30 November 2026 | Alur lapangan W5c, penutup W5: tombol 48 px di area pekerja (D323), hasil check-in (D324), kiriman posisi selama perjalanan (D325), penanda di peta pemilik (D326), implementasi D299 (D327), kartu pemilik sebagai penanggung jawab (D328), input kode enam kotak (D329), akses HTTPS dev lewat tunnel (D330). Uji check-in di iPhone lulus. H189 dan H192 ditutup, H194 sampai H197 baru. Design System v2.17, Matriks UI Order 1.8. Tanpa migrasi |
 
 ---
 

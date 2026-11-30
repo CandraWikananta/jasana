@@ -2,7 +2,7 @@
 
 **Artefak frontend 3 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 1.7**, 30 November 2026
+**Versi 1.8**, 30 November 2026
 
 Dokumen ini menurunkan `State-Machine-Order.md` ke sisi antarmuka: untuk setiap status order, apa yang dilihat tiap penampil, tombol apa yang ditawarkan, endpoint mana yang dipanggil, dan kapan tombol itu muncul.
 
@@ -127,7 +127,7 @@ Aturan:
 |---|---|---|---|
 | C | "Pekerja sudah tiba" | Ajukan komplain | `POST /orders/:id/disputes` (T13) |
 | O | "Pekerja sudah tiba" | Ajukan komplain | T13 |
-| W | "Kamu sudah check-in" | **Mulai kerjakan** | `POST /orders/:id/start` (T12) |
+| W | "Kamu sudah tiba di lokasi" | **Mulai kerjakan** | `POST /orders/:id/start` (T12) |
 | A | Baca saja | | |
 
 Mulai dari status ini, **pembatalan tidak tersedia lagi** untuk siapa pun. Jalurnya komplain (State Machine Bagian 6).
@@ -159,7 +159,7 @@ Aturan kode verifikasi:
 | Kode | Tampilan |
 |---|---|
 | `VERIFICATION_CODE_INVALID` | "Kode salah." Tampilkan sisa percobaan kalau server mengirimnya |
-| `VERIFICATION_CODE_EXPIRED` | "Kode sudah kedaluwarsa. Minta client membuat kode baru." (D114: kode kedaluwarsa ditolak sebelum percobaan dihitung) |
+| `VERIFICATION_CODE_EXPIRED` | "Kode sudah kedaluwarsa. Minta pelanggan membuat kode baru." (D114: kode kedaluwarsa ditolak sebelum percobaan dihitung) |
 | `VERIFICATION_LOCKED` (429) | Input dikunci, hitung mundur sampai `verification_locked_until` |
 
 ### 2.8 COMPLETED
@@ -203,7 +203,7 @@ Pendamping hanya membaca (D300), tanpa aksi, data uang, maupun Pesan. Teksnya da
 | `EXPIRED` | "Penyedia tidak merespons tepat waktu" + **Pesan ulang** (tautan ke listing) | "Kedaluwarsa tanpa respons" | Tidak muncul |
 | `PAYMENT_EXPIRED` | "Batas pembayaran lewat" + **Pesan ulang** | "Client tidak membayar" | "Dibatalkan sistem" |
 | `CANCELLED` | Siapa yang membatalkan (`cancelled_by`). Kalau sudah dibayar: "Pengembalian dana sedang diproses" | Siapa yang membatalkan | "Dibatalkan" |
-| `REFUNDED` | "{Rp} sudah dikembalikan" dari `refund.amount` (D290, D297) | "Dana dikembalikan ke client" | "Dibatalkan" |
+| `REFUNDED` | "{Rp} sudah dikembalikan" dari `refund.amount` (D290, D297) | "Dana dikembalikan ke pelanggan" | "Dibatalkan" |
 
 Pesan ulang **hanya tautan** ke halaman listing. Tidak ada pembuatan order otomatis dari order lama.
 
@@ -276,8 +276,9 @@ Dialog konfirmasi pembatalan wajib menyebut akibatnya: sebelum bayar "Pesanan di
 | Form pesan | Pin lokasi layanan: dari alamat tersimpan, GPS, atau digeser manual |
 | Detail order, semua status aktif | Pin lokasi layanan |
 | `ON_THE_WAY`, sisi client | Pin lokasi layanan + penanda posisi penanggung jawab dari `order:location_update` |
-| `ON_THE_WAY`, sisi penanggung jawab | Pin lokasi layanan + posisi sendiri + tautan navigasi eksternal |
-| Status lain | Tidak ada posisi pekerja. Client tidak boleh melihat posisi pekerja di luar perjalanan |
+| `ON_THE_WAY`, sisi penanggung jawab | Pin lokasi layanan + posisi sendiri + perkiraan jarak + tautan "Buka di Google Maps" (D325) |
+| `ON_THE_WAY`, sisi pemilik | Pin lokasi layanan + penanda posisi penanggung jawab (D326) |
+| Status lain | Tidak ada posisi pekerja. Pelanggan tidak boleh melihat posisi pekerja di luar perjalanan |
 
 ---
 
@@ -414,3 +415,4 @@ Paling banyak **satu** aksi bervarian `primary` per hasil. Kalau penampil punya 
 | 1.5 | 30 November 2026 | Pendamping membaca detail tanpa field uang (D300), daftar penerima tawaran lewat `/offers` (D301). Dari sesi pra-W5 |
 | 1.6 | 30 November 2026 | Ambil untuk pemilik penerima tawaran (D308), hitung mundur bayar di kolom O (D311), ajakan batal setelah jadwal lewat (D299), kartu tawaran dari daftar server dan `order:created` di Bagian 5 (D307, D314). Dari W5a |
 | 1.7 | 30 November 2026 | Banner pendamping 2.9b dan teks DISPUTED kolom W (D318). Dari W5b |
+| 1.8 | 30 November 2026 | Teks ARRIVED kolom W sesuai glosarium, "pelanggan" pengganti "client" di teks UI, peta pemilik dan penanggung jawab di 3.5 (D325, D326). Dari W5c |
