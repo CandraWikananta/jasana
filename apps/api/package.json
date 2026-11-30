@@ -10,7 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "sim:online": "tsx scripts/sim-online.ts",
+    "sim:online": "node --import tsx scripts/sim-online.ts",
     "sim:refresh-demo": "tsx scripts/sim-refresh-demo.ts"
   },
   "dependencies": {
