@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.36 |
+| Versi | 2.37 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -678,6 +678,7 @@ Kolom akses: **P** publik, **C** client (user login), **PR** provider terverifik
 | POST | `/providers/me/type-upgrade` | PR | Ajukan perubahan `provider_type` |
 | GET | `/providers/:id` | P | Profil publik penyedia |
 | GET | `/admin/provider-applications` | A | Daftar pengajuan, filter status |
+| GET | `/admin/provider-applications/:id` | A | Detail pengajuan beserta dokumen (signed URL) dan `missing_documents`. Berlaku untuk profil usaha mana pun, sehingga dipakai juga untuk membuka dokumen permintaan naik tipe |
 | POST | `/admin/provider-applications/:id/approve` | A | Setujui, memicu pembuatan wallet **dan baris pekerja pemilik** |
 | POST | `/admin/provider-applications/:id/reject` | A | Tolak beserta alasan |
 | GET | `/admin/type-upgrade-requests` | A | Antrean pengajuan perubahan tipe |
@@ -1745,3 +1746,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.34 | 30 November 2026 | Sesi pra-W5 (register v2.63): akses baca pendamping (D300), `GET /orders/:id/offers` (D301), format `service_address` (D302) |
 | 2.35 | 30 November 2026 | `client_name` di `OrderDto` dan event `order:created` (D314, register v2.64) |
 | 2.36 | 1 Desember 2026 | `GET /settings` publik dan `order_number` di ledger (D332, register v2.67) |
+| 2.37 | 1 Desember 2026 | Baris `GET /admin/provider-applications/:id` yang sudah ada di kode (register v2.68) |

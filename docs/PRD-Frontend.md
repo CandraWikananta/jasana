@@ -281,12 +281,12 @@ Kolom render: **S** Server Component, **K** Client Component.
 | Path | Endpoint utama |
 |---|---|
 | `/admin` | Ringkasan antrean dan laporan singkat |
-| `/admin/penyedia` | `GET /admin/provider-applications`, `/approve`, `/reject` |
-| `/admin/perubahan-tipe` | `GET /admin/type-upgrade-requests`, `PATCH .../:id` |
+| `/admin/penyedia` | `GET /admin/provider-applications`, `/approve`, `/reject`, `GET /admin/provider-applications/:id` (dokumen) |
+| `/admin/perubahan-tipe` | `GET /admin/type-upgrade-requests`, `PATCH .../:id`, dokumen lewat `GET /admin/provider-applications/:id` (H201) |
 | `/admin/katalog` | CRUD `/admin/categories`, `/admin/subcategories`, `/admin/subcategories/:id/attributes` |
 | `/admin/usulan` | `GET /admin/taxonomy-requests`, `PATCH .../:id` |
-| `/admin/pencairan` | `GET /admin/withdrawals`, `/approve`, `/reject` |
-| `/admin/komplain`, `/admin/komplain/[id]` | `GET /admin/disputes`, `GET /disputes/:id`, `/review`, `/resolve` |
+| `/admin/pencairan` | `GET /admin/withdrawals`, `/approve`, `/reject`, `/sync` (Periksa status, D337) |
+| `/admin/komplain`, `/admin/komplain/[id]` | `GET /admin/disputes`, `GET /disputes/:id`, `/review`, `/resolve`, `GET /orders/:id` dan `/history` |
 | `/admin/laporan` | `GET /admin/reports/transactions`, `/providers`, `/workers`, `/revenue` |
 | `/admin/pengaturan` | `GET`, `PATCH /admin/settings` |
 
@@ -693,7 +693,8 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W5 | **Selesai** (W5a pesanan sisi usaha, W5b area pekerja, W5c alur lapangan), termasuk uji check-in di iPhone lewat HTTPS (register 4BG) | |
 | W8 | **Selesai** (W8a halaman Asisten, W8b widget dan klaim sesi) | |
 | W6 | **Selesai**, saldo dan pencairan (register 4BH) | |
-| W4, W7, W9 | Belum | |
+| W7 | W7a antrean keputusan admin **selesai** (register 4BI) | W7b: katalog, usulan, laporan, pengaturan, moderasi ulasan |
+| W4, W9 | Belum | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).
 
