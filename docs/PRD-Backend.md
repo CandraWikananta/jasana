@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.37 |
+| Versi | 2.38 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -713,7 +713,8 @@ Kolom akses: **P** publik, **C** client (user login), **PR** provider terverifik
 | POST/PATCH/DELETE | `/admin/subcategories/:id/attributes[/:attrId]` | A | CRUD atribut dinamis |
 | POST | `/taxonomy-requests` | PR | Ajukan usulan taksonomi, validasi bercabang per jenis |
 | GET | `/taxonomy-requests/mine` | PR | Usulan milik sendiri beserta statusnya |
-| GET | `/admin/taxonomy-requests` | A | Antrean usulan, dikelompokkan per sub-kategori dan atribut |
+| GET | `/admin/taxonomy-requests` | A | Antrean usulan, larik datar terurut per sub-kategori, kunci atribut, dan waktu, dengan status bawaan PENDING |
+| GET | `/admin/catalog` | A | Pohon kategori, sub-kategori, dan atribut termasuk yang nonaktif, untuk halaman katalog admin (D342) |
 | PATCH | `/admin/taxonomy-requests/:id` | A | Setujui, tolak, atau tandai `MERGED` |
 
 #### Listing, harga opsi, dan FAQ
@@ -1747,3 +1748,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.35 | 30 November 2026 | `client_name` di `OrderDto` dan event `order:created` (D314, register v2.64) |
 | 2.36 | 1 Desember 2026 | `GET /settings` publik dan `order_number` di ledger (D332, register v2.67) |
 | 2.37 | 1 Desember 2026 | Baris `GET /admin/provider-applications/:id` yang sudah ada di kode (register v2.68) |
+| 2.38 | 2 Desember 2026 | `GET /admin/catalog` (D342), `review.is_visible` di `OrderDto` (D345), deskripsi antrean usulan disesuaikan dengan kode (register v2.69) |

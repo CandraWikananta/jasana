@@ -2,7 +2,7 @@
 
 **Artefak frontend 2 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 2.18 (disetujui)**, 1 Desember 2026
+**Versi 2.19 (disetujui)**, 2 Desember 2026
 
 Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: warna, tipografi, jarak, komponen, label status, format angka dan waktu, serta glosarium. Tujuannya satu: **empat area (publik dan client, usaha, pekerja, admin) terlihat dan terbaca seperti satu produk**, walaupun dibangun dalam belasan sesi Claude Code yang terpisah.
 
@@ -323,7 +323,7 @@ Dasar komponen dari **shadcn/ui** (disalin ke `src/components/ui`, berbasis Radi
 | `Dialog` | | Konfirmasi aksi berbahaya. Di HP berubah jadi `Sheet` dari bawah. Formulir yang berisi isian kata sandi atau lebih dari satu isian dibuka **di tempat** (di dalam panelnya), bukan di Dialog, dan hanya satu formulir terbuka sekaligus (D263) |
 | `Sheet` | bawah, kanan | Filter pencarian di HP, detail cepat di admin. `overscroll-behavior: contain` |
 | `Tabs` | | Maksimal 5 tab, tinggi daftar tab 44 px. Di HP bisa digeser. Tab aktif mengikuti penanda aktif pucat (Bagian 6.4). Tab yang dipilih disimpan di query URL (Bagian 10) |
-| `Table` / `DataTable` | | Area usaha dan admin. Header `caption` kapital, angka uang rata kanan dan `tabular-nums`. (D333) Di HP tabel bergulir mendatar di dalam region yang bisa difokus, tanpa varian kartu; dipasangkan dengan `Pagination` 20 baris |
+| `Table` / `DataTable` | | Area usaha dan admin. Header `caption` kapital, angka uang rata kanan dan `tabular-nums`. (D333) Di HP tabel bergulir mendatar di dalam region yang bisa difokus, tanpa varian kartu; dipasangkan dengan `Pagination` 20 baris. Baris Total memakai `TableFooter`, angkanya dari server (D346) |
 | `Skeleton` | | Mengikuti bentuk konten yang dimuat, bukan blok abu-abu tunggal |
 | `Toast` (sonner) | sukses, error, info | Pesan maksimal satu kalimat. Posisi bawah tengah di HP, kanan bawah di desktop. Jarak bawah lewat `--toast-offset-bottom`, supaya tidak menutupi navigasi bawah |
 | `Alert` / banner | success, info, warning, destructive, neutral (D281) | Banner status di atas halaman detail order (Bagian 1.4b) |
@@ -567,6 +567,7 @@ Istilah di kolom tengah adalah satu-satunya yang dipakai di UI.
 | jenis ledger | **Dana ditahan**, **Dana cair**, **Pencairan**, **Pencairan dikembalikan**, **Pengembalian dana ke pelanggan**, **Penyesuaian admin** (D331) | ESCROW_HOLD dan kode enum lain |
 | e-KYC | **Verifikasi identitas usaha** | KYC, e-KYC |
 | taxonomy request | **Usulkan jenis jasa** atau **Usulkan pilihan** | taksonomi, atribut |
+| attribute | **Isian** (D348), di katalog admin dan editor jasa | atribut, field |
 | SPEC | **Spesifikasi** | SPEC |
 | OPTION | **Pilihan** | OPTION, varian |
 | sesi refresh token | **Perangkat aktif** | sesi, token |
@@ -974,3 +975,4 @@ Untuk sesi Claude Code yang memindahkan kode W0 dan W2 ke v2.1. Struktur kompone
 | 2.16 | 30 November 2026 | Dari W5b. Istilah "Tugas" dan "Ketersediaan" di glosarium 9.2. Tab tugas pekerja satu baris dengan label pendek (D322) |
 | 2.17 | 30 November 2026 | Dari W5c. `VerificationCodeInput` (D329) dan ukuran `lg` bar aksi di area pekerja (D323) di 6.2 |
 | 2.18 | 1 Desember 2026 | Dari W6. Tabel di HP (D333) di 6.1, batas ukuran `FileDropzone` dari server (D332) di 6.2, label jenis ledger di 9.2 (D331) |
+| 2.19 | 2 Desember 2026 | Dari W7b. Baris Total `TableFooter` di 6.1 (D346), istilah "isian" di 9.2 (D348) |
