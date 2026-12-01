@@ -121,6 +121,12 @@ export const CATALOG_STATUS_META: Record<"ACTIVE" | "INACTIVE", StatusMeta> = {
   INACTIVE: { label: "Nonaktif", tone: "neutral", icon: EyeOff },
 }
 
+/** Tampilan ulasan di halaman jasa (is_visible, H183). Disembunyikan = keputusan admin, bukan galat. */
+export const REVIEW_VISIBILITY_META: Record<"VISIBLE" | "HIDDEN", StatusMeta> = {
+  VISIBLE: { label: "Tampil", tone: "success", icon: Eye },
+  HIDDEN: { label: "Disembunyikan", tone: "neutral", icon: EyeOff },
+}
+
 export const ATTRIBUTE_ROLE_LABEL: Record<AttributeRole, string> = {
   SPEC: "Spesifikasi",
   OPTION: "Pilihan",
@@ -253,4 +259,5 @@ export const ENUM_META_GROUPS: { name: string; meta: Record<string, StatusMeta> 
   { name: "Pencairan", meta: WITHDRAWAL_STATUS_META },
   { name: "Pengembalian dana", meta: REFUND_STATUS_META },
   { name: "Notifikasi email", meta: EMAIL_DELIVERY_STATUS_META },
+  { name: "Tampilan ulasan", meta: REVIEW_VISIBILITY_META },
 ]

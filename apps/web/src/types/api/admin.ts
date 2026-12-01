@@ -1,5 +1,5 @@
 import type { AttributeDataType, AttributeRole } from "./catalog"
-import type { TaxonomyRequestStatus, TaxonomyRequestType } from "./enums"
+import type { MembershipStatus, TaxonomyRequestStatus, TaxonomyRequestType } from "./enums"
 import type { ProviderVerificationStatus } from "./auth"
 import type { ProviderType } from "./provider"
 import type { Withdrawal } from "./wallet"
@@ -112,3 +112,148 @@ export interface TaxonomyRequest {
 export type TaxonomyDecisionBody =
   | { decision: "APPROVED"; admin_note?: string; definition: Record<string, unknown> }
   | { decision: "REJECTED"; admin_note: string }
+
+/** Baris GET /admin/reviews (reviews.service.ts AdminReviewDto). Komentar dan balasan teks biasa. */
+export interface AdminReview {
+  id: string
+  order_id: string
+  order_number: string
+  listing_id: string
+  listing_title: string
+  provider_profile_id: string
+  client_id: string
+  client_name: string
+  /** Nama tersamar seperti di halaman jasa; admin memakai `client_name`. */
+  reviewer_name: string
+  rating: number
+  comment: string | null
+  provider_reply: string | null
+  provider_replied_at: string | null
+  is_visible: boolean
+  created_at: string
+}
+
+/** Kunci SETTING_REGISTRY backend (settings.service.ts), urutan sama dengan GET /admin/settings. */
+export const SETTING_KEYS = [
+  "platform_fee_percentage",
+  "geolocation_radius_meters",
+  "available_now_response_minutes",
+  "scheduled_approval_hours",
+  "settlement_holding_hours",
+  "payment_window_minutes",
+  "verification_max_attempts",
+  "verification_lockout_minutes",
+  "available_now_offer_limit",
+  "worker_presence_timeout_minutes",
+  "schedule_conflict_buffer_minutes",
+  "email_retry_max_attempts",
+  "guest_chat_message_limit",
+  "guest_chat_ip_hourly_limit",
+  "guest_chat_daily_global_limit",
+  "guest_chat_session_hours",
+  "listing_faq_max_items",
+  "order_message_max_length",
+  "order_message_rate_per_minute",
+  "review_window_days",
+  "kyc_document_max_size_mb",
+  "dispute_evidence_max_size_mb",
+  "orphan_upload_cleanup_hours",
+  "withdrawal_min_amount",
+  "withdrawal_admin_fee",
+] as const
+export type SettingKey = (typeof SETTING_KEYS)[number]
+
+/** Satu butir GET /admin/settings (PRD Backend 4.4). `description` versi backend, tidak ditampilkan (setting-meta.ts). */
+export interface SettingDto {
+  key: SettingKey
+  value: number
+  default_value: number
+  min: number
+  max: number
+  description: string
+  source: "DATABASE" | "DEFAULT"
+  updated_by: { id: string; full_name: string } | null
+  updated_at: string | null
+}
+
+export type SettingsPatch = Partial<Record<SettingKey, number>>
+
+/** Periode laporan admin, hari kalender WITA inklusif (D180, D200). */
+export interface ReportPeriod {
+  from: string
+  to: string
+  timezone: "WITA"
+  days: number
+}
+
+export interface ReportData<Row, Totals> {
+  period: ReportPeriod
+  rows: Row[]
+  totals: Totals
+}
+
+export const TRANSACTION_KEYS = [
+  "order_masuk",
+  "order_masuk_available_now",
+  "order_masuk_scheduled",
+  "order_dibayar",
+  "nilai_dibayar",
+  "order_selesai",
+  "order_batal",
+  "order_direfund",
+] as const
+export type TransactionFigures = Record<(typeof TRANSACTION_KEYS)[number], number>
+export type TransactionRow = { tanggal: string } & TransactionFigures
+
+export const REVENUE_KEYS = [
+  "jumlah_order",
+  "nilai_harga_dasar",
+  "nilai_opsi_tambahan",
+  "nilai_transaksi",
+  "fee_dipungut",
+  "fee_dikembalikan",
+  "pendapatan_bersih",
+  "dana_dilepas_ke_penyedia",
+  "dikembalikan_ke_client",
+] as const
+export type RevenueFigures = Record<(typeof REVENUE_KEYS)[number], number>
+export type RevenueRow = { tanggal: string } & RevenueFigures
+
+export interface ProviderFigures {
+  order_masuk: number
+  order_diterima: number
+  order_ditolak: number
+  order_selesai: number
+  sla_miss: number
+  persen_sla_miss: number | null
+  order_disengketakan: number
+  nilai_transaksi_settled: number
+  dana_dilepas: number
+}
+export interface ProviderReportRow extends ProviderFigures {
+  provider_profile_id: string
+  business_name: string | null
+  provider_type: ProviderType
+  rating_average_saat_ini: number
+  rating_count_saat_ini: number
+}
+
+export interface WorkerFigures {
+  order_selesai_sebagai_pj: number
+  tawaran_masuk: number
+  tawaran_ditolak: number
+  sla_miss: number
+  checkin_total: number
+  checkin_valid: number
+  persen_sla_miss: number | null
+  persen_valid: number | null
+  rata_jarak_meter: number | null
+  rata_akurasi_gps: number | null
+}
+export interface WorkerReportRow extends WorkerFigures {
+  worker_id: string
+  display_name: string
+  membership_status: MembershipStatus
+  provider_profile_id: string
+  business_name: string | null
+}

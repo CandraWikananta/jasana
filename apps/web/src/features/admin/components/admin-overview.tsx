@@ -2,11 +2,13 @@
 
 import { Landmark, MessageSquareWarning, Repeat, Store, type LucideIcon } from "lucide-react"
 import Link from "next/link"
+import { useState } from "react"
 import { LINK_CLASS } from "@/components/shared/link-class"
 import { Skeleton } from "@/components/ui/skeleton"
-import { formatAngka } from "@/lib/format"
+import { formatAngka, formatRupiah } from "@/lib/format"
+import { bulanWita, tanggalWita } from "@/lib/time"
 import type { AdminQueue } from "../api"
-import { useQueueCount } from "../queries"
+import { useQueueCount, useReport } from "../queries"
 
 interface Count {
   queue: AdminQueue
@@ -41,7 +43,7 @@ const CARDS: { title: string; icon: LucideIcon; counts: Count[] }[] = [
   },
 ]
 
-/** /admin: ringkasan antrean (PRD Frontend 4.2). Laporan singkat menyusul di W7b. */
+/** /admin: ringkasan antrean dan laporan singkat bulan berjalan (PRD Frontend 4.2). */
 export function AdminOverview() {
   return (
     <div className="flex w-full flex-col gap-6">
@@ -63,6 +65,7 @@ export function AdminOverview() {
           </li>
         ))}
       </ul>
+      <MonthSummary />
     </div>
   )
 }
@@ -85,4 +88,64 @@ function QueueCount({ count }: { count: Count }) {
       <span className="text-sm text-muted-foreground underline-offset-4 group-hover:underline">{count.label}</span>
     </Link>
   )
+}
+
+/**
+ * Laporan singkat (usulan D baru W7b): empat angka bulan kalender WITA berjalan, dari hari pertama sampai hari
+ * ini, diambil dari endpoint laporan yang sama dengan /admin/laporan. Angkanya tidak dihitung ulang di sini.
+ */
+function MonthSummary() {
+  const [now] = useState(() => new Date())
+  const month = bulanWita(now)
+  const period = { from: month.from, to: tanggalWita(now) }
+  const transactions = useReport("transactions", period)
+  const revenue = useReport("revenue", period)
+  const t = transactions.data?.data.totals
+  const r = revenue.data?.data.totals
+  const figures: Figure[] = [
+    { label: "Pesanan masuk", value: t && formatAngka(t.order_masuk), query: transactions },
+    { label: "Pesanan selesai", value: t && formatAngka(t.order_selesai), query: transactions },
+    { label: "Nilai dibayar", value: t && formatRupiah(t.nilai_dibayar), query: transactions },
+    { label: "Pendapatan bersih", value: r && formatRupiah(r.pendapatan_bersih), query: revenue },
+  ]
+
+  return (
+    <section aria-labelledby="judul-bulan-ini" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="judul-bulan-ini" className="text-h2 font-bold">
+          Bulan ini <span className="text-base font-normal text-muted-foreground">{month.label}</span>
+        </h2>
+        <Link href="/admin/laporan" className={`${LINK_CLASS} inline-flex min-h-11 items-center text-sm`}>
+          Lihat laporan
+        </Link>
+      </div>
+      <dl className="grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-2 md:p-5 xl:grid-cols-4">
+        {figures.map((f) => (
+          <div key={f.label} className="flex flex-col gap-1">
+            <dt className="text-sm text-muted-foreground">{f.label}</dt>
+            <dd>
+              <FigureValue figure={f} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
+interface Figure {
+  label: string
+  value: string | undefined
+  query: { isPending: boolean; refetch: () => unknown }
+}
+
+function FigureValue({ figure }: { figure: Figure }) {
+  if (figure.query.isPending) return <Skeleton className="h-9 w-32" aria-label={`Memuat ${figure.label.toLowerCase()}`} />
+  if (figure.value === undefined)
+    return (
+      <button type="button" className={`${LINK_CLASS} min-h-11 text-sm`} onClick={() => void figure.query.refetch()}>
+        Gagal dimuat, coba lagi
+      </button>
+    )
+  return <span className="text-h2 font-bold tabular-nums">{figure.value}</span>
 }

@@ -108,6 +108,8 @@ export interface OrderReview {
   provider_reply: string | null
   provider_replied_at: string | null
   created_at: string
+  /** false kalau disembunyikan admin (H183): tetap terbaca peserta order, diberi penanda. */
+  is_visible: boolean
 }
 
 /** Satu baris GET /orders/:id/history (orders.mapper.ts toHistoryDto), urut naik dari server. */

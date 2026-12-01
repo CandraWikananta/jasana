@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query"
 import { qk } from "@/lib/query-keys"
-import type { ResolveDisputeBody, TaxonomyDecisionBody } from "@/types/api/admin"
+import type { ResolveDisputeBody, SettingsPatch, TaxonomyDecisionBody } from "@/types/api/admin"
 import type { ProviderVerificationStatus } from "@/types/api/auth"
 import type { TaxonomyRequestStatus, TaxonomyRequestType } from "@/types/api/enums"
 import {
@@ -13,6 +13,13 @@ import {
   createCategory,
   createSubcategory,
   decideTaxonomyRequest,
+  getReport,
+  getSettings,
+  listReviews,
+  patchSettings,
+  setReviewVisibility,
+  type ReportKind,
+  type ReportPeriodQuery,
   getCatalog,
   listTaxonomyRequests,
   updateAttribute,
@@ -101,3 +108,21 @@ export const useTaxonomyRequests = (status: TaxonomyRequestStatus | null, type: 
   useQuery({ queryKey: qk.admin.taxonomy(status, type, p), queryFn: () => listTaxonomyRequests(status, type, p), ...page })
 export const useDecideTaxonomyRequest = () =>
   useAdminMutation((id: string, body: TaxonomyDecisionBody) => decideTaxonomyRequest(id, body), CATALOG_KEYS)
+
+// W7b tahap 2: ulasan. Rating jasa dan penyedia dihitung ulang server, jadi cache jasa publik ikut disegarkan.
+export const useAdminReviews = (visible: boolean | null, p: number) =>
+  useQuery({ queryKey: qk.admin.reviews(visible, p), queryFn: () => listReviews(visible, p), ...page })
+export const useSetReviewVisibility = () =>
+  useAdminMutation((id: string, isVisible: boolean) => setReviewVisibility(id, isVisible), [qk.listings.all])
+
+/** Laporan per periode WITA. Tanpa placeholder: angka periode lama tidak boleh tampil di bawah judul periode baru. */
+export const useReport = <K extends ReportKind>(kind: K, period: ReportPeriodQuery | null, p = 1) =>
+  useQuery({
+    queryKey: qk.admin.report(kind, period?.from ?? "", period?.to ?? "", p),
+    queryFn: () => getReport(kind, period!, p),
+    enabled: period !== null,
+  })
+
+export const useAdminSettings = () => useQuery({ queryKey: qk.admin.settings, queryFn: getSettings })
+/** Satu PATCH atomik (D199). Parameter publik (usulan D332) ikut disegarkan. */
+export const usePatchSettings = () => useAdminMutation((patch: SettingsPatch) => patchSettings(patch), [qk.publicSettings])

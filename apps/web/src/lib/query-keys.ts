@@ -62,6 +62,10 @@ export const qk = {
     /** Pohon katalog lengkap termasuk yang nonaktif (W7b). */
     catalog: ["admin", "catalog"] as const,
     taxonomy: (status: string | null, type: string | null, page: number) => ["admin", "taxonomy", status, type, page] as const,
+    reviews: (visible: boolean | null, page: number) => ["admin", "reviews", visible, page] as const,
+    /** Laporan per jenis dan periode WITA; ringkasan /admin memakai kunci yang sama untuk bulan berjalan. */
+    report: (kind: string, from: string, to: string, page: number) => ["admin", "report", kind, from, to, page] as const,
+    settings: ["admin", "settings"] as const,
   },
   categories: ["categories"] as const,
   attributes: (subcategoryId: string) => ["subcategories", subcategoryId, "attributes"] as const,

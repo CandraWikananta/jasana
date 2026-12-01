@@ -28,6 +28,11 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return <tbody data-slot="table-body" className={cn("[&_tr:last-child]:border-0", className)} {...props} />
 }
 
+// Baris Total laporan admin (W7b): tebal dan berlatar seperti header, supaya terpisah dari baris harian.
+function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
+  return <tfoot data-slot="table-footer" className={cn("border-t border-border bg-muted/50 font-semibold [&>tr]:last:border-b-0", className)} {...props} />
+}
+
 function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return <tr data-slot="table-row" className={cn("border-b border-border", className)} {...props} />
 }
@@ -57,4 +62,4 @@ function TableCell({ className, numeric, ...props }: React.ComponentProps<"td"> 
   )
 }
 
-export { Table, TableHeader, TableBody, TableHead, TableRow, TableCell }
+export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell }

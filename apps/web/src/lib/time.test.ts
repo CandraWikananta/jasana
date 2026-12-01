@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { formatJam, formatTanggal, formatTanggalJam, tanggalWita, witaToIso } from "./time"
+import { bulanWita, dariKunciBulan, formatJam, formatTanggal, formatTanggalJam, formatTanggalKalender, pilihanBulanWita, tanggalWita, witaToIso } from "./time"
 
 describe("format waktu WITA", () => {
   it("contoh Design System Bagian 8", () => {
@@ -42,5 +42,52 @@ describe("witaToIso tidak bergantung zona waktu proses", () => {
     expect(witaToIso("2026-11-20", "")).toBeNull()
     expect(witaToIso("2026-02-30", "10:00")).toBeNull()
     expect(witaToIso("2026-11-20", "24:00")).toBeNull()
+  })
+})
+
+describe("bulan WITA untuk laporan admin", () => {
+  it("30 Nov 16.00 UTC sudah 1 Desember WITA, jadi bulannya Desember", () => {
+    expect(bulanWita(new Date("2026-11-30T16:00:00.000Z"))).toEqual({
+      kunci: "2026-12",
+      from: "2026-12-01",
+      to: "2026-12-31",
+      label: "Desember 2026",
+    })
+  })
+
+  it("semenit sebelumnya masih November", () => {
+    expect(bulanWita(new Date("2026-11-30T15:59:59.999Z")).kunci).toBe("2026-11")
+  })
+
+  it("31 Des 15.59 UTC masih Desember, 16.00 UTC sudah Januari tahun berikutnya", () => {
+    expect(bulanWita(new Date("2026-12-31T15:59:59.000Z")).kunci).toBe("2026-12")
+    expect(bulanWita(new Date("2026-12-31T16:00:00.000Z"))).toMatchObject({ kunci: "2027-01", from: "2027-01-01", to: "2027-01-31" })
+  })
+
+  it("mundur melewati pergantian tahun", () => {
+    const now = new Date("2027-01-10T04:00:00.000Z")
+    expect(bulanWita(now, 1).kunci).toBe("2026-12")
+    expect(bulanWita(now, 13).kunci).toBe("2025-12")
+  })
+
+  it("Februari kabisat 29 hari, bukan kabisat 28", () => {
+    expect(dariKunciBulan("2028-02")?.to).toBe("2028-02-29")
+    expect(dariKunciBulan("2027-02")?.to).toBe("2027-02-28")
+    expect(dariKunciBulan("2026-11")?.to).toBe("2026-11-30")
+  })
+
+  it("kunci bulan tidak sah ditolak", () => {
+    for (const kunci of ["2026-13", "2026-00", "2026-1", "26-12", "", "2026-12-01"]) expect(dariKunciBulan(kunci)).toBeNull()
+  })
+
+  it("dua belas pilihan, bulan berjalan lebih dulu", () => {
+    const pilihan = pilihanBulanWita(new Date("2026-12-01T02:00:00.000Z"))
+    expect(pilihan).toHaveLength(12)
+    expect(pilihan[0]!.kunci).toBe("2026-12")
+    expect(pilihan[11]!.kunci).toBe("2026-01")
+  })
+
+  it("tanggal kalender laporan tampil tanpa bergeser hari", () => {
+    expect(formatTanggalKalender("2026-12-01")).toBe("Sel, 1 Des 2026")
   })
 })

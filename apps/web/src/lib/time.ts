@@ -54,3 +54,62 @@ export function witaToIso(date: string, time: string): string | null {
 export function tanggalWita(at: Date): string {
   return new Date(at.getTime() + 8 * 60 * 60_000).toISOString().slice(0, 10)
 }
+
+const NAMA_BULAN = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+]
+const KUNCI_BULAN = /^(\d{4})-(0[1-9]|1[0-2])$/
+
+/** Satu bulan kalender WITA untuk periode laporan admin (D180): `from` dan `to` inklusif, `YYYY-MM-DD`. */
+export interface BulanWita {
+  /** `2026-12`, nilai `?bulan=` di URL. */
+  kunci: string
+  from: string
+  to: string
+  /** `Desember 2026` */
+  label: string
+}
+
+/** `2026-12` → Desember 2026 beserta hari pertama dan terakhirnya. Kunci tidak sah → null. */
+export function dariKunciBulan(kunci: string): BulanWita | null {
+  const match = KUNCI_BULAN.exec(kunci)
+  if (!match) return null
+  const tahun = Number(match[1])
+  const bulan = Number(match[2])
+  // Hari ke-0 bulan berikutnya = hari terakhir bulan ini, termasuk 29 Februari tahun kabisat.
+  const hariTerakhir = new Date(Date.UTC(tahun, bulan, 0)).getUTCDate()
+  return { kunci, from: `${kunci}-01`, to: `${kunci}-${String(hariTerakhir).padStart(2, "0")}`, label: `${NAMA_BULAN[bulan - 1]} ${tahun}` }
+}
+
+/**
+ * Bulan kalender WITA yang memuat `at`, mundur `mundur` bulan. Bulan dibaca dari tanggal WITA, bukan
+ * tanggal UTC atau zona perangkat: 30 Nov 16.00 UTC sudah 1 Desember WITA.
+ */
+export function bulanWita(at: Date, mundur = 0): BulanWita {
+  const hari = tanggalWita(at)
+  const indeks = Number(hari.slice(0, 4)) * 12 + Number(hari.slice(5, 7)) - 1 - mundur
+  const tahun = Math.floor(indeks / 12)
+  const bulan = (indeks % 12) + 1
+  return dariKunciBulan(`${tahun}-${String(bulan).padStart(2, "0")}`)!
+}
+
+/** Pilihan periode laporan: bulan berjalan lalu `jumlah - 1` bulan sebelumnya, terbaru dulu. */
+export function pilihanBulanWita(now: Date, jumlah = 12): BulanWita[] {
+  return Array.from({ length: jumlah }, (_, i) => bulanWita(now, i))
+}
+
+/** `Sel, 17 Nov 2026` dari tanggal kalender `YYYY-MM-DD` (WITA) tanpa jam, untuk baris laporan. */
+export function formatTanggalKalender(tanggal: string): string {
+  return formatTanggal(`${tanggal}T00:00:00+08:00`)
+}

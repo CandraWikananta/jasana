@@ -1,6 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import { EyeOff } from "lucide-react"
 import { useId, useState } from "react"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
@@ -137,7 +138,10 @@ export function ReviewForm({
   )
 }
 
-/** Ulasan sendiri dan balasan penyedia (usulan D293). Semua isi pengguna dirender sebagai teks. */
+/**
+ * Ulasan sendiri dan balasan penyedia (usulan D293). Semua isi pengguna dirender sebagai teks. Ulasan yang
+ * disembunyikan admin tetap terbaca peserta order, dengan penanda (H183).
+ */
 export function OwnReviewCard({ review }: { review: OrderReview }) {
   return (
     <section aria-labelledby="judul-ulasanmu" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 md:p-5">
@@ -147,6 +151,12 @@ export function OwnReviewCard({ review }: { review: OrderReview }) {
         </h2>
         <span className="text-sm text-muted-foreground">{formatTanggal(review.created_at)}</span>
       </div>
+      {review.is_visible === false && (
+        <p className="flex items-start gap-2 rounded-md bg-muted p-3 text-sm">
+          <EyeOff aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          Ulasan ini disembunyikan admin dan tidak tampil di halaman jasa.
+        </p>
+      )}
       <RatingStars rating={review.rating} />
       {review.comment ? (
         <p className="text-base break-words whitespace-pre-line">{review.comment}</p>

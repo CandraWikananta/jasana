@@ -1,12 +1,24 @@
 import { apiFetch } from "@/lib/api-client"
 import type {
+  AdminReview,
   AdminWithdrawal,
   ApplicationDetail,
   ApplicationSummary,
+  ProviderFigures,
+  ProviderReportRow,
+  ReportData,
+  RevenueFigures,
+  RevenueRow,
+  SettingDto,
+  SettingsPatch,
   ResolveDisputeBody,
   TaxonomyDecisionBody,
   TaxonomyRequest,
+  TransactionFigures,
+  TransactionRow,
   TypeUpgradeRequest,
+  WorkerFigures,
+  WorkerReportRow,
   WithdrawalSyncResult,
 } from "@/types/api/admin"
 import type { AdminCategory, Attribute, Category, Subcategory } from "@/types/api/catalog"
@@ -74,3 +86,32 @@ export const listTaxonomyRequests = (status: TaxonomyRequestStatus | null, type:
   apiFetch<TaxonomyRequest[]>("/admin/taxonomy-requests", { query: { status, request_type: type, page, limit: ADMIN_PAGE_SIZE } })
 export const decideTaxonomyRequest = (requestId: string, body: TaxonomyDecisionBody) =>
   send<TaxonomyRequest>("PATCH", `/admin/taxonomy-requests/${id(requestId)}`, body)
+
+// W7b tahap 2: ulasan. Filter is_visible kosong = semua ulasan.
+export const listReviews = (isVisible: boolean | null, page: number) =>
+  apiFetch<AdminReview[]>("/admin/reviews", { query: { is_visible: isVisible === null ? null : String(isVisible), page, limit: ADMIN_PAGE_SIZE } })
+export const setReviewVisibility = (reviewId: string, isVisible: boolean) =>
+  send<AdminReview>("PATCH", `/admin/reviews/${id(reviewId)}/visibility`, { is_visible: isVisible })
+
+// Laporan (D180, D200): from dan to hari kalender WITA inklusif.
+export interface ReportPeriodQuery {
+  from: string
+  to: string
+}
+export interface ReportResults {
+  transactions: ReportData<TransactionRow, TransactionFigures>
+  revenue: ReportData<RevenueRow, RevenueFigures>
+  providers: ReportData<ProviderReportRow, ProviderFigures>
+  workers: ReportData<WorkerReportRow, WorkerFigures>
+}
+export type ReportKind = keyof ReportResults
+
+/** Penyedia dan pekerja terpaginasi (`meta.total` = jumlah entitas); transaksi dan pendapatan satu baris per hari. */
+export const getReport = <K extends ReportKind>(kind: K, period: ReportPeriodQuery, page: number) =>
+  apiFetch<ReportResults[K]>(`/admin/reports/${kind}`, {
+    query: { from: period.from, to: period.to, ...(kind === "providers" || kind === "workers" ? { page, limit: ADMIN_PAGE_SIZE } : {}) },
+  })
+
+// Parameter sistem (D181, D198, D199): satu PATCH atomik untuk seluruh perubahan.
+export const getSettings = async () => (await apiFetch<SettingDto[]>("/admin/settings")).data
+export const patchSettings = (patch: SettingsPatch) => send<SettingDto[]>("PATCH", "/admin/settings", patch)

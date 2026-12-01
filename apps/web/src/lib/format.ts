@@ -60,3 +60,15 @@ export function formatUkuranBerkas(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
   return `${satuDesimal.format(bytes / (1024 * 1024))} MB`
 }
+
+const duaDesimal = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 })
+
+/** Persen laporan admin `12,5%`, dua desimal paling banyak seperti dari server. */
+export function formatPersen(value: number): string {
+  return `${duaDesimal.format(value)}%`
+}
+
+/** Ukuran laporan dalam meter `12,34 m`: rata-rata jarak dan akurasi GPS check-in, tanpa dibulatkan ke km. */
+export function formatMeter(value: number): string {
+  return `${duaDesimal.format(value)} m`
+}

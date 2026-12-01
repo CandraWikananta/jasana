@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatDelta, formatDurasi, formatJarak, formatNilaiAtribut, formatRating, formatRupiah, formatSisa, formatUkuranBerkas } from "./format"
+import { formatDelta, formatDurasi, formatJarak, formatMeter, formatPersen, formatNilaiAtribut, formatRating, formatRupiah, formatSisa, formatUkuranBerkas } from "./format"
 
 describe("formatRupiah", () => {
   it("memformat integer rupiah tanpa spasi", () => {
@@ -78,5 +78,14 @@ describe("formatUkuranBerkas", () => {
     expect(formatUkuranBerkas(10)).toBe("1 KB")
     expect(formatUkuranBerkas(240 * 1024)).toBe("240 KB")
     expect(formatUkuranBerkas(1.25 * 1024 * 1024)).toBe("1,3 MB")
+  })
+})
+
+describe("formatPersen dan formatMeter (laporan admin)", () => {
+  it("dua desimal paling banyak, koma desimal", () => {
+    expect(formatPersen(12.5)).toBe("12,5%")
+    expect(formatPersen(33.33)).toBe("33,33%")
+    expect(formatPersen(100)).toBe("100%")
+    expect(formatMeter(1234.56)).toBe("1.234,56 m")
   })
 })
