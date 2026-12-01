@@ -406,6 +406,33 @@ describe.skipIf(!hasTestDatabase)('katalog', () => {
       expect((await publicGet(`/categories/${categoryId}/subcategories`)).status).toBe(404);
     });
 
+    it('GET /admin/catalog memuat kategori, sub-kategori, atribut, dan option nonaktif (W7b)', async () => {
+      const categoryId = await newCategory();
+      const subcategoryId = await newSubcategory(categoryId);
+      const created = await adminCall('post', `/subcategories/${subcategoryId}/attributes`).send(selectOption);
+      expect(created.status, JSON.stringify(created.body)).toBe(201);
+      const attributeId = created.body.data.id;
+      await adminCall('patch', `/subcategories/${subcategoryId}/attributes/${attributeId}`).send({
+        options: [{ value: 'Sedan' }, { value: 'SUV', is_active: false }],
+      });
+      await adminCall('delete', `/subcategories/${subcategoryId}`);
+      await adminCall('delete', `/categories/${categoryId}`);
+
+      const res = await request(app).get('/api/v1/admin/catalog').set(...auth(admin));
+      expect(res.status).toBe(200);
+      const category = res.body.data.find((c: { id: string }) => c.id === categoryId);
+      expect(category.is_active).toBe(false);
+      expect(category.subcategories).toHaveLength(1);
+      expect(category.subcategories[0]).toMatchObject({ id: subcategoryId, is_active: false });
+      expect(category.subcategories[0].attributes[0]).toMatchObject({
+        id: attributeId,
+        options: [
+          { value: 'Sedan', is_active: true, duration_minutes: null },
+          { value: 'SUV', is_active: false, duration_minutes: null },
+        ],
+      });
+    });
+
     it('slug kembar 422, harga acuan min melebihi max 422 juga lewat PATCH', async () => {
       const categoryId = await newCategory();
       const category = await prisma.category.findUniqueOrThrow({ where: { id: categoryId } });
@@ -439,6 +466,8 @@ describe.skipIf(!hasTestDatabase)('katalog', () => {
     expect((await request(app).post('/api/v1/admin/categories').send(body)).status).toBe(401);
     expect((await request(app).post('/api/v1/admin/categories').set(...auth(client)).send(body)).status).toBe(403);
     expect((await request(app).post('/api/v1/admin/categories').set(...auth(provider.owner)).send(body)).status).toBe(403);
+    expect((await request(app).get('/api/v1/admin/catalog')).status).toBe(401);
+    expect((await request(app).get('/api/v1/admin/catalog').set(...auth(client))).status).toBe(403);
     expect((await publicGet('/categories')).status).toBe(200);
     expect((await publicGet('/subcategories/bukan-uuid/attributes')).status).toBe(422);
   });
