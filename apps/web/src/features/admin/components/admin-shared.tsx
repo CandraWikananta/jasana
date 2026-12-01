@@ -37,7 +37,10 @@ export function useQueueParams<S extends string>(allowed: readonly S[], fallback
   const href = (next: { status?: S | null; page?: number }) => {
     const s = next.status === undefined ? status : next.status
     const p = next.page ?? 1
-    const query = new URLSearchParams()
+    // Parameter lain (misalnya `?jenis=` di /admin/usulan) dipertahankan.
+    const query = new URLSearchParams(params)
+    query.delete("status")
+    query.delete("halaman")
     if (s !== fallback) query.set("status", s ?? ALL)
     if (p > 1) query.set("halaman", String(p))
     const qs = query.toString()

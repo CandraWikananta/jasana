@@ -4,6 +4,7 @@
 export type MembershipStatus = "PENDING" | "ACTIVE" | "REJECTED" | "RESIGNED"
 export type ListingStatus = "DRAFT" | "ACTIVE" | "INACTIVE" | "SUSPENDED"
 export type TaxonomyRequestStatus = "PENDING" | "APPROVED" | "REJECTED" | "MERGED"
+export type TaxonomyRequestType = "NEW_SUBCATEGORY" | "NEW_ATTRIBUTE" | "NEW_ATTRIBUTE_OPTION"
 export type DisputeStatus = "OPEN" | "UNDER_REVIEW" | "RESOLVED_REFUND" | "RESOLVED_RELEASE" | "RESOLVED_PARTIAL" | "CLOSED"
 export type WithdrawalStatus = "REQUESTED" | "APPROVED" | "DISBURSING" | "COMPLETED" | "REJECTED" | "FAILED" | "REVERSED"
 export type RefundStatus = "REQUESTED" | "PROCESSING" | "COMPLETED" | "FAILED"

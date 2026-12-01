@@ -99,6 +99,7 @@ const ADMIN_MESSAGES: Partial<Record<ErrorCode, string>> = {
   PROVIDER_STATE_CONFLICT: "Pengajuan ini sudah diproses atau datanya belum lengkap. Halaman diperbarui.",
   WORKER_MEMBERSHIP_CONFLICT: "Pemohon masih pekerja aktif di usaha lain, jadi pengajuannya belum bisa disetujui.",
   ORDER_TRANSITION_NOT_ALLOWED: "Status pesanan ini sudah berubah atau belum dibayar lunas. Halaman diperbarui.",
+  TAXONOMY_REQUEST_STATE_CONFLICT: "Usulan ini sudah diputus sebelumnya. Halaman diperbarui.",
 }
 
 export function getAdminErrorMessage(code: string | null | undefined): string {

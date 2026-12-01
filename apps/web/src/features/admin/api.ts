@@ -4,10 +4,14 @@ import type {
   ApplicationDetail,
   ApplicationSummary,
   ResolveDisputeBody,
+  TaxonomyDecisionBody,
+  TaxonomyRequest,
   TypeUpgradeRequest,
   WithdrawalSyncResult,
 } from "@/types/api/admin"
+import type { AdminCategory, Attribute, Category, Subcategory } from "@/types/api/catalog"
 import type { DisputeDto } from "@/types/api/dispute"
+import type { TaxonomyRequestStatus, TaxonomyRequestType } from "@/types/api/enums"
 import type { ProviderVerificationStatus } from "@/types/api/auth"
 import type { Withdrawal } from "@/types/api/wallet"
 
@@ -49,3 +53,24 @@ export const rejectApplication = (profileId: string, reason: string) =>
 export const listTypeUpgrades = (page: number) => list<TypeUpgradeRequest>("/admin/type-upgrade-requests", null, page)
 export const decideTypeUpgrade = (profileId: string, body: { decision: "APPROVED" } | { decision: "REJECTED"; reason: string }) =>
   apiFetch<unknown>(`/admin/type-upgrade-requests/${id(profileId)}`, { method: "PATCH", body: JSON.stringify(body) }).then((r) => r.data)
+
+// W7b: katalog. GET admin memuat yang nonaktif; GET publik tidak.
+const send = <T>(method: "POST" | "PATCH", path: string, body: unknown) =>
+  apiFetch<T>(path, { method, body: JSON.stringify(body) }).then((r) => r.data)
+
+export const getCatalog = async () => (await apiFetch<AdminCategory[]>("/admin/catalog")).data
+export const createCategory = (body: Record<string, unknown>) => send<Category>("POST", "/admin/categories", body)
+export const updateCategory = (categoryId: string, body: Record<string, unknown>) =>
+  send<Category>("PATCH", `/admin/categories/${id(categoryId)}`, body)
+export const createSubcategory = (body: Record<string, unknown>) => send<Subcategory>("POST", "/admin/subcategories", body)
+export const updateSubcategory = (subcategoryId: string, body: Record<string, unknown>) =>
+  send<Subcategory>("PATCH", `/admin/subcategories/${id(subcategoryId)}`, body)
+export const createAttribute = (subcategoryId: string, body: Record<string, unknown>) =>
+  send<Attribute>("POST", `/admin/subcategories/${id(subcategoryId)}/attributes`, body)
+export const updateAttribute = (subcategoryId: string, attributeId: string, body: Record<string, unknown>) =>
+  send<Attribute>("PATCH", `/admin/subcategories/${id(subcategoryId)}/attributes/${id(attributeId)}`, body)
+
+export const listTaxonomyRequests = (status: TaxonomyRequestStatus | null, type: TaxonomyRequestType | null, page: number) =>
+  apiFetch<TaxonomyRequest[]>("/admin/taxonomy-requests", { query: { status, request_type: type, page, limit: ADMIN_PAGE_SIZE } })
+export const decideTaxonomyRequest = (requestId: string, body: TaxonomyDecisionBody) =>
+  send<TaxonomyRequest>("PATCH", `/admin/taxonomy-requests/${id(requestId)}`, body)

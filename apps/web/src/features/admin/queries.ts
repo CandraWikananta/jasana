@@ -1,13 +1,23 @@
 "use client"
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query"
 import { qk } from "@/lib/query-keys"
-import type { ResolveDisputeBody } from "@/types/api/admin"
+import type { ResolveDisputeBody, TaxonomyDecisionBody } from "@/types/api/admin"
 import type { ProviderVerificationStatus } from "@/types/api/auth"
+import type { TaxonomyRequestStatus, TaxonomyRequestType } from "@/types/api/enums"
 import {
   approveApplication,
   approveWithdrawal,
   countQueue,
+  createAttribute,
+  createCategory,
+  createSubcategory,
+  decideTaxonomyRequest,
+  getCatalog,
+  listTaxonomyRequests,
+  updateAttribute,
+  updateCategory,
+  updateSubcategory,
   decideTypeUpgrade,
   getApplication,
   listApplications,
@@ -43,17 +53,15 @@ export const useApplication = (id: string | null) =>
  * Tanpa optimistic update (aturan web 4): setelah server menjawab, seluruh antrean admin dan detail komplain
  * diambil ulang. Detail pesanan ikut, karena putusan komplain memindahkan order ke SETTLED atau REFUNDED.
  */
-function useAdminMutation<A extends unknown[], R>(fn: (...args: A) => Promise<R>) {
+function useAdminMutation<A extends unknown[], R>(fn: (...args: A) => Promise<R>, extraKeys: readonly QueryKey[] = []) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (args: A) => fn(...args),
     // onSettled: approve yang dibalas 502 tetap mengubah baris (APPROVED + failure_code, D138).
     onSettled: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: qk.admin.all }),
-        client.invalidateQueries({ queryKey: ["disputes"] }),
-        client.invalidateQueries({ queryKey: qk.orders.all }),
-      ]),
+      Promise.all(
+        [qk.admin.all, ["disputes"], qk.orders.all, ...extraKeys].map((queryKey) => client.invalidateQueries({ queryKey })),
+      ),
   })
 }
 
@@ -66,3 +74,30 @@ export const useApproveApplication = () => useAdminMutation((id: string) => appr
 export const useRejectApplication = () => useAdminMutation((id: string, reason: string) => rejectApplication(id, reason))
 export const useDecideTypeUpgrade = () =>
   useAdminMutation((id: string, reason: string | null) => decideTypeUpgrade(id, reason === null ? { decision: "APPROVED" } : { decision: "REJECTED", reason }))
+
+// W7b: katalog. Cache katalog publik (kategori di /cari, atribut di formulir pesan) ikut disegarkan.
+const CATALOG_KEYS = [qk.categories, ["subcategories"]] as const
+
+export const useAdminCatalog = () => useQuery({ queryKey: qk.admin.catalog, queryFn: getCatalog })
+export const useSaveCategory = () =>
+  useAdminMutation(
+    (categoryId: string | null, body: Record<string, unknown>) => (categoryId ? updateCategory(categoryId, body) : createCategory(body)),
+    CATALOG_KEYS,
+  )
+export const useSaveSubcategory = () =>
+  useAdminMutation(
+    (subcategoryId: string | null, body: Record<string, unknown>) =>
+      subcategoryId ? updateSubcategory(subcategoryId, body) : createSubcategory(body),
+    CATALOG_KEYS,
+  )
+export const useSaveAttribute = () =>
+  useAdminMutation(
+    (subcategoryId: string, attributeId: string | null, body: Record<string, unknown>) =>
+      attributeId ? updateAttribute(subcategoryId, attributeId, body) : createAttribute(subcategoryId, body),
+    CATALOG_KEYS,
+  )
+
+export const useTaxonomyRequests = (status: TaxonomyRequestStatus | null, type: TaxonomyRequestType | null, p: number) =>
+  useQuery({ queryKey: qk.admin.taxonomy(status, type, p), queryFn: () => listTaxonomyRequests(status, type, p), ...page })
+export const useDecideTaxonomyRequest = () =>
+  useAdminMutation((id: string, body: TaxonomyDecisionBody) => decideTaxonomyRequest(id, body), CATALOG_KEYS)

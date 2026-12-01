@@ -1,3 +1,5 @@
+import type { AttributeDataType, AttributeRole } from "./catalog"
+import type { TaxonomyRequestStatus, TaxonomyRequestType } from "./enums"
 import type { ProviderVerificationStatus } from "./auth"
 import type { ProviderType } from "./provider"
 import type { Withdrawal } from "./wallet"
@@ -76,3 +78,37 @@ export type DisputeDecision = "RELEASE" | "PARTIAL" | "REFUND"
 export type ResolveDisputeBody =
   | { decision: "RELEASE" | "REFUND"; resolution_note: string }
   | { decision: "PARTIAL"; resolution_note: string; refund_amount: number }
+
+/** Usulan taksonomi (taxonomy.service.ts toDto). Larik datar, diurutkan per sub-kategori dan atribut. */
+export interface TaxonomyRequest {
+  id: string
+  request_type: TaxonomyRequestType
+  status: TaxonomyRequestStatus
+  provider: { id: string; name: string }
+  category: { id: string; name: string } | null
+  subcategory: { id: string; name: string } | null
+  attribute_key: string | null
+  proposed_name: string
+  work_description: string | null
+  price_factors: string | null
+  common_questions: string | null
+  duration_min_minutes: number | null
+  duration_max_minutes: number | null
+  booking_mode_suggestion: "SCHEDULED" | "AVAILABLE_NOW" | "BOTH" | null
+  market_price_min: number | null
+  market_price_max: number | null
+  proposed_role: AttributeRole | null
+  proposed_data_type: AttributeDataType | null
+  affects_price: boolean | null
+  proposed_options: string | null
+  reason: string | null
+  admin_note: string | null
+  resulting_id: string | null
+  reviewed_at: string | null
+  created_at: string
+}
+
+/** Body PATCH /admin/taxonomy-requests/:id. MERGED belum dipakai UI (W7b). */
+export type TaxonomyDecisionBody =
+  | { decision: "APPROVED"; admin_note?: string; definition: Record<string, unknown> }
+  | { decision: "REJECTED"; admin_note: string }

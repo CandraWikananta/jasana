@@ -30,9 +30,11 @@ import type {
   PayoutBankCode,
   RefundStatus,
   TaxonomyRequestStatus,
+  TaxonomyRequestType,
   WalletTransactionType,
   WithdrawalStatus,
 } from "@/types/api/enums"
+import type { AttributeDataType, AttributeRole, PricingMode } from "@/types/api/catalog"
 import type { DisputeCategory } from "@/types/api/dispute"
 import type { PriceUnit, SearchSort } from "@/types/api/listing"
 import type { ProviderType } from "@/types/api/provider"
@@ -102,6 +104,41 @@ export const TAXONOMY_REQUEST_STATUS_META: Record<TaxonomyRequestStatus, StatusM
   APPROVED: { label: "Disetujui", tone: "success", icon: CircleCheck },
   REJECTED: { label: "Ditolak", tone: "destructive", icon: CircleX },
   MERGED: { label: "Sudah ada", tone: "info", icon: GitMerge },
+}
+
+/**
+ * Usulan D baru (W7b): istilah katalog di UI admin. Glosarium 9.2 melarang "atribut" dan "taksonomi",
+ * jadi atribut disebut "isian", SPEC "Spesifikasi", OPTION "Pilihan", nilai options "nilai".
+ */
+export const TAXONOMY_REQUEST_TYPE_LABEL: Record<TaxonomyRequestType, string> = {
+  NEW_SUBCATEGORY: "Jenis jasa baru",
+  NEW_ATTRIBUTE: "Isian baru",
+  NEW_ATTRIBUTE_OPTION: "Nilai pilihan baru",
+}
+
+export const CATALOG_STATUS_META: Record<"ACTIVE" | "INACTIVE", StatusMeta> = {
+  ACTIVE: { label: "Aktif", tone: "success", icon: Eye },
+  INACTIVE: { label: "Nonaktif", tone: "neutral", icon: EyeOff },
+}
+
+export const ATTRIBUTE_ROLE_LABEL: Record<AttributeRole, string> = {
+  SPEC: "Spesifikasi",
+  OPTION: "Pilihan",
+}
+
+export const ATTRIBUTE_TYPE_LABEL: Record<AttributeDataType, string> = {
+  TEXT: "Teks",
+  NUMBER: "Angka",
+  BOOLEAN: "Ya atau tidak",
+  SELECT: "Pilih satu",
+  MULTISELECT: "Pilih beberapa",
+  DATE: "Tanggal",
+}
+
+export const PRICING_MODE_LABEL: Record<PricingMode, string> = {
+  NONE: "Tanpa harga",
+  FLAT_PER_OPTION: "Harga per nilai",
+  PER_UNIT: "Harga per unit",
 }
 
 // DS 7.2 hanya menyebut OPEN, UNDER_REVIEW, dan RESOLVED_*. CLOSED ada di enum backend dan diberi

@@ -59,6 +59,9 @@ export const qk = {
     /** Detail berisi signed URL dokumen e-KYC, jadi tidak disimpan setelah Sheet ditutup. */
     application: (id: string) => ["admin", "application", id] as const,
     typeUpgrades: (page: number) => ["admin", "type-upgrades", page] as const,
+    /** Pohon katalog lengkap termasuk yang nonaktif (W7b). */
+    catalog: ["admin", "catalog"] as const,
+    taxonomy: (status: string | null, type: string | null, page: number) => ["admin", "taxonomy", status, type, page] as const,
   },
   categories: ["categories"] as const,
   attributes: (subcategoryId: string) => ["subcategories", subcategoryId, "attributes"] as const,

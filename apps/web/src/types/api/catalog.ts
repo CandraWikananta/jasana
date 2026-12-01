@@ -52,3 +52,12 @@ export interface Attribute {
   is_filterable: boolean
   display_order: number
 }
+
+/** GET /admin/catalog (W7b): pohon lengkap termasuk yang nonaktif. Di sini `options` memuat opsi nonaktif. */
+export interface AdminSubcategory extends Subcategory {
+  attributes: Attribute[]
+}
+
+export interface AdminCategory extends Category {
+  subcategories: AdminSubcategory[]
+}
