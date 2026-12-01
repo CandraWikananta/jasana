@@ -70,7 +70,7 @@ describe.skipIf(!hasTestDatabase)('review (10b)', () => {
     expect(after.has_review).toBe(true);
     // Usulan D293: ulasan sendiri terbaca lagi dari detail order.
     expect(after.review).toEqual({
-      id: res.body.data.id, rating: 4, comment: 'Rapi dan tepat waktu', provider_reply: null, provider_replied_at: null, created_at: res.body.data.created_at,
+      id: res.body.data.id, rating: 4, comment: 'Rapi dan tepat waktu', provider_reply: null, provider_replied_at: null, created_at: res.body.data.created_at, is_visible: true,
     });
     expect(res.body.data).toMatchObject({ order_id: id, listing_id: w.listingId, rating: 4, comment: 'Rapi dan tepat waktu', is_visible: true, provider_reply: null });
     expect(await cache()).toEqual({ listing: [4, 1], provider: [4, 1] });
@@ -186,7 +186,13 @@ describe.skipIf(!hasTestDatabase)('review (10b)', () => {
     const hidden = await request(app).get('/api/v1/admin/reviews?is_visible=false').set(...auth(admin)).expect(200);
     expect(hidden.body.data.map((r: { id: string }) => r.id)).toEqual([hide]);
 
+    // H183: peserta order tetap membaca ulasannya, dengan penanda tersembunyi.
+    const orderReview = async () =>
+      (await request(app).get(`/api/v1/orders/${b.id}`).set(...auth(w.client)).expect(200)).body.data.review;
+    expect(await orderReview()).toMatchObject({ id: hide, is_visible: false });
+
     await visibility(hide, true).expect(200);
+    expect(await orderReview()).toMatchObject({ id: hide, is_visible: true });
     expect(await cache()).toEqual({ listing: [3.5, 2], provider: [3.5, 2] });
     expect(keep).toBeTruthy();
   });

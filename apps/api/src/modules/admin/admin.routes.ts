@@ -89,6 +89,8 @@ export function createAdminRouter(): Router {
   );
 
   // Fase 3: katalog (D72, D67). DELETE seluruhnya soft.
+  // W7b: pohon lengkap termasuk nonaktif, karena GET publik hanya yang aktif.
+  router.get('/catalog', catalog.adminCatalog);
   router.post('/categories', validate({ body: createCategorySchema }), catalog.createCategory);
   router.patch(
     '/categories/:id',

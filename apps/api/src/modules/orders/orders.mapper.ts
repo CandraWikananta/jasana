@@ -19,7 +19,7 @@ export const ORDER_INCLUDE = {
   payments: { select: PAYMENT_SELECT, orderBy: { createdAt: 'desc' }, take: 1 },
   dispute: { select: { id: true, status: true } },
   // Usulan D293: ulasan milik order ikut, supaya client bisa membaca ulasannya dan balasan penyedia setelah reload.
-  review: { select: { id: true, rating: true, comment: true, providerReply: true, providerRepliedAt: true, createdAt: true } },
+  review: { select: { id: true, rating: true, comment: true, providerReply: true, providerRepliedAt: true, createdAt: true, isVisible: true } },
   refunds: { select: { amount: true, status: true, initiatedBy: true }, orderBy: { createdAt: 'desc' } },
 } as const satisfies Prisma.OrderInclude;
 
@@ -101,6 +101,8 @@ export function toOrderDto(row: OrderRow, reviewWindowDays: number) {
           provider_reply: row.review.providerReply,
           provider_replied_at: iso(row.review.providerRepliedAt),
           created_at: row.review.createdAt.toISOString(),
+          // H183 (usulan D baru, W7b): peserta order melihat penanda kalau admin menyembunyikannya.
+          is_visible: row.review.isVisible,
         }
       : null,
     // Rumus yang sama dengan createReview (reviews.service.ts).

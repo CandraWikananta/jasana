@@ -112,6 +112,36 @@ export async function listAttributes(subcategoryId: string): Promise<AttributeDt
 }
 
 // ---------------------------------------------------------------------------
+// Admin
+// ---------------------------------------------------------------------------
+
+const catalogOrder = [{ displayOrder: 'asc' as const }, { name: 'asc' as const }];
+
+/**
+ * GET /admin/catalog (usulan D baru, W7b). Pohon lengkap TERMASUK yang
+ * nonaktif: tanpa ini sub-kategori hasil usulan (D88, lahir nonaktif) dan
+ * option nonaktif tidak bisa dilihat atau diaktifkan ulang. Satu kueri.
+ */
+export async function listCatalogForAdmin() {
+  const rows = await prisma.category.findMany({
+    orderBy: catalogOrder,
+    include: {
+      subcategories: {
+        orderBy: catalogOrder,
+        include: { attributes: { orderBy: [{ displayOrder: 'asc' }, { label: 'asc' }] } },
+      },
+    },
+  });
+  return rows.map((category) => ({
+    ...toCategoryDto(category),
+    subcategories: category.subcategories.map((sub) => ({
+      ...toSubcategoryDto(sub),
+      attributes: sub.attributes.map((attribute) => toAttributeDto(attribute)),
+    })),
+  }));
+}
+
+// ---------------------------------------------------------------------------
 // Cache sub-kategori aktif untuk prompt chatbot (PRD, cache TTL 5 menit)
 // ---------------------------------------------------------------------------
 

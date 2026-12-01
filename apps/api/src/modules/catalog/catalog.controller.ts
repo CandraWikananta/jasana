@@ -22,6 +22,10 @@ export const listAttributes = asyncHandler(async (req, res) => {
 
 // Admin
 
+export const adminCatalog = asyncHandler(async (_req, res) => {
+  sendOk(res, await service.listCatalogForAdmin());
+});
+
 export const createCategory = asyncHandler(async (req, res) => {
   sendCreated(res, await service.createCategory(req.body));
 });
