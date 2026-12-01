@@ -284,6 +284,8 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/admin/penyedia` | `GET /admin/provider-applications`, `/approve`, `/reject`, `GET /admin/provider-applications/:id` (dokumen) |
 | `/admin/perubahan-tipe` | `GET /admin/type-upgrade-requests`, `PATCH .../:id`, dokumen lewat `GET /admin/provider-applications/:id` (H201) |
 | `/admin/katalog` | CRUD `/admin/categories`, `/admin/subcategories`, `/admin/subcategories/:id/attributes` |
+| `/admin/katalog/[id]` | `GET /admin/catalog`, CRUD atribut dan opsi | Isian satu sub-kategori (D343) |
+| `/admin/ulasan` | `GET /admin/reviews`, `PATCH /admin/reviews/:id/visibility` | Moderasi ulasan (D345) |
 | `/admin/usulan` | `GET /admin/taxonomy-requests`, `PATCH .../:id` |
 | `/admin/pencairan` | `GET /admin/withdrawals`, `/approve`, `/reject`, `/sync` (Periksa status, D337) |
 | `/admin/komplain`, `/admin/komplain/[id]` | `GET /admin/disputes`, `GET /disputes/:id`, `/review`, `/resolve`, `GET /orders/:id` dan `/history` |
@@ -442,7 +444,7 @@ Kalau pilihan yang dibutuhkan tidak tersedia, tautan "Usulkan pilihan" membuka f
 
 ### 5.13 Ulasan
 
-Rating 1 sampai 5 dan teks, dari kartu ulasan di detail pesanan setelah COMPLETED (D294). Ulasan sendiri beserta balasan penyedia dibaca dari `OrderDto.review` (D293). Pemilik bisa membalas sekali dari halaman jasa (`POST /providers/me/reviews/:id/reply`).
+Rating 1 sampai 5 dan teks, dari kartu ulasan di detail pesanan setelah COMPLETED (D294). Ulasan sendiri beserta balasan penyedia dibaca dari `OrderDto.review` (D293). Kalau disembunyikan admin, kartu menampilkan catatan netral (D345). Pemilik bisa membalas sekali dari halaman jasa (`POST /providers/me/reviews/:id/reply`).
 
 ### 5.14 Pesan dalam Order
 
@@ -693,7 +695,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W5 | **Selesai** (W5a pesanan sisi usaha, W5b area pekerja, W5c alur lapangan), termasuk uji check-in di iPhone lewat HTTPS (register 4BG) | |
 | W8 | **Selesai** (W8a halaman Asisten, W8b widget dan klaim sesi) | |
 | W6 | **Selesai**, saldo dan pencairan (register 4BH) | |
-| W7 | W7a antrean keputusan admin **selesai** (register 4BI) | W7b: katalog, usulan, laporan, pengaturan, moderasi ulasan |
+| W7 | **Selesai** (W7a antrean keputusan, W7b pengelolaan platform; register 4BI dan 4BJ) | Antrean refund manual ditunda ke W9 (H202) |
 | W4, W9 | Belum | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).
