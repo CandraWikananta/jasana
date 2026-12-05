@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "apps/web/src/components/shared/file-dropzone.tsx"
+        ],
+        "createdAt": "2026-12-05T19:31:06.715Z",
+        "reason": "Claude: Thumbnail sets img.src from a local object URL in a React 19 ref callback (no src attribute in JSX by design, so StrictMode never leaves a revoked URL); onError falls back to an icon"
+      }
+    ]
+  }
+}

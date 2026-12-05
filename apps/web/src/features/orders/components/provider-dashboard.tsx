@@ -1,6 +1,6 @@
 "use client"
 
-import { ClipboardList, Zap } from "lucide-react"
+import { Zap } from "lucide-react"
 import Link from "next/link"
 import { Countdown } from "@/components/shared/countdown"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -14,6 +14,8 @@ import { useWallet } from "@/features/wallet/queries"
 import { getCapabilities } from "@/features/auth/capabilities"
 import { useMe } from "@/features/auth/queries"
 import { PublicProfileLink } from "@/features/providers/components/public-profile-link"
+import { RegistrationSummary } from "@/features/providers/components/registration-status"
+import { useMyProvider } from "@/features/providers/queries"
 import { ApiError } from "@/lib/api-client"
 import { getErrorMessage } from "@/lib/error-messages"
 import { useRealtimeStatus } from "@/lib/socket"
@@ -50,17 +52,26 @@ function Dashboard() {
         <h1 className="text-h1 font-bold text-balance">Usaha saya</h1>
         <PublicProfileLink />
       </header>
-      {me && verified ? (
-        <Verified me={me} />
-      ) : (
-        me && (
-          <EmptyState
-            icon={ClipboardList}
-            title="Usaha belum terverifikasi"
-            description="Pesanan dari pelanggan bisa diterima setelah admin memverifikasi usahamu."
-          />
-        )
-      )}
+      {me && verified ? <Verified me={me} /> : me && <Unverified />}
+    </div>
+  )
+}
+
+/** Usaha yang belum VERIFIED: status pendaftaran dari GET /providers/me (usulan D351), bukan endpoint pesanan yang pasti 403. */
+function Unverified() {
+  const provider = useMyProvider()
+  if (provider.isPending) return <Skeleton className="h-32 w-full max-w-2xl rounded-lg" />
+  if (provider.isError || !provider.data) {
+    return (
+      <ErrorState
+        message={getErrorMessage(provider.error instanceof ApiError ? provider.error.code : "NOT_FOUND")}
+        onRetry={() => void provider.refetch()}
+      />
+    )
+  }
+  return (
+    <div className="max-w-2xl">
+      <RegistrationSummary provider={provider.data} />
     </div>
   )
 }

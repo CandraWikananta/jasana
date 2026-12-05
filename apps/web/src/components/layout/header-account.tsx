@@ -1,7 +1,7 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
-import { Bell, Briefcase, HardHat, LogOut, ShieldCheck, ShoppingBag, UserRound, type LucideIcon } from "lucide-react"
+import { Bell, Briefcase, HardHat, LogOut, ShieldCheck, ShoppingBag, Store, UserRound, type LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { Suspense, useState } from "react"
@@ -174,6 +174,15 @@ function AccountMenu({ size }: { size: "md" | "lg" }) {
             </DropdownMenuItem>
           )
         })}
+        {/* Jalan masuk pendaftaran penyedia untuk akun tanpa profil usaha (usulan D354); selain tautan footer. */}
+        {me && !getCapabilities(me).hasProviderProfile && (
+          <DropdownMenuItem asChild>
+            <Link href="/usaha/daftar">
+              <Store aria-hidden />
+              Daftar jadi penyedia
+            </Link>
+          </DropdownMenuItem>
+        )}
         {me && <DropdownMenuSeparator />}
         <DropdownMenuItem
           disabled={leaving}

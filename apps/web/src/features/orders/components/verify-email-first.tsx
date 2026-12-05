@@ -13,9 +13,23 @@ import { getErrorMessage, retryAfterMessage } from "@/lib/error-messages"
  * "Verifikasi email dulu" (D62, PRD Frontend 4.3), dirender di /pesan sendiri supaya setelah
  * verifikasi pengguna tinggal memuat ulang halaman yang sama (usulan D279). Tombol kirim ulang hanya
  * kalau banner email (yang sudah punya tombol itu) tidak tampil, yaitu saat /auth/me masih bilang
- * terverifikasi tapi server menolak dengan 403 EMAIL_NOT_VERIFIED.
+ * terverifikasi tapi server menolak dengan 403 EMAIL_NOT_VERIFIED. Dipakai juga /usaha/daftar (W4a) dengan
+ * kalimat dan tautan kembalinya sendiri.
  */
-export function VerifyEmailFirst({ email, withResend, backHref }: { email: string; withResend: boolean; backHref: string }) {
+export function VerifyEmailFirst({
+  email,
+  withResend,
+  backHref,
+  purpose = "Pesanan baru bisa dibuat",
+  backLabel = "Kembali ke jasa",
+}: {
+  email: string
+  withResend: boolean
+  backHref: string
+  /** Awal kalimat: apa yang baru bisa dilakukan setelah email terverifikasi. */
+  purpose?: string
+  backLabel?: string
+}) {
   const resend = useMutation({ mutationFn: resendVerification })
   const error = resend.error instanceof ApiError ? resend.error : null
   return (
@@ -24,11 +38,11 @@ export function VerifyEmailFirst({ email, withResend, backHref }: { email: strin
       titleAs="h1"
       className="py-16"
       title="Verifikasi email dulu"
-      description={`Pesanan baru bisa dibuat setelah emailmu terverifikasi. Buka link yang kami kirim ke ${email}, lalu muat ulang halaman ini.`}
+      description={`${purpose} setelah emailmu terverifikasi. Buka link yang kami kirim ke ${email}, lalu muat ulang halaman ini.`}
       action={
         !withResend ? (
           <Button asChild variant="outline">
-            <Link href={backHref}>Kembali ke jasa</Link>
+            <Link href={backHref}>{backLabel}</Link>
           </Button>
         ) : (
         <div className="flex flex-col items-center gap-2">

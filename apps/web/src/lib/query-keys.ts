@@ -19,6 +19,8 @@ export const qk = {
     /** Penerima tawaran Available Now (D301), khusus pemilik. */
     offers: (id: string) => ["orders", "offers", id] as const,
   },
+  /** GET /providers/me: pendaftaran dan profil usaha milik penampil, termasuk dokumennya (W4a). */
+  providerMe: ["provider", "me"] as const,
   /** Pekerja ACTIVE usaha milik penampil, untuk dialog Terima dan pendamping. */
   providerWorkers: ["provider", "workers"] as const,
   /** Detail komplain beserta signed URL bukti (10 menit), jadi tidak disimpan lama. */

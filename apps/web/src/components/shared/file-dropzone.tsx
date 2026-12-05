@@ -1,7 +1,7 @@
 "use client"
 
 import { CircleCheck, CircleX, FileText, Image as ImageIcon, LoaderCircle, Upload } from "lucide-react"
-import { useId, useState } from "react"
+import { useCallback, useId, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { formatUkuranBerkas } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -23,6 +23,10 @@ export interface UploadItem {
  * asli yang tersembunyi secara visual, jadi bisa dijangkau Tab dan dibuka dengan Enter atau Spasi;
  * di HP cukup berfungsi sebagai tombol. Komponen ini hanya menampilkan dan mengumpulkan berkas:
  * penyaringan jenis, batas jumlah, dan unggahnya milik pemanggil.
+ *
+ * `preview` (usulan D352, PRD Frontend 5.8 "Pratinjau sebelum kirim"): berkas JPG dan PNG tampil sebagai
+ * gambar kecil dari object URL lokal; PDF tetap ikon. URL dibuat dan dilepas oleh baris berkasnya sendiri,
+ * jadi ikut dilepas saat berkas dihapus, diganti, keluar dari daftar setelah terunggah, atau halaman ditinggal.
  */
 export function FileDropzone({
   items,
@@ -34,6 +38,9 @@ export function FileDropzone({
   footer,
   disabled,
   inputRef,
+  multiple = true,
+  preview = false,
+  label,
 }: {
   items: UploadItem[]
   onAdd: (files: File[]) => void
@@ -46,6 +53,12 @@ export function FileDropzone({
   footer?: React.ReactNode
   disabled?: boolean
   inputRef?: React.Ref<HTMLInputElement>
+  /** false untuk satu berkas per isian (dokumen verifikasi identitas usaha). */
+  multiple?: boolean
+  /** Gambar kecil untuk JPG dan PNG (usulan D352). */
+  preview?: boolean
+  /** Nama aksesibel isian berkas kalau satu halaman punya beberapa area unggah. */
+  label?: string
 }) {
   const [over, setOver] = useState(false)
   const hintId = useId()
@@ -74,8 +87,9 @@ export function FileDropzone({
         <input
           ref={inputRef}
           type="file"
-          multiple
+          multiple={multiple}
           accept={accept}
+          aria-label={label}
           disabled={disabled}
           aria-describedby={hintId}
           onChange={(e) => {
@@ -98,7 +112,7 @@ export function FileDropzone({
       {items.length > 0 && (
         <ul className="flex flex-col divide-y divide-border rounded-lg border border-border" aria-label="Berkas terpilih">
           {items.map((item) => (
-            <FileRow key={item.key} item={item} onRemove={onRemove} onRetry={onRetry} disabled={disabled} />
+            <FileRow key={item.key} item={item} onRemove={onRemove} onRetry={onRetry} disabled={disabled} preview={preview} />
           ))}
         </ul>
       )}
@@ -112,16 +126,24 @@ function FileRow({
   onRemove,
   onRetry,
   disabled,
+  preview,
 }: {
   item: UploadItem
   onRemove: (key: string) => void
   onRetry?: (key: string) => void
   disabled?: boolean
+  preview?: boolean
 }) {
-  const Icon = item.file.type === "application/pdf" || /\.pdf$/i.test(item.file.name) ? FileText : ImageIcon
+  const isPdf = item.file.type === "application/pdf" || /\.pdf$/i.test(item.file.name)
+  const isImage = !isPdf && (item.file.type === "image/jpeg" || item.file.type === "image/png")
+  const Icon = isPdf ? FileText : ImageIcon
   return (
     <li className="flex items-center gap-3 px-3 py-2">
-      <Icon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+      {preview && isImage ? (
+        <Thumbnail file={item.file} />
+      ) : (
+        <Icon aria-hidden className={cn("shrink-0 text-muted-foreground", preview ? "size-10 p-2.5" : "size-5")} />
+      )}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-sm font-medium" title={item.file.name}>
           {item.file.name}
@@ -165,5 +187,35 @@ function FileRow({
         )}
       </span>
     </li>
+  )
+}
+
+/**
+ * Pratinjau dari object URL. Dibuat dan dilepas lewat ref callback (React 19 menjalankan cleanup-nya saat
+ * berkas berganti atau gambar dilepas), jadi tanpa state dan tetap benar saat StrictMode memanggilnya dua kali.
+ */
+function Thumbnail({ file }: { file: File }) {
+  // Jenis dari browser hanya tebakan dari ekstensi: berkas teks bernama .jpg gagal dimuat, jadi kembali ke ikon.
+  const [broken, setBroken] = useState(false)
+  const attach = useCallback(
+    (img: HTMLImageElement | null) => {
+      if (!img) return
+      const url = URL.createObjectURL(file)
+      img.src = url
+      return () => URL.revokeObjectURL(url)
+    },
+    [file],
+  )
+  if (broken) return <ImageIcon aria-hidden className="size-10 shrink-0 p-2.5 text-muted-foreground" />
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- object URL lokal milik browser, bukan berkas dari server
+    <img
+      ref={attach}
+      alt={file.name}
+      width={40}
+      height={40}
+      onError={() => setBroken(true)}
+      className="size-10 shrink-0 rounded-sm border border-border object-cover"
+    />
   )
 }

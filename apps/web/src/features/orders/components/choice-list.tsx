@@ -18,6 +18,7 @@ export function ChoiceRow({
   trailing,
   describedBy,
   focusMark,
+  inputRef,
 }: {
   type: "radio" | "checkbox"
   name: string
@@ -30,6 +31,8 @@ export function ChoiceRow({
   describedBy?: string
   /** Atribut penanda fokus galat dari OptionPicker. */
   focusMark?: Record<string, string>
+  /** Tujuan fokus galat formulir (ref Controller react-hook-form). */
+  inputRef?: React.Ref<HTMLInputElement>
 }) {
   return (
     <label
@@ -39,6 +42,7 @@ export function ChoiceRow({
       )}
     >
       <input
+        ref={inputRef}
         type={type}
         name={name}
         value={value}

@@ -64,6 +64,12 @@ export const PROVIDER_TYPE_LABEL: Record<ProviderType, string> = {
   BUSINESS: "Usaha",
 }
 
+/** Label tipe usaha untuk pemiliknya sendiri (pendaftaran dan profil usaha, D46): menyebut bedanya. */
+export const PROVIDER_TYPE_OWNER_LABEL: Record<ProviderType, string> = {
+  INDIVIDUAL: "Perorangan",
+  BUSINESS: "Usaha dengan pekerja",
+}
+
 /**
  * Pelaku perubahan status order, dari sisi pihak ketiga (glosarium DS 9.2). Penampil yang sama
  * dengan pelakunya disebut "kamu" oleh pemanggil.
