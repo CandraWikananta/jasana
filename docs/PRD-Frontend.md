@@ -265,7 +265,7 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/usaha/pekerja` | `GET /providers/me/workers` dan aksinya | Hanya BUSINESS. INDIVIDUAL melihat ajakan naik tipe (D47) |
 | `/usaha/saldo` | `GET /providers/me/wallet`, `/wallet/transactions`, `POST`/`GET /providers/me/withdrawals` | |
 | `/usaha/usulan` | `POST /taxonomy-requests`, `GET /taxonomy-requests/mine` | |
-| `/usaha/profil` | `PATCH /providers/me`, `POST /providers/me/type-upgrade` | Nama usaha, bio, lokasi basis, radius layanan |
+| `/usaha/profil` | `GET /providers/me`, `PATCH /providers/me`, `POST /providers/me/type-upgrade`, `POST /providers/me/kyc-documents` (dokumen naik tipe) | Nama usaha, bio, alamat dan lokasi basis, radius layanan, naik tipe. PATCH dan naik tipe hanya untuk usaha VERIFIED |
 
 #### Pekerja
 
@@ -401,9 +401,9 @@ Selama status `ON_THE_WAY`, posisi dikirim lewat event `order:location_update` (
 | Langkah | Isi | Aturan |
 |---|---|---|
 | 1. Tipe usaha | INDIVIDUAL (perorangan) atau BUSINESS (usaha dengan pekerja) | D46. Penjelasan singkat dokumen apa yang diminta tiap tipe |
-| 2. Profil usaha | Nama usaha, deskripsi, lokasi basis (pin peta), radius layanan dalam km | Field persis mengikuti skema `POST /providers/apply` dan `PATCH /providers/me` |
-| 3. Dokumen | KTP dan selfie. BUSINESS ditambah NPWP atau izin usaha | Satu unggahan per jenis dokumen, multipart (FE12). JPEG, PNG, atau PDF, maksimal 5 MB. Pratinjau sebelum kirim |
-| 4. Status | PENDING: "Sedang diperiksa admin". REJECTED: alasan penolakan. VERIFIED: ke `/usaha` | |
+| 2. Profil usaha | Nama usaha, deskripsi, alamat basis (opsional), lokasi basis (pin peta), radius layanan dalam km | Field persis mengikuti skema `POST /providers/apply` dan `PATCH /providers/me`. Lokasi basis dan radius wajib di UI (D350) |
+| 3. Dokumen | KTP dan swafoto dengan KTP. BUSINESS ditambah NPWP atau izin usaha. Sertifikat opsional (D355) | Satu unggahan per jenis dokumen, multipart (FE12). JPEG, PNG, atau PDF, batas ukuran dari `kyc_document_max_size_mb` (D332). Pratinjau gambar sebelum kirim (D352). Tidak ada tombol kirim di backend: status menjadi PENDING otomatis begitu dokumen wajib lengkap |
+| 4. Status | PENDING: "Sedang diperiksa admin". REJECTED: alasan penolakan dan cara memperbaiki. VERIFIED: ke `/usaha`. SUSPENDED: status ditangguhkan | Perbaikan setelah REJECTED berarti mengajukan ulang (`POST /providers/apply`) lalu mengunggah ulang dokumen wajib, karena dokumen putaran lama tidak dihitung |
 
 Syarat masuk: email sudah diverifikasi (D62).
 
@@ -696,7 +696,8 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W8 | **Selesai** (W8a halaman Asisten, W8b widget dan klaim sesi) | |
 | W6 | **Selesai**, saldo dan pencairan (register 4BH) | |
 | W7 | **Selesai** (W7a antrean keputusan, W7b pengelolaan platform; register 4BI dan 4BJ) | Antrean refund manual ditunda ke W9 (H202) |
-| W4, W9 | Belum | |
+| W4 | W4a pendaftaran penyedia, profil usaha, dan naik tipe **selesai** (register 4BK) | W4b editor jasa, W4c kelola pekerja dan usulan |
+| W9 | Belum | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).
 
