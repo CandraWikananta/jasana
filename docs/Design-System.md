@@ -2,7 +2,7 @@
 
 **Artefak frontend 2 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 2.19 (disetujui)**, 2 Desember 2026
+**Versi 2.20 (disetujui)**, 6 Desember 2026
 
 Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: warna, tipografi, jarak, komponen, label status, format angka dan waktu, serta glosarium. Tujuannya satu: **empat area (publik dan client, usaha, pekerja, admin) terlihat dan terbaca seperti satu produk**, walaupun dibangun dalam belasan sesi Claude Code yang terpisah.
 
@@ -374,7 +374,7 @@ Setiap input punya `name` dan atribut berikut (D248), supaya isi otomatis browse
 | `VerificationCodeInput` | (D329) `InputOTP` enam kotak, `inputMode="numeric"`, `autoComplete="one-time-code"`, label "Kode verifikasi dari pelanggan", bisa diketik dan ditempel, tanpa kirim otomatis. Tombol Verifikasi ada di `OrderActionBar` (satu pintu aksi), Enter menjalankan hal yang sama. Menampilkan sisa percobaan, keadaan terkunci dengan `Countdown`, dan kode kedaluwarsa | Detail order sisi pekerja |
 | `OrderMessagesPanel` | (D289) Mengalir di halaman tanpa area gulir sendiri: terlama di atas, kotak tulis terakhir, tombol `ghost` "Muat pesan sebelumnya" di atas. Gelembung dan kotak tulis memakai ulang komponen percakapan Asisten (D268) lewat prop, dengan baris `caption` label pengirim dan jam WITA di atas tiap gelembung, dan "Terkirim" (`Check`) atau "Dibaca" (`CheckCheck`) di bawah pesan sendiri. Penghitung mulai 1.600 karakter. Saat tidak bisa mengirim, kotak tulis diganti satu baris `--muted-foreground`. Lencana belum dibaca di pemicu tab Pesan | Detail order |
 | `MapView`, `MapPicker` | Peta baca saja dan peta pemilih pin. Dimuat dinamis tanpa SSR | Form pesan, alamat, detail order, profil usaha |
-| `FileDropzone` | Varian `multipart` (e-KYC, bukti) dan `signedUrl` (foto listing). (D296) Varian multipart: `label` yang membungkus `input type=file` (terjangkau keyboard, di HP cukup sebagai tombol) ditambah area seret bergaris putus, teks jenis berkas ("JPG, PNG, atau PDF"), daftar berkas dengan ikon jenis, nama, ukuran, tombol Hapus, dan status per berkas (Menunggu, Mengunggah, Terunggah, Gagal dengan Coba lagi), serta penghitung "Kamu sudah mengunggah n dari 5 bukti". Batas ukuran ditulis dari `GET /settings` (D332) | Pendaftaran penyedia, komplain, editor jasa |
+| `FileDropzone` | Varian `multipart` (e-KYC, bukti) dan `signedUrl` (foto listing). (D296) Varian multipart: `label` yang membungkus `input type=file` (terjangkau keyboard, di HP cukup sebagai tombol) ditambah area seret bergaris putus, teks jenis berkas ("JPG, PNG, atau PDF"), daftar berkas dengan ikon jenis, nama, ukuran, tombol Hapus, dan status per berkas (Menunggu, Mengunggah, Terunggah, Gagal dengan Coba lagi), serta penghitung "Kamu sudah mengunggah n dari 5 bukti". Batas ukuran ditulis dari `GET /settings` (D332). Prop `preview` (D352) menampilkan gambar kecil 40 px untuk JPG dan PNG dari object URL lokal; PDF tetap ikon | Pendaftaran penyedia, komplain, editor jasa |
 | `RatingInput` | (D294) `fieldset` dengan `legend` "Rating", lima radio asli yang tersembunyi secara visual, label berupa bintang 32 px dengan target 44 px. Bintang sampai pilihan terisi warna rating (1.4c). Teks "n dari 5, kata" (Sangat buruk, Buruk, Cukup, Bagus, Sangat bagus) selalu terlihat, galat di bawahnya | Kartu ulasan di detail order |
 | `AvailabilityToggle` | Toggle besar "Siap terima pesanan sekarang" sesuai Bagian 1.3b, dengan status izin lokasi | Area pekerja |
 | `EscrowNote` | Ikon `ShieldCheck` dan satu kalimat "Dana ditahan sampai pekerjaan selesai", `body-sm`, nada netral (`--muted-foreground`), tanpa kotak berwarna (D250) | Form pesan, halaman bayar, banner `PAID`, dan **detail jasa** (D255): di panel harga di bawah tombol Pesan (desktop) dan di blok "Cara memesan" (HP) |
@@ -976,3 +976,4 @@ Untuk sesi Claude Code yang memindahkan kode W0 dan W2 ke v2.1. Struktur kompone
 | 2.17 | 30 November 2026 | Dari W5c. `VerificationCodeInput` (D329) dan ukuran `lg` bar aksi di area pekerja (D323) di 6.2 |
 | 2.18 | 1 Desember 2026 | Dari W6. Tabel di HP (D333) di 6.1, batas ukuran `FileDropzone` dari server (D332) di 6.2, label jenis ledger di 9.2 (D331) |
 | 2.19 | 2 Desember 2026 | Dari W7b. Baris Total `TableFooter` di 6.1 (D346), istilah "isian" di 9.2 (D348) |
+| 2.20 | 6 Desember 2026 | Dari W4a. Pratinjau gambar `FileDropzone` (D352) di 6.2 |

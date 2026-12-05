@@ -4,9 +4,9 @@
 **Nama sistem:** Jasana
 **Penyusun:** I Nyoman Gede Candra Wikananta (2305551065)
 **Bidang Keahlian:** Sistem Informasi, Teknologi Informasi, Universitas Udayana
-**Versi:** 2.69
-**Terakhir diperbarui:** 2 Desember 2026 (versi 2.69)
-**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.19 (D241 sampai D348); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung), dan W5 (pesanan sisi usaha, area pekerja, alur lapangan, termasuk uji check-in di iPhone lewat HTTPS), W6 (saldo dan pencairan), dan W7 (area admin lengkap). Berikutnya W4, W9, lalu stress test k6 dan UAT
+**Versi:** 2.70
+**Terakhir diperbarui:** 6 Desember 2026 (versi 2.70)
+**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.20 (D241 sampai D355); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung), dan W5 (pesanan sisi usaha, area pekerja, alur lapangan, termasuk uji check-in di iPhone lewat HTTPS), W6 (saldo dan pencairan), W7 (area admin lengkap), dan W4a (pendaftaran penyedia, profil usaha, naik tipe). Berikutnya W4b, W4c, W9, lalu stress test k6 dan UAT
 
 ---
 
@@ -84,7 +84,12 @@
 | Frontend: saldo dan pencairan (D331 sampai D334) | 4 | 0 |
 | Frontend: antrean keputusan admin (D335 sampai D341) | 7 | 0 |
 | Frontend: pengelolaan platform admin (D342 sampai D348) | 7 | 0 |
+| Frontend: pendaftaran penyedia, profil usaha, naik tipe (D349 sampai D355) | 7 | 0 |
 | Keputusan terbuka tanpa nomor D (Bagian 7) | | 0 |
+
+**Perubahan pada versi 2.70:**
+
+1. Tujuh keputusan dari W4a, pendaftaran penyedia, profil usaha, dan naik tipe (D349 sampai D355, Bagian 4BK). Uji ujung ke ujung pendaftaran dan naik tipe dengan halaman admin lulus. H204 ditutup, H205 sebagian, H136 bagian `/usaha/daftar` selesai, H217 sampai H220 baru. Design System naik ke v2.20, PRD Frontend 4.2 dan 5.8 diperbarui
 
 **Perubahan pada versi 2.69:**
 
@@ -2626,6 +2631,24 @@ Dari W7b dalam dua tahap (`/admin/katalog`, `/admin/katalog/[id]`, `/admin/usula
 
 ---
 
+## 4BK. Keputusan Versi 2.70 (D349 sampai D355): Pendaftaran Penyedia, Profil Usaha, dan Naik Tipe
+
+Dari W4a (`/usaha/daftar`, `/usaha/profil`, dan area usaha untuk penyedia yang belum terverifikasi), 6 Desember 2026. Tanpa perubahan backend. **Uji ujung ke ujung H205 lulus untuk pendaftaran dan naik tipe:** satu akun uji mendaftar sebagai perorangan lewat UI dengan dokumen sintetis, ditolak admin dengan alasan, memperbaiki dokumen, disetujui (wallet dan baris pekerja pemilik terbentuk), lalu naik tipe menjadi usaha dengan pekerja dan disetujui admin lewat `/admin/perubahan-tipe`. Berkas teks yang diberi akhiran `.jpg` ditolak 422 tanpa baris dan tanpa berkas di Storage. Temuan kontrak: backend tidak punya tombol kirim pendaftaran (status menjadi PENDING otomatis saat dokumen wajib lengkap), dan pendaftaran yang ditolak membuka putaran baru sehingga dokumen lama tidak dihitung.
+
+| # | Keputusan | Alasan |
+|---|---|---|
+| D349 | **Area usaha dipindah ke route group `app/usaha/(kelola)/`**, sedangkan `/usaha/daftar` punya layout sendiri (seperti formulir pesan, tanpa navigasi area) yang terbuka untuk siapa pun yang sudah masuk. URL tidak berubah. Menutup bagian `/usaha/daftar` dari H136 | Akun tanpa usaha sebelumnya mendapat 403 di halaman pendaftaran karena ikut dijaga area usaha |
+| D350 | **Lokasi basis dan radius layanan wajib di UI** walaupun opsional di skema backend | Pencarian (D98) dan `POST /orders` menolak usaha tanpa keduanya, sehingga usaha yang lolos verifikasi tanpa lokasi tidak akan pernah bisa dipesan |
+| D351 | **Penyedia yang belum VERIFIED** melihat kartu status pendaftaran di `/usaha` (status, dokumen yang kurang, tautan melanjutkan), dan halaman usaha lain menampilkan "Selesaikan pendaftaran dulu" tanpa memanggil endpoint usaha. SUSPENDED menampilkan "Usahamu sedang ditangguhkan admin". Menu sidebar tetap utuh | Endpoint usaha pasti menolak 403 sebelum terverifikasi. Menu yang utuh memperlihatkan apa yang akan tersedia |
+| D352 | **Pratinjau gambar kecil di `FileDropzone`** (prop opsional): JPG dan PNG mendapat gambar 40 px dari object URL lokal yang dilepas saat berkas dihapus, diganti, terunggah, atau halaman ditinggal; PDF tetap ikon; gagal dimuat kembali ke ikon. Dipakai di pendaftaran dan naik tipe | PRD 5.8 meminta pratinjau sebelum kirim, supaya penyedia bisa memastikan dokumen identitasnya terbaca |
+| D353 | **Alasan penolakan naik tipe dibaca dari catatan dokumen NPWP atau izin usaha** yang ditolak setelah usaha terverifikasi | Backend tidak menyimpan alasan penolakan naik tipe di profil usaha (H219) |
+| D354 | **Menu avatar "Daftar jadi penyedia"** untuk akun yang belum punya profil usaha | Responden UAT penyedia mendaftar sendiri dan harus bisa menemukan pintu masuknya; sebelumnya hanya ada tautan di footer |
+| D355 | **Slot "Sertifikat (opsional)" di langkah dokumen**, tidak memengaruhi dokumen yang kurang maupun tombol kirim. Tidak ditawarkan saat naik tipe | Backend menerima sertifikat sebagai pelengkap, dan label dokumennya sudah ada (D340) |
+
+**Juga dari W4a:** dua pendaftaran sisa uji Postman ditolak lewat `/admin/penyedia` sehingga antrean pendaftaran kosong sebelum UAT (H204 ditutup). Pengecualian sempit untuk peringatan gambar pratinjau dari hook Impeccable dicatat di `.impeccable/config.json`. Data uji dicatat di Data-Simulasi Bagian 11.
+
+---
+
 ## 5. Alur Sistem End-to-End
 
 ### 5.1 Onboarding
@@ -3287,7 +3310,7 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [x] **H133** **(ditutup 30 November 2026 di `main`, D300)** Pendamping mendapat 403 di `GET /orders/:id` karena `resolveOrderAccess` tidak menghitung kru sebagai peserta. Pendamping hanya melihat order lewat `GET /orders?as=worker`. Diputuskan sebelum W5 **(baru, W0 bagian 4)**
 - [ ] **H134** Tidak ada event `order:leave`, sehingga socket tetap di room order sampai koneksi berikutnya. Dampaknya hanya invalidasi yang tidak perlu **(baru, W0 bagian 4)**
 - [ ] **H135** Enum di luar order (verifikasi usaha, keanggotaan, listing, usulan, komplain, pencairan, pengembalian dana, email) belum ada di `packages/shared`, sehingga frontend menulis tipenya sendiri (D239) **(baru, W0 bagian 4)**
-- [ ] **H136** Frontend: halaman placeholder `[...slug]` di area usaha, pekerja, dan admin dihapus begitu rute aslinya ada (paling lambat W9), dan `/usaha/daftar` dikeluarkan dari penjagaan area usaha di W4 **(baru, W0 bagian 4)**
+- [ ] **H136** **(bagian `/usaha/daftar` selesai di W4a, D349; placeholder jasa, pekerja, dan usulan tersisa)** Frontend: halaman placeholder `[...slug]` di area usaha, pekerja, dan admin dihapus begitu rute aslinya ada (paling lambat W9), dan `/usaha/daftar` dikeluarkan dari penjagaan area usaha di W4 **(baru, W0 bagian 4)**
 - [x] **H137** **(ditutup 19 November 2026 lewat D240)** Kegagalan sementara saat refresh pernah mengalihkan pengguna ke `/masuk` sekali saat pengambilan screenshot, padahal menurut D231 sesi dibiarkan saat API mati atau 5xx. Penyebabnya dua jalur di client: `AreaGate` mengalihkan setiap status tamu, dan `apiFetch` menghapus sesi saat refresh setelah 401 gagal karena 5xx. Route Handler sudah benar **(baru, W0 bagian 4)**
 - [ ] **H138** Selama sesi tertunda (D240), header masih menampilkan tombol Masuk dan halaman publik tampil sebagai tamu sampai dimuat ulang. Jarang terjadi, dirapikan di W9 **(baru, perbaikan H137)**
 - [ ] **H139** Hero beranda belum menampilkan baris "N pekerja bisa datang sekarang" (usulan review taste, ditunda dari D242 sampai D250). Butuh angka jumlah pekerja online per area dari API. Cek dulu apakah endpoint pencarian sudah bisa memberi angka ini; kalau butuh endpoint baru, masuk saran pengembangan **(baru, review Design System)**
@@ -3355,8 +3378,8 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [ ] **H201** Daftar perubahan tipe tidak membawa signed URL dokumen, sehingga membuka dokumen butuh permintaan kedua ke `GET /admin/provider-applications/:id` **(baru, W7a)**
 - [ ] **H202** Backend punya antrean refund manual (D140) tetapi frontend belum punya halamannya (misalnya `/admin/refunds`), dan PRD Frontend 4.2 belum mencantumkannya. Putuskan di W7b **(baru, W7a)**
 - [ ] **H203** Refund putusan komplain atas pembayaran yang dibuat dengan gateway fake tetap PROCESSING karena tidak ada sinkronisasi refund (contoh: refund order B `5749e86d-5dd2-4510-a46e-8282ac50af92`). Hanya terjadi di lingkungan uji **(baru, W7a)**
-- [ ] **H204** Basis data dev menyimpan dua pendaftaran penyedia PENDING sisa uji Postman (`pemohon@postman…`, `kpending@postman…`) yang muncul di antrean admin. Putus atau tandai sebelum UAT **(baru, W7a)**
-- [ ] **H205** Di W4, pendaftaran penyedia dan permintaan naik tipe yang dibuat lewat UI W4 diputus sungguhan lewat halaman admin W7a, untuk menguji alur ujung ke ujung (mendaftar, diverifikasi, jasa tayang) **(baru, W7a)**
+- [x] **H204** **(ditutup 6 Desember 2026 di W4a: kedua pendaftaran Postman ditolak lewat `/admin/penyedia`)** Basis data dev menyimpan dua pendaftaran penyedia PENDING sisa uji Postman (`pemohon@postman…`, `kpending@postman…`) yang muncul di antrean admin. Putus atau tandai sebelum UAT **(baru, W7a)**
+- [ ] **H205** **(sebagian: pendaftaran penyedia dan naik tipe lulus di W4a, 6 Desember 2026; usulan taksonomi menyusul di W4c)** Di W4, pendaftaran penyedia dan permintaan naik tipe yang dibuat lewat UI W4 diputus sungguhan lewat halaman admin W7a, untuk menguji alur ujung ke ujung (mendaftar, diverifikasi, jasa tayang) **(baru, W7a)**
 - [ ] **H206** Ringkasan dampak putusan komplain menyalin rumus server (`partialSplit`, D133, D335). Kalau salah satu diubah, yang lain harus ikut. Usulan jangka panjang: endpoint pratinjau di backend sebagai satu sumber rumus **(baru, W7a)**
 - [ ] **H207** Payout Xendit sandbox tertahan ACCEPTED lebih dari 6 menit pada 1 Desember 2026 (di sesi 8a hanya sekitar 5 detik), sehingga pencairan `9bce64dd…`, `b97e6fdb…`, dan pencairan lama `ed913010…` berstatus DISBURSING. **Jangan menekan "Periksa status" saat gateway fake aktif**: gateway fake selalu menjawab SUCCEEDED, sehingga `b97e` (rekening 999999) akan selesai tanpa pengembalian saldo dan uji gagal D137 hilang. Selesaikan di jendela Xendit berikutnya, atau cek dulu di dashboard Xendit (Test mode, Payouts) **(baru, W7a)**
 - [ ] **H208** Putusan "Gabungkan" (MERGED) untuk usulan taksonomi belum ada di UI **(baru, W7b)**
@@ -3368,6 +3391,10 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [ ] **H214** Daftar kunci parameter di frontend adalah salinan registri backend. Kunci baru dari backend tidak tampil di halaman pengaturan sampai `setting-meta.ts` diperbarui, dan test paritasnya hanya membandingkan sesama frontend **(baru, W7b)**
 - [ ] **H215** Galat 422 laporan admin ditampilkan sebagai galat umum, tidak diarahkan ke isian tanggal (dalam praktik sudah ditahan di browser) **(baru, W7b)**
 - [ ] **H216** `/admin/ulasan` belum punya filter per jasa, padahal backend mendukung `listing_id` **(baru, W7b)**
+- [ ] **H217** Belum ada UI untuk turun tipe dari usaha ke perorangan, walaupun D47 dan endpoint `type-upgrade` mengizinkannya (maksimal satu pekerja aktif) **(baru, W4a)**
+- [ ] **H218** Dokumen e-KYC yang salah unggah tidak bisa dihapus atau diganti selama DRAFT atau PENDING; unggah ulang hanya menambah baris. Butuh endpoint backend **(baru, W4a)**
+- [ ] **H219** Alasan penolakan naik tipe tidak disimpan di profil usaha, hanya di catatan dokumen dan email, sehingga frontend menurunkannya dari dokumen (D353) **(baru, W4a)**
+- [ ] **H220** Di `/usaha/profil`, dua tombol utama tampil bersamaan saat formulir naik tipe dibuka, karena formulir profil selalu terbuka. Tampilkan tombol simpan profil hanya kalau ada perubahan. Dirapikan di W9 **(baru, W4a)**
 - [ ] **H82** Admin fee withdrawal berupa nilai flat yang mengikuti perkiraan biaya payout Xendit **(baru, D84)**. Untuk nominal di atas Rp250.000 biaya sebenarnya sedikit lebih besar dan selisihnya ditanggung platform
 
 ---
@@ -3404,7 +3431,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 
 ## 11. Langkah Berikutnya
 
-1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.19 (D241 sampai D348). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304), W5 selesai: W5a pesanan sisi usaha (D305 sampai D314), W5b area pekerja (D315 sampai D322), W5c alur lapangan (D323 sampai D330). W6 saldo dan pencairan selesai (D331 sampai D334). W7 area admin selesai: W7a antrean keputusan (D335 sampai D341) dan W7b pengelolaan platform (D342 sampai D348); selesaikan dua pencairan DISBURSING di jendela Xendit berikutnya (H207). Sebelum demo, jalankan `npm run sim:online`; kalau script sempat mati paksa, jalankan `--pulihkan`. Urutan berikutnya: W4, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
+1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.20 (D241 sampai D355). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304), W5 selesai: W5a pesanan sisi usaha (D305 sampai D314), W5b area pekerja (D315 sampai D322), W5c alur lapangan (D323 sampai D330). W6 saldo dan pencairan selesai (D331 sampai D334). W7 area admin selesai: W7a antrean keputusan (D335 sampai D341) dan W7b pengelolaan platform (D342 sampai D348). W4a pendaftaran penyedia, profil usaha, dan naik tipe selesai (D349 sampai D355); selesaikan dua pencairan DISBURSING di jendela Xendit berikutnya (H207). Sebelum demo, jalankan `npm run sim:online`; kalau script sempat mati paksa, jalankan `--pulihkan`. Urutan berikutnya: W4b, W4c, W9. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
 2. Fase 9 selesai 17 November 2026 setelah evaluasi tiga run (Bagian 4AB dan 4AG). Fase 10 selesai 17 November 2026 (1.004 test lulus, D177 sampai D203), dengan uji sandbox 10a dan 10b lulus dan uji sandbox 10c dijalankan penyusun. Paralel: penyusun menyusun dataset 30 sampai 50 skenario berlabel (H15, D153) dan mencatat model serta batas kuota project Gemini di AI Studio
 3. Selesai: Fase 8 (15 November 2026, 751 test lulus, D131 sampai D150) beserta uji sandbox payout dan refund. Uji sandbox refund PARTIAL hasil putusan sengketa lulus. Sebelumnya Fase 7 (11 November 2026, 627 test lulus) beserta uji sandbox Xendit sungguhan (12 November 2026), sebelumnya audit hutang teknis (9 November 2026) dan sesi perapian (10 November 2026)
 4. Selesai: data simulasi Bali di Supabase dev (D204 sampai D209)
@@ -3488,6 +3515,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 | 2.67 | 1 Desember 2026 | Saldo dan pencairan W6: label ledger dan bank (D331), `GET /settings` publik dan `order_number` di ledger (D332), tabel di HP (D333), rincian pencairan (D334). H177, H181 ditutup, H191 ditutup sebagai diterima, H198 dan H199 baru. Design System v2.18, PRD Backend 2.36. Tanpa migrasi |
 | 2.68 | 1 Desember 2026 | Antrean keputusan admin W7a: ringkasan dampak putusan (D335), label putusan (D336), Kirim ulang dan Periksa status (D337), pola keputusan admin (D338), filter bawaan antrean (D339), label dokumen e-KYC (D340), rekening lengkap hanya di panel (D341). Dua komplain diputus sungguhan. H200 sampai H207 baru. PRD Backend 2.37. Tanpa migrasi |
 | 2.69 | 2 Desember 2026 | Pengelolaan platform admin W7b, penutup W7: katalog admin termasuk entri nonaktif (D342), sub-rute isian (D343), persetujuan usulan (D344), penanda ulasan disembunyikan dan `/admin/ulasan` (D345), laporan dan ringkasan bulan ini (D346), pengaturan parameter (D347), istilah "isian" (D348). H183 ditutup, H208 sampai H216 baru. Design System v2.19, PRD Backend 2.38. Tanpa migrasi |
+| 2.70 | 6 Desember 2026 | Pendaftaran penyedia, profil usaha, dan naik tipe W4a: route group area usaha (D349), lokasi dan radius wajib (D350), area usaha sebelum terverifikasi (D351), pratinjau dokumen (D352), alasan tolak naik tipe (D353), menu Daftar jadi penyedia (D354), slot Sertifikat (D355). Uji ujung ke ujung dengan admin lulus. H204 ditutup, H205 sebagian, H217 sampai H220 baru. Design System v2.20. Tanpa migrasi |
 
 ---
 
