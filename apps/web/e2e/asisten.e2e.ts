@@ -95,9 +95,10 @@ test.describe("tamu", () => {
       "href",
       `/listing/${cards[0]!.id}`,
     )
+    // Tamu diarahkan masuk dulu, lalu kembali ke formulir pesan (PesanButton, W3a D275 sampai D279).
     await expect(page.getByRole("link", { name: "Pesan Servis AC panggilan 1", exact: true })).toHaveAttribute(
       "href",
-      `/pesan/${cards[0]!.id}`,
+      `/masuk?next=${encodeURIComponent(`/pesan/${cards[0]!.id}`)}`,
     )
     expect(await page.locator("a a, a button, button a, button button").count()).toBe(0)
 

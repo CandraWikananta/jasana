@@ -61,7 +61,8 @@ test("Route Handler sesi menolak origin lain (403) tanpa memanggil API", async (
 })
 
 test("masuk lewat /masuk lalu kembali ke next", async () => {
-  await tab1.goto("/masuk?next=/")
+  // Tunggu hidrasi: isian yang diketik sebelumnya dihapus, lalu validasi client memblokir kirim.
+  await tab1.goto("/masuk?next=/", { waitUntil: "networkidle" })
   await tab1.getByLabel("Email atau nomor ponsel").fill(EMAIL)
   await tab1.getByLabel("Kata sandi", { exact: true }).fill(PASSWORD)
 
