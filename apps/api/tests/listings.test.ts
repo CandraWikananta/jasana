@@ -7,9 +7,12 @@
  *   D72        attributes hanya SPEC, harga opsi hanya OPTION
  *   H73        batas FAQ per listing (V12)
  *   H80        pembersihan berkas yatim foto listing
+ *   D356       urutan foto, foto utama selalu urutan pertama (W4b)
+ *   H222       status jasa SUSPENDED hanya diubah admin (W4b)
+ *   H223       detail publik menolak sub-kategori atau kategori nonaktif (W4b)
  */
 
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import type { Express } from 'express';
@@ -448,6 +451,61 @@ describe.skipIf(!hasTestDatabase)('listing dan pemetaan', () => {
       expect((await call(individual.owner, 'delete', `/${id}/photos/${photoId}`)).status).toBe(404);
     });
 
+    /** Tiga foto lewat jalur sungguhan (POST photos), file_url di folder pemiliknya. */
+    async function threePhotos(owner: Actor, id: string): Promise<[string, string, string]> {
+      const ids: string[] = [];
+      for (const caption of ['A', 'B', 'C']) {
+        const fileUrl = storage.publicUrl(LISTING_PHOTO_BUCKET, `${owner.id}/${randomUUID()}`);
+        const res = await call(owner, 'post', `/${id}/photos`).send({ file_url: fileUrl, caption });
+        expect(res.status, JSON.stringify(res.body)).toBe(201);
+        ids.push(res.body.data.photos.at(-1).id);
+      }
+      return ids as [string, string, string];
+    }
+
+    type PhotoRow = { id: string; caption: string; display_order: number; is_primary: boolean };
+    const shape = (photos: PhotoRow[]) => photos.map((p) => `${p.caption}:${p.display_order}:${p.is_primary ? 'utama' : '-'}`);
+
+    it('PUT photos/order menulis urutan 0..n-1 dan foto pertama jadi utama (usulan D356)', async () => {
+      const id = await created(individual.owner);
+      const [a, b, c] = await threePhotos(individual.owner, id);
+
+      const res = await call(individual.owner, 'put', `/${id}/photos/order`).send({ photo_ids: [c, a, b] });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(shape(res.body.data.photos)).toEqual(['C:0:utama', 'A:1:-', 'B:2:-']);
+      expect(await prisma.listingPhoto.count({ where: { listingId: id, isPrimary: true } })).toBe(1);
+
+      const order = (photo_ids: string[]) => call(individual.owner, 'put', `/${id}/photos/order`).send({ photo_ids });
+      for (const wrong of [[c, a], [c, a, b, b], [c, a, randomUUID()], [c, a, b, randomUUID()]]) {
+        const rejected = await order(wrong);
+        expect(rejected.status, JSON.stringify(wrong)).toBe(422);
+        expect(rejected.body.error.details).toMatchObject([{ path: 'photo_ids' }]);
+      }
+      expect((await order([])).status).toBe(422);
+      expect((await call(business.owner, 'put', `/${id}/photos/order`).send({ photo_ids: [c, a, b] })).status).toBe(404);
+      // Penolakan tidak mengubah apa pun.
+      expect(shape((await call(individual.owner, 'get', `/${id}`)).body.data.photos)).toEqual(['C:0:utama', 'A:1:-', 'B:2:-']);
+    });
+
+    it('DELETE foto menomori ulang dan memindahkan foto utama ke urutan pertama yang tersisa (usulan D356)', async () => {
+      const id = await created(individual.owner);
+      const [a, b, c] = await threePhotos(individual.owner, id);
+
+      const noPrimary = await call(individual.owner, 'delete', `/${id}/photos/${a}`);
+      expect(noPrimary.status).toBe(200);
+      expect(shape(noPrimary.body.data.photos)).toEqual(['B:0:utama', 'C:1:-']);
+
+      // Foto baru menyambung di belakang, tanpa celah.
+      const [d] = (await threePhotos(individual.owner, id)).slice(-1);
+      expect(shape((await call(individual.owner, 'get', `/${id}`)).body.data.photos)).toEqual(['B:0:utama', 'C:1:-', 'A:2:-', 'B:3:-', 'C:4:-']);
+      const middle = await call(individual.owner, 'delete', `/${id}/photos/${c}`);
+      expect(shape(middle.body.data.photos)).toEqual(['B:0:utama', 'A:1:-', 'B:2:-', 'C:3:-']);
+      expect(middle.body.data.photos.at(-1).id).toBe(d);
+
+      expect((await call(business.owner, 'delete', `/${id}/photos/${b}`)).status).toBe(404);
+      expect(await prisma.listingPhoto.count({ where: { listingId: id, isPrimary: true } })).toBe(1);
+    });
+
     it('cron H80 hanya menghapus berkas lama yang tidak dirujuk baris listing_photos', async () => {
       const listingId = await createListing(individual.providerId, 'DRAFT');
       await prisma.listingPhoto.create({
@@ -500,6 +558,41 @@ describe.skipIf(!hasTestDatabase)('listing dan pemetaan', () => {
       expect(pub.body.data).not.toHaveProperty('workers');
       expect((await call(individual.owner, 'get', `/${id}`)).body.data.option_prices).toHaveLength(2);
       expect((await request(app).get(`/api/v1/listings/${id}/faqs`)).body.data).toMatchObject([{ question: 'Bawa air?' }]);
+    });
+
+    it('detail, FAQ, dan ulasan publik menolak sub-kategori atau kategori nonaktif, sama dengan pencarian (H223)', async () => {
+      const id = await created(individual.owner);
+      await offerSedan(individual.owner, id);
+      await call(individual.owner, 'put', `/${id}/faqs`).send({ faqs: [{ question: 'Bawa air?', answer: 'Ya' }] });
+      expect((await activate(individual.owner, id)).status).toBe(200);
+      const paths = [`/api/v1/listings/${id}`, `/api/v1/listings/${id}/faqs`, `/api/v1/listings/${id}/reviews`];
+      const statuses = async () => Promise.all(paths.map(async (path) => (await request(app).get(path)).status));
+      expect(await statuses()).toEqual([200, 200, 200]);
+
+      const sub = await prisma.subcategory.update({ where: { id: subcategoryId }, data: { isActive: false } });
+      expect(await statuses()).toEqual([404, 404, 404]);
+      await prisma.subcategory.update({ where: { id: subcategoryId }, data: { isActive: true } });
+      await prisma.category.update({ where: { id: sub.categoryId }, data: { isActive: false } });
+      expect(await statuses()).toEqual([404, 404, 404]);
+      await prisma.category.update({ where: { id: sub.categoryId }, data: { isActive: true } });
+      expect(await statuses()).toEqual([200, 200, 200]);
+    });
+
+    it('status jasa SUSPENDED hanya diubah admin; provider tidak bisa menetapkan SUSPENDED (H222)', async () => {
+      const id = await created(individual.owner);
+      await offerSedan(individual.owner, id);
+      expect((await activate(individual.owner, id)).status).toBe(200);
+      expect((await call(individual.owner, 'patch', `/${id}`).send({ status: 'SUSPENDED' })).status).toBe(422);
+
+      await prisma.listing.update({ where: { id }, data: { status: 'SUSPENDED' } });
+      for (const status of ['ACTIVE', 'INACTIVE']) {
+        const res = await call(individual.owner, 'patch', `/${id}`).send({ status });
+        expect(res.status, status).toBe(403);
+        expect(res.body.error.code).toBe('FORBIDDEN_ACTOR');
+      }
+      const renamed = await call(individual.owner, 'patch', `/${id}`).send({ title: 'Judul baru saat ditangguhkan' });
+      expect(renamed.status, JSON.stringify(renamed.body)).toBe(200);
+      expect(renamed.body.data).toMatchObject({ title: 'Judul baru saat ditangguhkan', status: 'SUSPENDED' });
     });
 
     it('soft delete: baris tetap ada, hilang dari publik dan dari daftar milik sendiri (D22)', async () => {

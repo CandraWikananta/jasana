@@ -48,6 +48,10 @@ export const addPhoto = asyncHandler(async (req, res) => {
   sendCreated(res, await service.addPhoto(currentProvider(req), paramId(req), req.body));
 });
 
+export const reorderPhotos = asyncHandler(async (req, res) => {
+  sendOk(res, await service.reorderPhotos(currentProvider(req), paramId(req), req.body));
+});
+
 export const deletePhoto = asyncHandler(async (req, res) => {
   sendOk(res, await service.deletePhoto(currentProvider(req), paramId(req), req.params.photoId!));
 });

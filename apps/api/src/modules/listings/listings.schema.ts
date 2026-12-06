@@ -83,6 +83,11 @@ export const photoSchema = z.object({
   caption: z.string().trim().min(1).max(150).optional(),
 });
 
+/** Usulan D356: urutan baru seluruh foto listing, yang pertama menjadi foto utama. Kecocokan himpunan di service. */
+export const photoOrderSchema = z.object({
+  photo_ids: z.array(uuid('photo_ids berisi id')).min(1).max(100),
+});
+
 /** Jumlah butir dibatasi `listing_faq_max_items` di service (H73). */
 export const faqsSchema = z.object({
   faqs: z
@@ -142,4 +147,5 @@ export type UpdateListingBody = z.infer<typeof updateListingSchema>;
 export type ListMyListingsQuery = z.infer<typeof listMyListingsQuerySchema>;
 export type OptionPricesBody = z.infer<typeof optionPricesSchema>;
 export type PhotoBody = z.infer<typeof photoSchema>;
+export type PhotoOrderBody = z.infer<typeof photoOrderSchema>;
 export type FaqsBody = z.infer<typeof faqsSchema>;

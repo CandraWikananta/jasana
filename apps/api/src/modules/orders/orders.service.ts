@@ -17,7 +17,7 @@ import { pageMeta, skipTake, type Paginated } from '../../lib/pagination';
 import { formatWita, witaDateKey } from '../../lib/wita';
 import { actorFrom, resolveProvider, resolveWorker, type OrderAccess } from '../access/access.service';
 import { toDefinition } from '../catalog/catalog.mapper';
-import { PUBLIC_WHERE } from '../listings/listings.service';
+import { PUBLIC_WHERE, taxonomyActive } from '../listings/listings.service';
 import { dispatchNotifications } from '../notifications/email-outbox';
 import { currentOnlineWorkerIds } from '../../realtime/presence';
 import { emit } from '../../realtime/socket';
@@ -126,11 +126,14 @@ export async function createOrder(userId: string, body: CreateOrderBody): Promis
     where: { id: body.listing_id, ...PUBLIC_WHERE },
     include: {
       providerProfile: { select: { userId: true, baseLatitude: true, baseLongitude: true, serviceRadiusKm: true } },
-      subcategory: { select: { attributes: true } },
+      subcategory: { select: { attributes: true, isActive: true, category: { select: { isActive: true } } } },
       optionPrices: { select: { attributeKey: true, optionValue: true, priceDelta: true, isOffered: true } },
     },
   });
   if (!listing) throw Errors.notFound('Listing tidak ditemukan');
+  // H223 (W4b): syarat yang sama dengan detail publik (ACTIVE_TAXONOMY_WHERE), dijawab 409 seperti sebab
+  // "tidak tersedia" lain (D278, H164), karena jasanya masih ada dan bisa aktif lagi.
+  if (!taxonomyActive(listing.subcategory)) throw notAvailable('Jenis jasa ini sedang dinonaktifkan admin');
 
   // D106 no. 1: pemilik dan pekerja usaha itu tidak memesan jasa usahanya sendiri.
   const insider = await prisma.providerWorker.findFirst({

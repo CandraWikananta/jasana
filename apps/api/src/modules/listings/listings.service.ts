@@ -43,6 +43,7 @@ import {
   type ListMyListingsQuery,
   type OptionPricesBody,
   type PhotoBody,
+  type PhotoOrderBody,
   type UpdateListingBody,
 } from './listings.schema';
 
@@ -179,6 +180,12 @@ export async function updateListing(
       supportsAvailableNow: true,
       subcategory: { select: { isActive: true, category: { select: { isActive: true } } } },
     });
+
+    // H222 (W4b): status jasa yang ditangguhkan hanya diubah admin. Skema sudah menolak `status: SUSPENDED`
+    // dari provider; field lain tetap boleh diubah.
+    if (body.status !== undefined && listing.status === 'SUSPENDED') {
+      throw new AppError('FORBIDDEN_ACTOR', 'Listing ini ditangguhkan admin. Statusnya hanya bisa diubah admin');
+    }
 
     // Nilai akhir, karena body PATCH bisa hanya memuat salah satu mode.
     if (!(body.supports_scheduled ?? listing.supportsScheduled) && !(body.supports_available_now ?? listing.supportsAvailableNow)) {
@@ -471,16 +478,62 @@ export async function addPhoto(provider: ProviderContext, id: string, body: Phot
 }
 
 /**
- * DELETE /providers/me/listings/:id/photos/:photoId.
+ * Usulan D356: `display_order` selalu 0..n-1 tanpa celah, dan foto utama selalu urutan pertama. Ditulis
+ * per baris di dalam transaksi pemanggil; tidak ada unique index pada kedua kolom, jadi urutan tulisnya bebas.
+ */
+async function writePhotoOrder(tx: Tx, photoIds: string[]): Promise<void> {
+  for (const [index, photoId] of photoIds.entries()) {
+    await tx.listingPhoto.update({ where: { id: photoId }, data: { displayOrder: index, isPrimary: index === 0 } });
+  }
+}
+
+/** Urutan tersimpan, cara yang sama dengan LISTING_SELECT (display_order lalu created_at). */
+async function photoIdsInOrder(tx: Tx, listingId: string): Promise<string[]> {
+  const rows = await tx.listingPhoto.findMany({
+    where: { listingId },
+    orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
+    select: { id: true },
+  });
+  return rows.map((row) => row.id);
+}
+
+/**
+ * PUT /providers/me/listings/:id/photos/order (usulan D356). `photo_ids` harus persis himpunan foto
+ * listing ini, masing-masing sekali; yang pertama menjadi foto utama.
+ */
+export async function reorderPhotos(provider: ProviderContext, id: string, body: PhotoOrderBody): Promise<ListingDto> {
+  await prisma.$transaction(async (tx) => {
+    await lockProviderProfile(tx, provider.id);
+    await ownedListing(tx, provider, id, { id: true });
+    const current = new Set(await photoIdsInOrder(tx, id));
+    const exact =
+      body.photo_ids.length === current.size &&
+      new Set(body.photo_ids).size === body.photo_ids.length &&
+      body.photo_ids.every((photoId) => current.has(photoId));
+    if (!exact) {
+      throw Errors.validation([{ path: 'photo_ids', message: 'photo_ids harus memuat seluruh foto listing ini, masing-masing sekali' }]);
+    }
+    await writePhotoOrder(tx, body.photo_ids);
+  });
+  return readOwned(id);
+}
+
+/**
+ * DELETE /providers/me/listings/:id/photos/:photoId. Sisa foto dinomori ulang dan foto utama pindah ke
+ * urutan pertama yang tersisa (usulan D356), supaya kartu pencarian tidak kehilangan gambarnya.
  * shortcut: hanya barisnya yang dihapus, berkasnya tetap bisa diakses publik
  * sampai cron berkas yatim (H80) membersihkannya. Hapus langsung dari Storage
  * kalau foto yang ditarik harus segera hilang.
  */
 export async function deletePhoto(provider: ProviderContext, id: string, photoId: string): Promise<ListingDto> {
-  const result = await prisma.listingPhoto.deleteMany({
-    where: { id: photoId, listingId: id, listing: { providerProfileId: provider.id, deletedAt: null } },
+  await prisma.$transaction(async (tx) => {
+    await lockProviderProfile(tx, provider.id);
+    const result = await tx.listingPhoto.deleteMany({
+      where: { id: photoId, listingId: id, listing: { providerProfileId: provider.id, deletedAt: null } },
+    });
+    if (result.count === 0) throw Errors.notFound('Foto tidak ditemukan');
+    await writePhotoOrder(tx, await photoIdsInOrder(tx, id));
   });
-  if (result.count === 0) throw Errors.notFound('Foto tidak ditemukan');
   return readOwned(id);
 }
 
@@ -518,12 +571,34 @@ export const PUBLIC_WHERE = {
   providerProfile: { verificationStatus: 'VERIFIED' },
 } as const satisfies Prisma.ListingWhereInput;
 
+/**
+ * Sub-kategori dan kategorinya aktif, syarat yang sama dengan pencarian (listing-search.service.ts). Satu
+ * definisi untuk dua bentuk: filter `where` dan predikat `taxonomyActive` di bawahnya.
+ */
+export const ACTIVE_TAXONOMY_WHERE = {
+  subcategory: { isActive: true, category: { isActive: true } },
+} as const satisfies Prisma.ListingWhereInput;
+
+/** Predikat ACTIVE_TAXONOMY_WHERE untuk baris yang sudah dibaca, dipakai saat jawabannya bukan 404. */
+export const taxonomyActive = (subcategory: { isActive: boolean; category: { isActive: boolean } }) =>
+  subcategory.isActive && subcategory.category.isActive;
+
+/**
+ * Detail publik, FAQ, dan ulasannya (H223, W4b): jasa yang hilang dari pencarian karena jenis jasanya
+ * dinonaktifkan tidak bisa dibuka lewat tautan lama. POST /orders memakai syarat yang sama, tapi
+ * menjawabnya 409 LISTING_NOT_AVAILABLE (D278), bukan 404.
+ */
+export const PUBLIC_DETAIL_WHERE = {
+  ...PUBLIC_WHERE,
+  ...ACTIVE_TAXONOMY_WHERE,
+} as const satisfies Prisma.ListingWhereInput;
+
 /** Cuplikan review di detail listing (sesi 10b). Daftar lengkap lewat GET /listings/:id/reviews. */
 const LISTING_REVIEW_PREVIEW = 3;
 
 /** GET /listings/:id, dengan tiga review tampil terbaru. */
 export async function getPublicListing(id: string): Promise<ListingDto & { reviews: PublicReviewDto[] }> {
-  const row = await prisma.listing.findFirst({ where: { id, ...PUBLIC_WHERE }, select: LISTING_SELECT });
+  const row = await prisma.listing.findFirst({ where: { id, ...PUBLIC_DETAIL_WHERE }, select: LISTING_SELECT });
   if (!row) throw notFound();
   const reviews = await prisma.review.findMany({
     where: { listingId: id, isVisible: true }, orderBy: PUBLIC_REVIEW_ORDER, select: PUBLIC_REVIEW_SELECT, take: LISTING_REVIEW_PREVIEW,
@@ -533,7 +608,7 @@ export async function getPublicListing(id: string): Promise<ListingDto & { revie
 
 /** GET /listings/:id/faqs. */
 export async function getPublicFaqs(id: string): Promise<FaqDto[]> {
-  const row = await prisma.listing.findFirst({ where: { id, ...PUBLIC_WHERE }, select: { faqs: LISTING_SELECT.faqs } });
+  const row = await prisma.listing.findFirst({ where: { id, ...PUBLIC_DETAIL_WHERE }, select: { faqs: LISTING_SELECT.faqs } });
   if (!row) throw notFound();
   return row.faqs.map(toFaqDto);
 }

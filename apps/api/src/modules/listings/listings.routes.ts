@@ -22,6 +22,7 @@ import {
   listingWorkersSchema,
   listMyListingsQuerySchema,
   optionPricesSchema,
+  photoOrderSchema,
   photoParamsSchema,
   photoSchema,
   searchListingsQuerySchema,
@@ -42,6 +43,8 @@ export function createProviderListingsRouter(): Router {
   router.put('/:id/option-prices', validate({ ...byId, body: optionPricesSchema }), controller.setOptionPrices);
   router.put('/:id/workers', validate({ ...byId, body: listingWorkersSchema }), controller.setWorkers);
   router.post('/:id/photos', validate({ ...byId, body: photoSchema }), controller.addPhoto);
+  // Usulan D356: urutan foto, yang pertama menjadi foto utama.
+  router.put('/:id/photos/order', validate({ ...byId, body: photoOrderSchema }), controller.reorderPhotos);
   router.delete('/:id/photos/:photoId', validate({ params: photoParamsSchema }), controller.deletePhoto);
   router.put('/:id/faqs', validate({ ...byId, body: faqsSchema }), controller.setFaqs);
 

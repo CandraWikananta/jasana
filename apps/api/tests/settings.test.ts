@@ -38,7 +38,7 @@ describe.skipIf(!hasTestDatabase)('getNumberSetting', () => {
 describe.skipIf(!hasTestDatabase)('GET /settings publik (usulan D332)', () => {
   beforeEach(resetDatabase);
 
-  it('tanpa login, tepat lima kunci berisi nilai efektif, tanpa data admin', async () => {
+  it('tanpa login, tepat enam kunci berisi nilai efektif, tanpa data admin (D332, usulan D357)', async () => {
     await prisma.platformSetting.upsert({
       where: { key: 'withdrawal_admin_fee' },
       create: { key: 'withdrawal_admin_fee', value: 7000 },
@@ -52,6 +52,13 @@ describe.skipIf(!hasTestDatabase)('GET /settings publik (usulan D332)', () => {
       order_message_max_length: 2000,
       dispute_evidence_max_size_mb: 5,
       kyc_document_max_size_mb: 5,
+      listing_faq_max_items: 10,
     });
+  });
+
+  it('listing_faq_max_items mengikuti nilai yang diatur admin (usulan D357)', async () => {
+    await prisma.platformSetting.create({ data: { key: 'listing_faq_max_items', value: 4 } });
+    const res = await request(createApp()).get('/api/v1/settings');
+    expect(res.body.data.listing_faq_max_items).toBe(4);
   });
 });
