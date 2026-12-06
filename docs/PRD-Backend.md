@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.40 |
+| Versi | 2.41 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -846,7 +846,7 @@ Akses **P** pada endpoint chatbot berarti sesi tamu, yang diidentifikasi lewat h
 
 | Method | Path | Akses | Fungsi |
 |---|---|---|---|
-| GET | `/notifications` | C | Daftar notifikasi IN_APP milik pemanggil, filter `is_read`, terpaginasi. `meta` memuat `unread_count` |
+| GET | `/notifications` | C | Daftar notifikasi IN_APP milik pemanggil, filter `is_read`, terpaginasi. `meta` memuat `unread_count`. Tiap butir membawa `recipient_role` (D369) |
 | PATCH | `/notifications/:id/read` | C | Tandai dibaca. Idempoten. Milik orang lain dan baris EMAIL dibalas 404 |
 | PATCH | `/notifications/read-all` | C | Tandai semua IN_APP milik pemanggil dibaca, balasan `{ updated }` |
 | POST | `/uploads/signed-url` | C | Signed URL Supabase Storage untuk unggah langsung. **Hanya untuk foto listing** (D80) |
@@ -1752,3 +1752,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.38 | 2 Desember 2026 | `GET /admin/catalog` (D342), `review.is_visible` di `OrderDto` (D345), deskripsi antrean usulan disesuaikan dengan kode (register v2.69) |
 | 2.39 | 6 Desember 2026 | Urutan foto dan foto utama (D356), `listing_faq_max_items` publik (D357), penangguhan jasa hanya oleh admin (H222), detail publik dan pemesanan menolak jasa di jenis jasa nonaktif (H223), register v2.71 |
 | 2.40 | 6 Desember 2026 | Syarat email terverifikasi dan body lamaran pekerja, `GET /workers/me/orders` ditandai tidak diimplementasikan (register v2.72). Celah dari W4c dicatat sebagai hutang: kode galat `WORKER_MEMBERSHIP_CONFLICT`, `PROVIDER_STATE_CONFLICT`, `TAXONOMY_REQUEST_STATE_CONFLICT` belum ada di tabel galat, body `taxonomy-requests` belum dirinci, dan penolakan mengeluarkan pekerja yang memegang pesanan berjalan belum tertulis |
+| 2.41 | 6 Desember 2026 | `recipient_role` di butir notifikasi dan payload `notification:new`, notifikasi ulasan merujuk pesanan (D369, D370, register v2.73) |
