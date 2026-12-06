@@ -1,9 +1,10 @@
 "use client"
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { RealtimeIndicator } from "@/components/layout/realtime-indicator"
 import { Toaster } from "@/components/ui/sonner"
+import { OfferElsewhereToast } from "@/features/orders/components/offer-elsewhere-toast"
 import { shouldRetry } from "@/lib/api-client"
 import { qk } from "@/lib/query-keys"
 import { bootstrapSession, getSessionStatus, listenForLogout, subscribeSession } from "@/lib/session"
@@ -40,6 +41,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={client}>
       {children}
       <RealtimeIndicator />
+      {/* H193 (usulan D374): tawaran Sekarang saat pekerja di area lain. usePathname butuh batas Suspense. */}
+      <Suspense fallback={null}>
+        <OfferElsewhereToast />
+      </Suspense>
       <Toaster />
     </QueryClientProvider>
   )

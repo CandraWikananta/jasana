@@ -16,6 +16,7 @@ import {
   Star,
   Store,
   Tags,
+  Undo2,
   UserRound,
   Users,
   Wallet,
@@ -29,6 +30,8 @@ export interface NavItem {
   label: string
   icon: LucideIcon
   exact?: boolean
+  /** Lencana angka di ikon (usulan D372): jumlah notifikasi belum dibaca. */
+  badge?: "notifications"
 }
 
 export function isActive(item: NavItem, pathname: string): boolean {
@@ -61,7 +64,7 @@ export const PELANGGAN_NAV: NavItem[] = [
   { href: "/", label: "Beranda", icon: House, exact: true },
   { href: "/cari", label: "Cari", icon: Search },
   { href: "/pesanan", label: "Pesanan", icon: ClipboardList },
-  { href: "/notifikasi", label: "Notifikasi", icon: Bell },
+  { href: "/notifikasi", label: "Notifikasi", icon: Bell, badge: "notifications" },
   { href: "/akun", label: "Akun", icon: UserRound },
 ]
 
@@ -89,6 +92,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/usulan", label: "Usulan", icon: Lightbulb },
   { href: "/admin/ulasan", label: "Ulasan", icon: Star },
   { href: "/admin/pencairan", label: "Pencairan", icon: Landmark },
+  { href: "/admin/pengembalian-dana", label: "Pengembalian dana", icon: Undo2 },
   { href: "/admin/komplain", label: "Komplain", icon: Gavel },
   { href: "/admin/laporan", label: "Laporan", icon: ChartColumn },
   { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings },

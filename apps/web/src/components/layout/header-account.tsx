@@ -1,7 +1,7 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
-import { Bell, Briefcase, HardHat, LogOut, ShieldCheck, ShoppingBag, Store, UserRound, type LucideIcon } from "lucide-react"
+import { Briefcase, HardHat, LogOut, ShieldCheck, ShoppingBag, Store, UserRound, type LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { Suspense, useState } from "react"
@@ -17,11 +17,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { getCapabilities, type Area } from "@/features/auth/capabilities"
 import { useMe } from "@/features/auth/queries"
-import { useUnreadNotificationCount } from "@/features/notifications/queries"
 import { loginHref } from "@/lib/safe-next"
 import { logout } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { useSessionStatus } from "@/lib/use-session-status"
+import { NotificationBell } from "./notification-bell"
 
 /** Dua huruf pertama dari dua kata pertama nama, untuk avatar tanpa foto (Design System 5). */
 export function initials(fullName: string | undefined): string {
@@ -42,6 +42,8 @@ interface HeaderAccountProps {
   customerLinks?: boolean
   /** lg: pemicu avatar 48 px untuk area pekerja (DS 11). */
   size?: "md" | "lg"
+  /** Lonceng di semua lebar untuk area usaha, pekerja, dan admin (usulan D372): halaman notifikasi area itu. */
+  notificationsHref?: string
 }
 
 // Bagian kanan header. Status sesi baru diketahui di browser, jadi selama "unknown"
@@ -60,7 +62,7 @@ function AccountSkeleton() {
   return <Skeleton className="ml-auto h-11 w-24" />
 }
 
-function HeaderAccountInner({ customerLinks = false, size = "md" }: HeaderAccountProps) {
+function HeaderAccountInner({ customerLinks = false, size = "md", notificationsHref }: HeaderAccountProps) {
   const status = useSessionStatus()
   const pathname = usePathname()
 
@@ -75,15 +77,15 @@ function HeaderAccountInner({ customerLinks = false, size = "md" }: HeaderAccoun
   return (
     <div className="ml-auto flex items-center gap-2">
       {customerLinks && <CustomerLinks pathname={pathname} />}
+      {notificationsHref && <NotificationBell href={notificationsHref} active={pathname === notificationsHref} />}
       <AccountMenu size={size} />
     </div>
   )
 }
 
 // Tautan aktif header publik (DS 6.4): teks --brand-strong bergaris bawah. Bell berupa tombol ikon
-// navigasi, jadi aktifnya pucat; titik --destructive bergaris putih menandai notifikasi baru.
+// navigasi, jadi aktifnya pucat; lencana angka --destructive bergaris putih (PRD Frontend 5.16, usulan D372).
 function CustomerLinks({ pathname }: { pathname: string }) {
-  const { data: unread = 0 } = useUnreadNotificationCount()
   const ordersActive = pathname === "/pesanan" || pathname.startsWith("/pesanan/")
   const notificationsActive = pathname === "/notifikasi"
 
@@ -99,18 +101,7 @@ function CustomerLinks({ pathname }: { pathname: string }) {
       >
         Pesanan
       </Link>
-      <Button
-        asChild
-        variant="ghost"
-        size="icon"
-        className={cn("relative", notificationsActive && "bg-brand-subtle text-brand-subtle-foreground hover:bg-brand-subtle")}
-      >
-        <Link href="/notifikasi" aria-current={notificationsActive ? "page" : undefined}>
-          <Bell aria-hidden />
-          {unread > 0 && <span aria-hidden className="absolute top-2.5 right-2.5 size-2.5 rounded-full bg-destructive ring-2 ring-card" />}
-          <span className="sr-only">{unread > 0 ? `Notifikasi, ${unread} belum dibaca` : "Notifikasi"}</span>
-        </Link>
-      </Button>
+      <NotificationBell href="/notifikasi" active={notificationsActive} />
     </nav>
   )
 }

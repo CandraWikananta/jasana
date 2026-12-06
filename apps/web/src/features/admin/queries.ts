@@ -28,13 +28,16 @@ import {
   decideTypeUpgrade,
   getApplication,
   listApplications,
+  completeRefund,
   listDisputes,
+  listRefunds,
   listTypeUpgrades,
   listWithdrawals,
   rejectApplication,
   rejectWithdrawal,
   resolveDispute,
   reviewDispute,
+  syncRefund,
   syncWithdrawal,
   type AdminQueue,
 } from "./api"
@@ -48,6 +51,8 @@ export const useAdminDisputes = (status: string | null, p: number) =>
   useQuery({ queryKey: qk.admin.disputes(status, p), queryFn: () => listDisputes(status, p), ...page })
 export const useAdminWithdrawals = (status: string | null, p: number) =>
   useQuery({ queryKey: qk.admin.withdrawals(status, p), queryFn: () => listWithdrawals(status, p), ...page })
+export const useAdminRefunds = (status: string | null, p: number) =>
+  useQuery({ queryKey: qk.admin.refunds(status, p), queryFn: () => listRefunds(status, p), ...page })
 export const useApplications = (status: ProviderVerificationStatus, p: number) =>
   useQuery({ queryKey: qk.admin.applications(status, p), queryFn: () => listApplications(status, p), ...page })
 export const useTypeUpgrades = (p: number) => useQuery({ queryKey: qk.admin.typeUpgrades(p), queryFn: () => listTypeUpgrades(p), ...page })
@@ -77,6 +82,9 @@ export const useResolveDispute = () => useAdminMutation((id: string, body: Resol
 export const useApproveWithdrawal = () => useAdminMutation((id: string) => approveWithdrawal(id))
 export const useRejectWithdrawal = () => useAdminMutation((id: string, reason: string) => rejectWithdrawal(id, reason))
 export const useSyncWithdrawal = () => useAdminMutation((id: string) => syncWithdrawal(id))
+// Pengembalian dana yang selesai bisa memindahkan order ke REFUNDED (H202): qk.orders.all ikut lewat useAdminMutation.
+export const useCompleteRefund = () => useAdminMutation((id: string, note: string) => completeRefund(id, note))
+export const useSyncRefund = () => useAdminMutation((id: string) => syncRefund(id))
 export const useApproveApplication = () => useAdminMutation((id: string) => approveApplication(id))
 export const useRejectApplication = () => useAdminMutation((id: string, reason: string) => rejectApplication(id, reason))
 export const useDecideTypeUpgrade = () =>

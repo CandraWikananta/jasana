@@ -1,5 +1,5 @@
 import type { AttributeDataType, AttributeRole } from "./catalog"
-import type { MembershipStatus, TaxonomyRequestStatus, TaxonomyRequestType } from "./enums"
+import type { MembershipStatus, RefundStatus, TaxonomyRequestStatus, TaxonomyRequestType } from "./enums"
 import type { ProviderVerificationStatus } from "./auth"
 import type { ProviderType } from "./provider"
 import type { Withdrawal } from "./wallet"
@@ -70,6 +70,34 @@ export interface AdminWithdrawal extends Withdrawal {
 export interface WithdrawalSyncResult {
   withdrawal: Withdrawal
   sync: { gateway_status: string | null; outcome: "PROCESSED" | "IGNORED" | "NOT_FOUND"; message: string | null }
+}
+
+/** GET /admin/refunds (toDto di refunds.service.ts). Uang integer rupiah. */
+export interface AdminRefund {
+  id: string
+  order_id: string
+  order_number: string
+  payment_id: string
+  /** Metode dari invoice: FAKE, EWALLET, BANK_TRANSFER, dan seterusnya. Null kalau belum tercatat. */
+  payment_method: string | null
+  type: "FULL" | "PARTIAL"
+  amount: number
+  includes_platform_fee: boolean
+  reason: string
+  status: RefundStatus
+  xendit_refund_id: string | null
+  initiated_by: string | null
+  /** Terisi kalau diselesaikan admin; null pada COMPLETED berarti diselesaikan gateway. */
+  completed_by: string | null
+  completion_note: string | null
+  created_at: string
+  completed_at: string | null
+}
+
+/** POST /admin/refunds/:id/sync (H106, usulan D140 no. 5). */
+export interface RefundSyncResult {
+  refund: AdminRefund
+  sync: { gateway_status: string | null; outcome: "PROCESSED" | "IGNORED" | "RETRIED" | "NOT_FOUND"; message: string | null }
 }
 
 export type DisputeDecision = "RELEASE" | "PARTIAL" | "REFUND"

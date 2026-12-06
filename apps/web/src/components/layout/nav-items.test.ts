@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { assistantWidgetAt, bottomNavAt, findNavItem, navSlugs } from "./nav-items"
+import { assistantWidgetAt, bottomNavAt, findNavItem, navSlugs, NAV } from "./nav-items"
 
 describe("bottomNavAt", () => {
   it("pekerja di semua lebar, termasuk halaman anaknya", () => {
@@ -51,5 +51,13 @@ describe("halaman penampung", () => {
 
   it("slug statis tanpa akar area", () => {
     expect(navSlugs("pekerja")).toEqual([{ slug: ["tugas"] }, { slug: ["profil"] }])
+  })
+})
+
+describe("W9a (usulan D372, D375)", () => {
+  it("item Notifikasi pelanggan membawa lencana; Pengembalian dana tepat setelah Pencairan", () => {
+    expect(NAV.pelanggan.find((i) => i.href === "/notifikasi")?.badge).toBe("notifications")
+    const admin = NAV.admin.map((i) => i.href)
+    expect(admin.indexOf("/admin/pengembalian-dana")).toBe(admin.indexOf("/admin/pencairan") + 1)
   })
 })

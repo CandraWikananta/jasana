@@ -71,14 +71,15 @@ function Detail({ id }: { id: string }) {
 
   if (error && !order) {
     if (isNotFound(error)) return <NotFoundView title="Tugas tidak ditemukan" href="/pekerja/tugas" actionLabel="Ke daftar tugas" />
-    // Tawaran yang sudah diambil pekerja lain atau sudah dilewati tidak lagi boleh dibaca.
+    // 403 FORBIDDEN_ACTOR: bukan lagi peserta. Paling sering penanggung jawab lama yang membuka notifikasi
+    // "Penanggung jawab diganti" (H238), selain tawaran yang sudah diambil pekerja lain atau dilewati.
     if (error instanceof ApiError && error.status === 403) {
       return (
         <NotFoundView
-          title="Pesanan ini tidak lagi tersedia untukmu"
-          description="Tawarannya mungkin sudah diambil pekerja lain, dilewati, atau penugasannya dipindahkan."
-          href="/pekerja"
-          actionLabel="Ke beranda pekerja"
+          title="Pesanan ini sudah bukan tugasmu"
+          description="Pemilik usaha sudah mengganti penanggung jawabnya, atau tawarannya sudah diambil pekerja lain atau kamu lewati. Tugas yang masih milikmu ada di daftar Tugas."
+          href="/pekerja/tugas"
+          actionLabel="Ke daftar tugas"
         />
       )
     }

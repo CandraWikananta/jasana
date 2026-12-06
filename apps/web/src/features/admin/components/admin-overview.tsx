@@ -1,6 +1,6 @@
 "use client"
 
-import { Landmark, MessageSquareWarning, Repeat, Store, type LucideIcon } from "lucide-react"
+import { Landmark, MessageSquareWarning, Repeat, Store, Undo2, type LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { LINK_CLASS } from "@/components/shared/link-class"
@@ -32,6 +32,15 @@ const CARDS: { title: string; icon: LucideIcon; counts: Count[] }[] = [
     counts: [{ queue: "withdrawals", status: "REQUESTED", label: "menunggu persetujuan", href: "/admin/pencairan" }],
   },
   {
+    // Usulan D375: Diajukan dan Gagal, dua-duanya menunggu tindakan admin.
+    title: "Pengembalian dana",
+    icon: Undo2,
+    counts: [
+      { queue: "refunds", status: "REQUESTED", label: "diajukan", href: "/admin/pengembalian-dana" },
+      { queue: "refunds", status: "FAILED", label: "gagal, perlu transfer manual", href: "/admin/pengembalian-dana?status=FAILED" },
+    ],
+  },
+  {
     title: "Pendaftaran penyedia",
     icon: Store,
     counts: [{ queue: "provider-applications", status: "PENDING", label: "menunggu verifikasi", href: "/admin/penyedia" }],
@@ -48,7 +57,7 @@ export function AdminOverview() {
   return (
     <div className="flex w-full flex-col gap-6">
       <h1 className="text-h1 font-bold text-balance">Ringkasan</h1>
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {CARDS.map((card) => (
           <li key={card.title} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 md:p-5">
             <h2 className="flex items-center gap-2 text-h3 font-semibold">

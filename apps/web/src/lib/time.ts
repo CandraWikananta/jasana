@@ -34,6 +34,23 @@ export function formatTanggalJam(iso: string): string {
   return `${formatTanggal(iso)}, ${formatJam(iso)}`
 }
 
+/**
+ * `5 menit lalu` (DS 8): hanya untuk notifikasi dan pesan, di bawah 7 hari; setelahnya tanggal dan jam WITA.
+ * Bergantung jam perangkat, jadi dirender di client saja (jebakan web 7). Waktu di masa depan karena jam
+ * perangkat meleset dianggap "Baru saja".
+ */
+export function formatRelatif(iso: string, now: Date): string {
+  const detik = Math.floor((now.getTime() - new Date(iso).getTime()) / 1000)
+  if (detik < 60) return "Baru saja"
+  const menit = Math.floor(detik / 60)
+  if (menit < 60) return `${menit} menit lalu`
+  const jam = Math.floor(menit / 60)
+  if (jam < 24) return `${jam} jam lalu`
+  const hari = Math.floor(jam / 24)
+  if (hari < 7) return `${hari} hari lalu`
+  return formatTanggalJam(iso)
+}
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/
 

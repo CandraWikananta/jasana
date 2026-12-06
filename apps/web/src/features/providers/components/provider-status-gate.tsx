@@ -10,7 +10,8 @@ import { useMe } from "@/features/auth/queries"
 /**
  * Area usaha untuk penyedia yang belum VERIFIED (usulan D351). AreaGate sudah memastikan akun punya profil
  * usaha; endpoint usaha lain (requireProvider) pasti menolak 403, jadi halamannya tidak dirender dan tidak
- * memanggil API. Beranda /usaha tetap terbuka karena menampilkan status pendaftaran. Menu sidebar dibiarkan
+ * memanggil API. Beranda /usaha tetap terbuka karena menampilkan status pendaftaran, begitu juga
+ * /usaha/notifikasi (usulan D372). Menu sidebar dibiarkan
  * utuh supaya pemilik melihat apa yang akan tersedia.
  */
 export function ProviderStatusGate({ children }: { children: React.ReactNode }) {
@@ -18,7 +19,8 @@ export function ProviderStatusGate({ children }: { children: React.ReactNode }) 
   const pathname = usePathname()
   const status = me?.provider?.verification_status
 
-  if (!status || status === "VERIFIED" || pathname === "/usaha") return children
+  // Notifikasi hanya butuh login (GET /notifications), dan keputusan pendaftaran justru sampai lewat sana.
+  if (!status || status === "VERIFIED" || pathname === "/usaha" || pathname === "/usaha/notifikasi") return children
   if (status === "SUSPENDED") {
     return (
       <EmptyState

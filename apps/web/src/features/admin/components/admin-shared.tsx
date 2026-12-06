@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { FormAlert } from "@/features/auth/components/form-alert"
 import { ApiError } from "@/lib/api-client"
@@ -47,6 +48,39 @@ export function useQueueParams<S extends string>(allowed: readonly S[], fallback
     return qs ? `${pathname}?${qs}` : pathname
   }
   return { status, page, href, setStatus: (s: S | null) => router.replace(href({ status: s }), { scroll: false }) }
+}
+
+/**
+ * Tab status yang selalu terlihat (usulan D375): untuk antrean dengan sedikit status, supaya status penting
+ * seperti Gagal tinggal satu klik, tidak tersembunyi di Select. Bergulir mendatar di HP.
+ */
+export function StatusTabs<S extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: S | null
+  options: readonly { value: S; label: string }[]
+  onChange: (value: S | null) => void
+  label: string
+}) {
+  return (
+    <Tabs value={value ?? ALL} onValueChange={(next) => onChange(next === ALL ? null : (next as S))}>
+      <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <TabsList aria-label={label}>
+          {options.map((o) => (
+            <TabsTrigger key={o.value} value={o.value} className="flex-none px-4">
+              {o.label}
+            </TabsTrigger>
+          ))}
+          <TabsTrigger value={ALL} className="flex-none px-4">
+            Semua
+          </TabsTrigger>
+        </TabsList>
+      </div>
+    </Tabs>
+  )
 }
 
 /** Select status di atas tabel. "Semua status" hanya kalau endpoint-nya menerima tanpa filter. */

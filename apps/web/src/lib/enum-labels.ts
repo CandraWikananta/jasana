@@ -217,6 +217,19 @@ export const REFUND_STATUS_META: Record<RefundStatus, StatusMeta> = {
   FAILED: { label: "Gagal", tone: "destructive", icon: Ban },
 }
 
+/** Metode bayar dari invoice Xendit (payments.payment_method, string bebas). Nilai tak dikenal tampil apa adanya. */
+export const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  FAKE: "Simulasi (uji)",
+  EWALLET: "Uang elektronik",
+  BANK_TRANSFER: "Transfer bank",
+  CREDIT_CARD: "Kartu kredit",
+  RETAIL_OUTLET: "Gerai ritel",
+  QR_CODE: "QRIS",
+}
+
+export const paymentMethodLabel = (method: string | null): string =>
+  method === null ? "Tidak diketahui" : (PAYMENT_METHOD_LABELS[method] ?? method)
+
 /** Putusan komplain di area admin (usulan D336). Badge status tetap "Diputus"; filter admin membedakan ketiganya. */
 export const DISPUTE_DECISION_LABEL: Record<DisputeDecision, string> = {
   RELEASE: "Lepas dana ke penyedia",

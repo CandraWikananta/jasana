@@ -1,5 +1,6 @@
 import type { OrderActorType, OrderStatus } from "@jasana/shared"
 import type { QueryClient, QueryKey } from "@tanstack/react-query"
+import type { NotificationDto } from "@/types/api/notification"
 import type { OrderMessageDto } from "@/types/api/order"
 import { qk } from "./query-keys"
 
@@ -57,17 +58,8 @@ export interface OrderLocationUpdatePayload {
   timestamp: string
 }
 
-export interface NotificationPayload {
-  id: string
-  type: string
-  title: string
-  body: string
-  reference_type: string | null
-  reference_id: string | null
-  is_read: boolean
-  read_at: string | null
-  created_at: string
-}
+/** Sama dengan butir GET /notifications (PRD Backend, event `notification:new`). */
+export type NotificationPayload = NotificationDto
 
 export interface ServerEvents {
   "order:status_changed": OrderStatusChangedPayload

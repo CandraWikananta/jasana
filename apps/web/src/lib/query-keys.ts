@@ -50,6 +50,7 @@ export const qk = {
   publicSettings: ["settings", "public"] as const,
   notifications: ["notifications"] as const,
   notificationsUnread: ["notifications", "unread"] as const,
+  notificationsList: (filter: string, page: number) => ["notifications", "list", filter, page] as const,
   listings: {
     all: ["listings"] as const,
     search: (params: SearchListingsParams) => ["listings", "search", params] as const,
@@ -71,6 +72,7 @@ export const qk = {
     count: (queue: string, status: string | null) => ["admin", "count", queue, status] as const,
     disputes: (status: string | null, page: number) => ["admin", "disputes", status, page] as const,
     withdrawals: (status: string | null, page: number) => ["admin", "withdrawals", status, page] as const,
+    refunds: (status: string | null, page: number) => ["admin", "refunds", status, page] as const,
     applications: (status: string, page: number) => ["admin", "applications", status, page] as const,
     /** Detail berisi signed URL dokumen e-KYC, jadi tidak disimpan setelah Sheet ditutup. */
     application: (id: string) => ["admin", "application", id] as const,

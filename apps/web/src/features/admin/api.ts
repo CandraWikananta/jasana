@@ -1,11 +1,13 @@
 import { apiFetch } from "@/lib/api-client"
 import type {
+  AdminRefund,
   AdminReview,
   AdminWithdrawal,
   ApplicationDetail,
   ApplicationSummary,
   ProviderFigures,
   ProviderReportRow,
+  RefundSyncResult,
   ReportData,
   RevenueFigures,
   RevenueRow,
@@ -33,7 +35,7 @@ const id = (value: string) => encodeURIComponent(value)
 const post = <T>(path: string, body?: unknown) =>
   apiFetch<T>(path, { method: "POST", ...(body === undefined ? {} : { body: JSON.stringify(body) }) }).then((r) => r.data)
 
-export type AdminQueue = "disputes" | "withdrawals" | "provider-applications" | "type-upgrade-requests"
+export type AdminQueue = "disputes" | "withdrawals" | "refunds" | "provider-applications" | "type-upgrade-requests"
 
 /** Jumlah antrean untuk Ringkasan: satu baris saja, angkanya dari `meta.total`. */
 export async function countQueue(queue: AdminQueue, status: string | null): Promise<number> {
@@ -53,6 +55,12 @@ export const approveWithdrawal = (withdrawalId: string) => post<Withdrawal>(`/ad
 export const rejectWithdrawal = (withdrawalId: string, reason: string) =>
   post<Withdrawal>(`/admin/withdrawals/${id(withdrawalId)}/reject`, { rejection_reason: reason })
 export const syncWithdrawal = (withdrawalId: string) => post<WithdrawalSyncResult>(`/admin/withdrawals/${id(withdrawalId)}/sync`)
+
+// H202, usulan D375: antrean pengembalian dana. Body complete hanya catatan transfer (D136 no. 2, usulan D142).
+export const listRefunds = (status: string | null, page: number) => list<AdminRefund>("/admin/refunds", status, page)
+export const completeRefund = (refundId: string, note: string) =>
+  post<AdminRefund>(`/admin/refunds/${id(refundId)}/complete`, { completion_note: note })
+export const syncRefund = (refundId: string) => post<RefundSyncResult>(`/admin/refunds/${id(refundId)}/sync`)
 
 export const listApplications = (status: ProviderVerificationStatus, page: number) =>
   list<ApplicationSummary>("/admin/provider-applications", status, page)

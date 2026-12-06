@@ -1,15 +1,14 @@
 import type { Metadata } from "next"
-import { Bell } from "lucide-react"
-import { PlaceholderPage } from "@/components/shared/placeholder-page"
+import { Suspense } from "react"
+import { NotificationsView } from "@/features/notifications/components/notifications-view"
 
 export const metadata: Metadata = { title: "Notifikasi" }
 
+// Satu feed per akun di layout area ini (usulan D372). Suspense: filter dan halaman di query URL.
 export default function NotifikasiPage() {
   return (
-    <PlaceholderPage
-      title="Notifikasi"
-      icon={Bell}
-      description="Kabar terbaru tentang pesanan dan akunmu akan muncul di sini."
-    />
+    <Suspense fallback={null}>
+      <NotificationsView />
+    </Suspense>
   )
 }

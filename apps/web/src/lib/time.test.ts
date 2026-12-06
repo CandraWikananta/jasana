@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { bulanWita, dariKunciBulan, formatJam, formatTanggal, formatTanggalJam, formatTanggalKalender, pilihanBulanWita, tanggalWita, witaToIso } from "./time"
+import { bulanWita, dariKunciBulan, formatJam, formatRelatif, formatTanggal, formatTanggalJam, formatTanggalKalender, pilihanBulanWita, tanggalWita, witaToIso } from "./time"
 
 describe("format waktu WITA", () => {
   it("contoh Design System Bagian 8", () => {
@@ -89,5 +89,23 @@ describe("bulan WITA untuk laporan admin", () => {
 
   it("tanggal kalender laporan tampil tanpa bergeser hari", () => {
     expect(formatTanggalKalender("2026-12-01")).toBe("Sel, 1 Des 2026")
+  })
+})
+
+describe("formatRelatif (DS 8)", () => {
+  const now = new Date("2026-12-06T06:00:00.000Z")
+  const ago = (ms: number) => new Date(now.getTime() - ms).toISOString()
+
+  it("di bawah 7 hari relatif, setelahnya tanggal dan jam WITA", () => {
+    expect(formatRelatif(ago(30_000), now)).toBe("Baru saja")
+    expect(formatRelatif(ago(5 * 60_000), now)).toBe("5 menit lalu")
+    expect(formatRelatif(ago(59 * 60_000), now)).toBe("59 menit lalu")
+    expect(formatRelatif(ago(3 * 3_600_000), now)).toBe("3 jam lalu")
+    expect(formatRelatif(ago(2 * 86_400_000), now)).toBe("2 hari lalu")
+    expect(formatRelatif(ago(7 * 86_400_000), now)).toBe("Min, 29 Nov 2026, 14.00 WITA")
+  })
+
+  it("jam perangkat yang tertinggal tidak menghasilkan angka negatif", () => {
+    expect(formatRelatif(new Date(now.getTime() + 120_000).toISOString(), now)).toBe("Baru saja")
   })
 })

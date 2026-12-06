@@ -47,7 +47,7 @@ export function SidebarShell({
           )}
           <BrandLogo href="/" />
           <span className="hidden text-sm font-semibold text-muted-foreground sm:inline">{areaLabel}</span>
-          <HeaderAccount />
+          <HeaderAccount notificationsHref={`/${nav}/notifikasi`} />
         </div>
       </header>
       <EmailVerificationBanner />
