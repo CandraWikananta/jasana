@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.38 |
+| Versi | 2.39 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -479,7 +479,7 @@ Status yang dihitung: ACCEPTED dan PAID.
 
 ### 3.5 Parameter Sistem (`platform_settings`)
 
-Disimpan sebagai key-value JSONB supaya bisa diubah saat eksperimen tanpa deploy ulang. Diubah admin lewat `PATCH /admin/settings` (Bagian 4.4). Seluruh nilai bilangan bulat, dan rentangnya dijaga di jalur tulis (D181, sesi 10c). Server membaca ulang nilainya setiap kali dibutuhkan tanpa cache, jadi perubahan langsung berlaku di permintaan berikutnya. Baris yang belum ada atau isinya tidak sah memakai nilai default. Lima parameter juga bisa dibaca publik lewat `GET /settings`: `withdrawal_min_amount`, `withdrawal_admin_fee`, `order_message_max_length`, `dispute_evidence_max_size_mb`, `kyc_document_max_size_mb` (D332).
+Disimpan sebagai key-value JSONB supaya bisa diubah saat eksperimen tanpa deploy ulang. Diubah admin lewat `PATCH /admin/settings` (Bagian 4.4). Seluruh nilai bilangan bulat, dan rentangnya dijaga di jalur tulis (D181, sesi 10c). Server membaca ulang nilainya setiap kali dibutuhkan tanpa cache, jadi perubahan langsung berlaku di permintaan berikutnya. Baris yang belum ada atau isinya tidak sah memakai nilai default. Enam parameter juga bisa dibaca publik lewat `GET /settings`: `withdrawal_min_amount`, `withdrawal_admin_fee`, `order_message_max_length`, `dispute_evidence_max_size_mb`, `kyc_document_max_size_mb` (D332), dan `listing_faq_max_items` (D357).
 
 | Key | Nilai default | Rentang | Fungsi |
 |---|---|---|---|
@@ -722,15 +722,16 @@ Kolom akses: **P** publik, **C** client (user login), **PR** provider terverifik
 | Method | Path | Akses | Fungsi |
 |---|---|---|---|
 | GET | `/listings` | P | Pencarian dan filter |
-| GET | `/listings/:id` | P | Detail listing, penyedia, foto, FAQ, opsi berbayar, dan `reviews`: tiga review tampil terbaru (sesi 10b) |
+| GET | `/listings/:id` | P | Detail listing, penyedia, foto, FAQ, opsi berbayar, dan `reviews`: tiga review tampil terbaru (sesi 10b). 404 untuk jasa di sub-kategori atau kategori nonaktif, sama dengan pencarian; berlaku juga untuk FAQ dan ulasan publik (H223) |
 | POST | `/providers/me/listings` | PR | Buat listing |
 | GET | `/providers/me/listings` | PR | Listing milik sendiri, termasuk DRAFT dan INACTIVE, tanpa yang terhapus (D91) |
 | GET | `/providers/me/listings/:id` | PR | Detail listing milik sendiri beserta status, pekerja terpetakan, dan seluruh harga opsi (D91) |
-| PATCH | `/providers/me/listings/:id` | PR | Ubah listing |
+| PATCH | `/providers/me/listings/:id` | PR | Ubah listing. Field `status` pada jasa SUSPENDED ditolak 403 `FORBIDDEN_ACTOR`; hanya admin yang mengubah penangguhan (H222) |
 | DELETE | `/providers/me/listings/:id` | PR | Soft delete |
 | PUT | `/providers/me/listings/:id/option-prices` | PR | Atur opsi yang dilayani beserta deltanya |
 | POST | `/providers/me/listings/:id/photos` | PR | Tambah foto |
-| DELETE | `/providers/me/listings/:id/photos/:photoId` | PR | Hapus foto |
+| DELETE | `/providers/me/listings/:id/photos/:photoId` | PR | Hapus foto. Sisa foto dinomori ulang, dan foto berikutnya menjadi utama kalau yang dihapus foto utama (D356) |
+| PUT | `/providers/me/listings/:id/photos/order` | PR | `{ photo_ids }` persis seluruh foto jasa itu; urutan ditulis ulang 0 sampai n-1, foto pertama menjadi utama (D356) |
 | GET | `/listings/:id/faqs` | P | Daftar FAQ sebuah listing |
 | PUT | `/providers/me/listings/:id/faqs` | PR | Tulis ulang seluruh FAQ listing |
 
@@ -759,7 +760,7 @@ Query parameter `GET /listings`:
 
 | Method | Path | Akses | Transisi |
 |---|---|---|---|
-| POST | `/orders` | C | (buat) `PENDING_ACCEPTANCE` |
+| POST | `/orders` | C | (buat) `PENDING_ACCEPTANCE`. Jasa di sub-kategori atau kategori nonaktif ditolak 409 `LISTING_NOT_AVAILABLE` (Bagian 4BL register) |
 | GET | `/orders` | C/PR/W | Daftar order sesuai peran. Query `status` menerima satu atau beberapa status (`status=A,B` atau `status=A&status=B`), `status=` kosong sama dengan tanpa filter, nilai tak dikenal 422 (D280) |
 | GET | `/orders/:id` | C/PR/W/A | Detail order. `OrderDto` memuat field turunan H131 (`depart_available_at`, `verification_expires_at`, `verification_locked_until`, `has_review`, `review_deadline_at`, `dispute`) serta `refund` dan `late_payment` (D290), `review` milik order beserta balasan penyedia (D293), dan `client_name` untuk pemilik, penanggung jawab, dan pendamping (D314). Bentuk yang sama dipakai `GET /orders` |
 | GET | `/orders/:id/history` | C/PR/W/A | Audit trail transisi. Pendamping boleh membaca (D300) |
@@ -853,7 +854,7 @@ Akses **P** pada endpoint chatbot berarti sesi tamu, yang diidentifikasi lewat h
 | GET | `/admin/reports/providers` | A | Laporan performa penyedia termasuk SLA miss, terpaginasi |
 | GET | `/admin/reports/workers` | A | Laporan performa pekerja, akurasi check-in (V2), SLA miss, terpaginasi |
 | GET | `/admin/reports/revenue` | A | Laporan pendapatan platform per hari WITA, sumber sama dengan V4 dan ledger |
-| GET | `/settings` | Publik | Daftar putih lima parameter: `withdrawal_min_amount`, `withdrawal_admin_fee`, `order_message_max_length`, `dispute_evidence_max_size_mb`, `kyc_document_max_size_mb` (D332) |
+| GET | `/settings` | Publik | Daftar putih enam parameter: `withdrawal_min_amount`, `withdrawal_admin_fee`, `order_message_max_length`, `dispute_evidence_max_size_mb`, `kyc_document_max_size_mb` (D332), `listing_faq_max_items` (D357) |
 | GET | `/admin/settings` | A | 25 parameter terdaftar beserta nilai efektif, default, rentang, dan jejak `updated_by` |
 | PATCH | `/admin/settings` | A | Ubah satu atau beberapa parameter secara atomik, dengan validasi rentang dan relasi antarkunci (D181) |
 | GET | `/health` | P | Health check (status API dan basis data) |
@@ -1749,3 +1750,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.36 | 1 Desember 2026 | `GET /settings` publik dan `order_number` di ledger (D332, register v2.67) |
 | 2.37 | 1 Desember 2026 | Baris `GET /admin/provider-applications/:id` yang sudah ada di kode (register v2.68) |
 | 2.38 | 2 Desember 2026 | `GET /admin/catalog` (D342), `review.is_visible` di `OrderDto` (D345), deskripsi antrean usulan disesuaikan dengan kode (register v2.69) |
+| 2.39 | 6 Desember 2026 | Urutan foto dan foto utama (D356), `listing_faq_max_items` publik (D357), penangguhan jasa hanya oleh admin (H222), detail publik dan pemesanan menolak jasa di jenis jasa nonaktif (H223), register v2.71 |
