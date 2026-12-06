@@ -153,6 +153,7 @@ export function listSettings(): Promise<SettingDto[]> {
 /**
  * Usulan D332. Parameter yang boleh dibaca siapa pun, supaya frontend tidak menulis ulang angkanya
  * (aturan web 6, H177, H181). Hanya nilai efektif: rentang, deskripsi, dan jejak admin tidak ikut.
+ * `listing_faq_max_items` ditambahkan untuk editor FAQ jasa (usulan D357, W4b).
  */
 export const PUBLIC_SETTING_KEYS = [
   'withdrawal_min_amount',
@@ -160,6 +161,7 @@ export const PUBLIC_SETTING_KEYS = [
   'order_message_max_length',
   'dispute_evidence_max_size_mb',
   'kyc_document_max_size_mb',
+  'listing_faq_max_items',
 ] as const satisfies readonly NumericSettingKey[];
 
 export type PublicSettings = Record<(typeof PUBLIC_SETTING_KEYS)[number], number>;

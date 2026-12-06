@@ -15,7 +15,7 @@ import { AppError, Errors } from '../../lib/errors';
 import { pageMeta, skipTake, type Paginated } from '../../lib/pagination';
 import { isUniqueViolation } from '../../lib/prisma-errors';
 import { actorFrom, type OrderAccess, type ProviderContext } from '../access/access.service';
-import { PUBLIC_WHERE } from '../listings/listings.service';
+import { PUBLIC_DETAIL_WHERE } from '../listings/listings.service';
 import { dispatchNotifications, recordNotification } from '../notifications/email-outbox';
 import { withOrderTransaction } from '../orders/order-transition.service';
 import { getNumberSetting } from '../settings/settings.service';
@@ -117,7 +117,7 @@ export async function createReview(access: OrderAccess, body: CreateReviewBody):
 
 /** GET /listings/:id/reviews. Listing yang tidak tayang dibalas 404 seperti detailnya. */
 export async function listListingReviews(listingId: string, query: ListReviewsQuery): Promise<Paginated<PublicReviewDto>> {
-  const listing = await prisma.listing.findFirst({ where: { id: listingId, ...PUBLIC_WHERE }, select: { id: true } });
+  const listing = await prisma.listing.findFirst({ where: { id: listingId, ...PUBLIC_DETAIL_WHERE }, select: { id: true } });
   if (!listing) throw Errors.notFound('Listing tidak ditemukan');
   const where = { listingId, isVisible: true };
   const [rows, total] = await prisma.$transaction([

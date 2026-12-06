@@ -9,6 +9,7 @@
  *   H93, D100, D103            durasi opsi dan opsi nonaktif
  *   PRD 5.2                    requireOrderParticipant, pendamping tidak lolos
  *   usulan D104 sampai D106
+ *   H223 (W4b)                 jasa di sub-kategori atau kategori nonaktif tidak bisa dipesan
  *
  * Data dibuat langsung lewat Prisma, token ditandatangani langsung: yang diuji
  * alur order, bukan login dan e-KYC yang sudah diuji fase sebelumnya.
@@ -160,6 +161,24 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
       const res = await post('', w.client, orderBody({ location_source: 'MAP_PIN', address_id: undefined, service_address: 'Kuta', service_latitude: KUTA.lat, service_longitude: KUTA.lng }));
       expect(res.status).toBe(409);
       expect(res.body.error.code).toBe('LISTING_NOT_AVAILABLE');
+    });
+
+    it('H223: jasa di sub-kategori atau kategori nonaktif ditolak 409 LISTING_NOT_AVAILABLE, tanpa order tercipta', async () => {
+      const { subcategoryId } = await prisma.listing.findUniqueOrThrow({ where: { id: w.listingId }, select: { subcategoryId: true } });
+      const sub = await prisma.subcategory.update({ where: { id: subcategoryId }, data: { isActive: false } });
+      const subOff = await post('', w.client, orderBody());
+      expect(subOff.status, JSON.stringify(subOff.body)).toBe(409);
+      expect(subOff.body.error.code).toBe('LISTING_NOT_AVAILABLE');
+
+      await prisma.subcategory.update({ where: { id: subcategoryId }, data: { isActive: true } });
+      await prisma.category.update({ where: { id: sub.categoryId }, data: { isActive: false } });
+      const categoryOff = await post('', w.client, orderBody());
+      expect(categoryOff.status).toBe(409);
+      expect(categoryOff.body.error.code).toBe('LISTING_NOT_AVAILABLE');
+      expect(await prisma.order.count({ where: { listingId: w.listingId } })).toBe(0);
+
+      await prisma.category.update({ where: { id: sub.categoryId }, data: { isActive: true } });
+      await createOrder();
     });
 
     it('usulan D106 no. 2: batas respons sebelum jadwal dikurangi jendela bayar', async () => {
