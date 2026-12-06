@@ -50,7 +50,7 @@ import {
   type OrderFormValues,
 } from "../order-form"
 import { useListingForOrder, useSubcategoryAttributes } from "../queries"
-import { ChoiceList, ChoiceRow } from "./choice-list"
+import { ChoiceList, ChoiceRow } from "@/components/shared/choice-list"
 import { LocationField } from "./location-field"
 import { ERROR_FOCUS_ATTR, OptionPicker } from "./option-picker"
 import { isOwnListing } from "./pesan-button"

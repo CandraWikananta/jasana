@@ -8,7 +8,7 @@ import { FieldError } from "@/features/auth/components/field-error"
 import { formatDelta, formatDurasi } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { OfferedOption, OptionValue, Selection } from "../order-form"
-import { ChoiceList, ChoiceRow } from "./choice-list"
+import { ChoiceList, ChoiceRow } from "@/components/shared/choice-list"
 
 /** Penanda elemen pertama yang difokus saat kirim gagal (DS 10), juga untuk kontrol yang bukan input. */
 export const ERROR_FOCUS_ATTR = "data-error-focus"

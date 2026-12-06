@@ -26,6 +26,7 @@ import { FormDemo } from "../ds/components/form-demo"
 import { TabsDemo } from "../ds/components/tabs-demo"
 import { COMPACT_LISTINGS } from "../ds/data"
 import { AssistantDemo, AssistantWidgetDemo } from "./assistant-demo"
+import { AttributeFieldsDemo } from "./attribute-fields-demo"
 import { FeedbackDemo } from "./feedback-demo"
 import { ListingDemo } from "./listing-demo"
 import { MapDemo } from "./map-demo"
@@ -240,6 +241,10 @@ export default function DevUiPage() {
 
       <Section title="Pilihan dan rincian harga" note="Usulan D276: OptionPicker baris dalam satu panel, terpilih pucat bergaris 2 px. PriceBreakdown estimate berlabel Perkiraan.">
         <OrderFormDemo />
+      </Section>
+
+      <Section title="Isian Spesifikasi" note="Usulan D359: AttributeFields untuk editor jasa, enam tipe dari definisi. Nilai lama yang dinonaktifkan admin tampil sebagai catatan dan dilepas.">
+        <AttributeFieldsDemo />
       </Section>
 
       <Section title="Angka, rating, dan escrow">

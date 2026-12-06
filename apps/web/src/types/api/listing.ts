@@ -1,6 +1,7 @@
 // Bentuk JSON apps/api/src/modules/listings/listings.mapper.ts (tampilan publik).
 import type { BookingMode } from "@jasana/shared"
 import type { AttributeDataType, PricingMode } from "./catalog"
+import type { ListingStatus } from "./enums"
 import type { ProviderType } from "./provider"
 import type { PublicReview } from "./review"
 
@@ -100,4 +101,56 @@ export interface ListingDetail {
   reviews: PublicReview[]
   created_at: string
   updated_at: string
+}
+
+// ---------------------------------------------------------------------------
+// Jasa milik usaha penampil (listings.mapper.ts toListingDto, tampilan owner; D91)
+// ---------------------------------------------------------------------------
+
+/** Tampilan owner memuat seluruh baris, termasuk yang tidak ditawarkan dan yang nilainya sudah dinonaktifkan admin. */
+export interface OwnerOptionPrice extends OptionPrice {
+  is_offered: boolean
+}
+
+/** GET /providers/me/listings[/:id] dan balasan setiap tulis jasa. Termasuk DRAFT dan INACTIVE (D91). */
+export interface OwnerListing extends Omit<ListingDetail, "reviews" | "option_prices"> {
+  status: ListingStatus
+  /** D67: admin menambah isian wajib; jasa harus dilengkapi sebelum diubah lagi atau ditayangkan ulang. */
+  attributes_need_update: boolean
+  /** Hanya pekerja ACTIVE yang dipetakan (D52, D93). */
+  workers: { id: string; display_name: string }[]
+  option_prices: OwnerOptionPrice[]
+}
+
+/** Field yang ditulis pemilik (listings.schema.ts listingFields). Tanpa nominal hasil hitungan (aturan web 2). */
+export interface ListingWriteFields {
+  title: string
+  description: string | null
+  price: number
+  estimated_duration_minutes: number
+  /** Hanya nilai Spesifikasi. PATCH mengganti seluruh objek, tidak digabung. */
+  attributes: Record<string, unknown>
+  supports_scheduled: boolean
+  supports_available_now: boolean
+}
+
+export interface CreateListingBody extends ListingWriteFields {
+  subcategory_id: string
+}
+
+/** PATCH `.strict()`: sub-kategori tidak bisa diganti. Status hanya ACTIVE atau INACTIVE (D94). */
+export type UpdateListingBody = Partial<ListingWriteFields> & { status?: "ACTIVE" | "INACTIVE" }
+
+/** Satu baris yang DICENTANG di PUT option-prices; yang tidak dikirim menjadi tidak ditawarkan. */
+export interface OptionPriceInput {
+  attribute_key: string
+  /** null untuk BOOLEAN dan NUMBER (PER_UNIT). */
+  option_value: string | null
+  price_delta: number
+}
+
+export interface MyListingsParams {
+  status?: ListingStatus
+  page?: number
+  limit?: number
 }

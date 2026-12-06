@@ -1,4 +1,4 @@
-import type { SearchListingsParams } from "@/types/api/listing"
+import type { MyListingsParams, SearchListingsParams } from "@/types/api/listing"
 
 // Satu-satunya pembuat kunci query (PRD Frontend 7.3). Awalan yang sama dipakai untuk invalidasi.
 export const qk = {
@@ -45,6 +45,10 @@ export const qk = {
     search: (params: SearchListingsParams) => ["listings", "search", params] as const,
     detail: (id: string) => ["listings", "detail", id] as const,
     card: (id: string) => ["listings", "card", id] as const,
+    /** Jasa milik usaha penampil (W4b). Awalan ini menyegarkan daftar dan detail sekaligus setelah tulis. */
+    mine: ["listings", "mine"] as const,
+    mineList: (params: MyListingsParams) => ["listings", "mine", "list", params] as const,
+    mineDetail: (id: string) => ["listings", "mine", "detail", id] as const,
   },
   chat: {
     /** Daftar percakapan akun; id pengguna ditambahkan di hook-nya. */
@@ -70,5 +74,6 @@ export const qk = {
     settings: ["admin", "settings"] as const,
   },
   categories: ["categories"] as const,
+  subcategories: (categoryId: string) => ["categories", categoryId, "subcategories"] as const,
   attributes: (subcategoryId: string) => ["subcategories", subcategoryId, "attributes"] as const,
 }

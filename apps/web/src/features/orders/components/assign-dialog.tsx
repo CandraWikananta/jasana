@@ -14,7 +14,7 @@ import { formatJarak } from "@/lib/format"
 import type { OrderDetail } from "@/types/api/order"
 import { assignFailure, assigneeCandidates, crewCandidates, offerCandidates, type Candidate } from "../order-candidates"
 import { useAcceptOrder, useChangeAssignment, useMyWorkers, useOrderOffers, useSetCrew } from "../queries"
-import { ChoiceList, ChoiceRow } from "./choice-list"
+import { ChoiceList, ChoiceRow } from "@/components/shared/choice-list"
 
 /** Satu dialog untuk tiga operasi penugasan pemilik (Matriks 2.1 dan 4). */
 export type AssignMode = "accept" | "reassign" | "crew"

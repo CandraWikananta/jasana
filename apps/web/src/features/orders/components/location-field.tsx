@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { describedBy, FieldError, FieldHint } from "@/features/auth/components/field-error"
 import type { AddressDto } from "@/types/api/address"
 import { OTHER_LOCATION, type OrderFormValues } from "../order-form"
-import { ChoiceList, ChoiceRow } from "./choice-list"
+import { ChoiceList, ChoiceRow } from "@/components/shared/choice-list"
 import { ERROR_FOCUS_ATTR } from "./option-picker"
 
 /**

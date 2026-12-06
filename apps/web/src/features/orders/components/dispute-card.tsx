@@ -32,7 +32,7 @@ import type { DisputeCategory, DisputeDetail } from "@/types/api/dispute"
 import { EVIDENCE_ACCEPT, EVIDENCE_MAX_PER_PARTY, evidenceHint, isAcceptedEvidence, tooLargeMessage } from "../evidence"
 import { usePublicSettings } from "@/features/settings/queries"
 import { useOpenDispute, useUploadEvidence } from "../queries"
-import { ChoiceList, ChoiceRow } from "./choice-list"
+import { ChoiceList, ChoiceRow } from "@/components/shared/choice-list"
 
 /** Cermin batas `description` openDisputeSchema backend (2000), bukan setting. */
 const DESCRIPTION_MAX = 2000
