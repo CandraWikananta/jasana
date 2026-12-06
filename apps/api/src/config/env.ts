@@ -59,6 +59,12 @@ const envSchema = z.object({
       .min(0, 'TRUST_PROXY tidak boleh negatif'),
   ),
 
+  // Usulan D380 (H91): `load-test` mengalikan batas per IP untuk k6. Wajib
+  // tanpa bawaan seperti variabel lain, dan ditolak di produksi (superRefine).
+  RATE_LIMIT_PROFILE: z.enum(['standard', 'load-test'], {
+    errorMap: () => ({ message: 'RATE_LIMIT_PROFILE harus standard atau load-test' }),
+  }),
+
   // --- Basis data ---
   DATABASE_URL: requiredString('DATABASE_URL').refine(
     (value) => value.startsWith('postgres://') || value.startsWith('postgresql://'),
@@ -122,6 +128,13 @@ const envSchema = z.object({
       code: z.ZodIssueCode.custom,
       path: ['PAYMENT_GATEWAY'],
       message: 'PAYMENT_GATEWAY=fake tidak boleh dipakai bersama NODE_ENV=production (D101)',
+    });
+  }
+  if (value.NODE_ENV === 'production' && value.RATE_LIMIT_PROFILE === 'load-test') {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['RATE_LIMIT_PROFILE'],
+      message: 'RATE_LIMIT_PROFILE=load-test tidak boleh dipakai bersama NODE_ENV=production (D380)',
     });
   }
   if (value.NODE_ENV === 'production' && value.LLM_GATEWAY === 'fake') {

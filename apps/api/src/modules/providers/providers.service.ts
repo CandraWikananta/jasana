@@ -15,6 +15,7 @@
  * (D47). Pengajuannya ditampung di `requested_provider_type`.
  */
 
+import { providerDisplayName } from './display-name';
 import { prisma, type Prisma, type ProviderType } from '@jasana/database';
 import { AppError, Errors } from '../../lib/errors';
 import { isUniqueViolation } from '../../lib/prisma-errors';
@@ -87,9 +88,9 @@ function profileData(body: UpdateProviderBody) {
 }
 
 const APPLY_BLOCKED_MESSAGE: Record<string, string> = {
-  PENDING: 'Pengajuan Anda sedang diperiksa admin',
-  VERIFIED: 'Anda sudah provider terverifikasi. Perubahan tipe usaha lewat pengajuan perubahan tipe',
-  SUSPENDED: 'Akun provider Anda sedang ditangguhkan',
+  PENDING: 'Pendaftaranmu sedang diperiksa admin',
+  VERIFIED: 'Kamu sudah penyedia terverifikasi. Perubahan tipe usaha lewat pengajuan perubahan tipe',
+  SUSPENDED: 'Akun penyedia milikmu sedang ditangguhkan',
 };
 
 // ---------------------------------------------------------------------------
@@ -146,7 +147,7 @@ export async function applyAsProvider(
   } catch (error) {
     // Dua pengajuan bersamaan: yang kedua menabrak unique provider_profiles.user_id.
     if (isUniqueViolation(error, 'user_id')) {
-      throw new AppError('PROVIDER_STATE_CONFLICT', 'Pengajuan provider sudah ada');
+      throw new AppError('PROVIDER_STATE_CONFLICT', 'Pendaftaran penyedia sudah ada');
     }
     throw error;
   }
@@ -155,7 +156,7 @@ export async function applyAsProvider(
 /** GET /providers/me. Status pengajuan terlihat apa pun nilainya. */
 export async function getMyProvider(userId: string): Promise<ProviderDetailDto> {
   const row = await prisma.providerProfile.findUnique({ where: { userId }, select: DETAIL_SELECT });
-  if (!row) throw Errors.notFound('Anda belum mengajukan diri sebagai provider');
+  if (!row) throw Errors.notFound('Kamu belum mendaftar jadi penyedia');
   return toDetailDto(row);
 }
 
@@ -166,7 +167,7 @@ export async function updateMyProvider(
 ): Promise<ProviderDto> {
   if (provider.providerType === 'BUSINESS' && body.business_name === null) {
     throw Errors.validation([
-      { path: 'business_name', message: 'business_name wajib diisi untuk provider BUSINESS' },
+      { path: 'business_name', message: 'Nama usaha wajib diisi untuk Usaha dengan pekerja' },
     ]);
   }
   const row = await prisma.providerProfile.update({
@@ -220,7 +221,7 @@ export async function requestTypeChange(
       const businessName = body.business_name ?? profile.businessName;
       if (!businessName) {
         throw Errors.validation([
-          { path: 'business_name', message: 'business_name wajib diisi untuk provider BUSINESS' },
+          { path: 'business_name', message: 'Nama usaha wajib diisi untuk Usaha dengan pekerja' },
         ]);
       }
       return tx.providerProfile.update({
@@ -251,7 +252,7 @@ async function assertSingleActiveWorker(tx: Prisma.TransactionClient, providerPr
   if (active > 1) {
     throw new AppError(
       'PROVIDER_STATE_CONFLICT',
-      'Turun ke INDIVIDUAL hanya boleh kalau tersisa satu pekerja aktif. Keluarkan pekerja lain lebih dulu.',
+      'Turun ke Perorangan hanya boleh kalau tersisa satu pekerja aktif. Keluarkan pekerja lain lebih dulu.',
     );
   }
 }
@@ -336,11 +337,11 @@ export async function getPublicProvider(id: string): Promise<PublicProviderDto> 
       },
     },
   });
-  if (!row) throw Errors.notFound('Provider tidak ditemukan');
+  if (!row) throw Errors.notFound('Penyedia tidak ditemukan');
 
   return {
     id: row.id,
-    display_name: row.businessName ?? row.user.fullName,
+    display_name: providerDisplayName(row),
     business_name: row.businessName,
     bio: row.bio,
     provider_type: row.providerType,

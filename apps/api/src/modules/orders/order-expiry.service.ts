@@ -45,13 +45,13 @@ export async function expireUnanswered(
     afterCommit,
     toStatus: 'EXPIRED',
     actor: 'SYSTEM',
-    reason: cause === 'DEADLINE' ? 'Batas waktu respons lewat' : 'Seluruh penerima tawaran menolak (D102)',
+    reason: cause === 'DEADLINE' ? 'Batas waktu respons lewat' : 'Seluruh pekerja yang ditawari menolak',
     guard: async (tx, order) => {
       const ok =
         cause === 'DEADLINE'
           ? order.responseDeadlineAt !== null && order.responseDeadlineAt <= new Date()
           : (await tx.orderOffer.count({ where: { orderId, declinedAt: null } })) === 0;
-      if (!ok) throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', 'Order belum memenuhi syarat kedaluwarsa');
+      if (!ok) throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', 'Pesanan belum memenuhi syarat kedaluwarsa');
     },
     effects: async (tx, order) => {
       // D57, D102 no. 4: hanya penerima yang belum menolak yang kena SLA miss.
@@ -66,13 +66,13 @@ export async function expireUnanswered(
       slaMissed = missed.length;
 
       const who = await parties(tx, orderId);
-      const emails = await notifyUsers(tx, [order.clientId, who.providerProfile.userId], order, 'Order kedaluwarsa',
+      const emails = await notifyUsers(tx, [order.clientId, who.providerProfile.userId], order, 'Pesanan kedaluwarsa',
         cause === 'DEADLINE'
           ? 'Penyedia tidak merespons sebelum batas waktu. Silakan pesan ulang.'
-          : 'Tidak ada pekerja yang bisa mengambil order ini. Silakan pesan ulang.');
+          : 'Tidak ada pekerja yang bisa mengambil pesanan ini. Silakan pesan ulang.');
       // Usulan D116: pekerja tahu kenapa tawaran berhenti masuk.
-      emails.push(...(await notifyUsers(tx, missed.map((m) => m.worker.userId), order, 'Toggle Available Now dimatikan',
-        'Anda tidak merespons tawaran order ini sebelum batas waktu, jadi toggle Available Now Anda dimatikan. Nyalakan lagi saat siap menerima order.', 'ORDER_STATUS', { role: 'OFFERED_WORKER' })));
+      emails.push(...(await notifyUsers(tx, missed.map((m) => m.worker.userId), order, 'Ketersediaanmu dimatikan',
+        'Kamu tidak merespons tawaran pesanan ini sebelum batas waktu, jadi "Siap terima pesanan sekarang" dimatikan. Nyalakan lagi saat siap menerima pesanan.', 'ORDER_STATUS', { role: 'OFFERED_WORKER' })));
       afterCommit(() => void dispatchNotifications(emails));
       afterCommit(() =>
         emit([...missed.map((m) => `user:${m.worker.userId}`), `provider:${order.providerProfileId}`], 'order:offer_closed', {
@@ -101,14 +101,14 @@ export async function expireUnpaid(tx: Tx, afterCommit: AfterCommit, orderId: st
         throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', 'Batas waktu pembayaran belum lewat');
       }
       if (await tx.payment.count({ where: { orderId, status: 'PAID' } })) {
-        throw new AppError('ORDER_ALREADY_PAID', 'Order sudah dibayar');
+        throw new AppError('ORDER_ALREADY_PAID', 'Pesanan sudah dibayar');
       }
     },
     effects: async (tx, order) => {
       const invoiceIds = await expirePendingPayments(tx, orderId);
       const who = await parties(tx, orderId);
       const emails = await notifyUsers(tx, [order.clientId, who.providerProfile.userId, who.assignedWorker?.userId], order,
-        'Pembayaran kedaluwarsa', 'Batas waktu pembayaran lewat, order dibatalkan otomatis dan jadwal pekerja dilepas.');
+        'Pembayaran kedaluwarsa', 'Batas waktu pembayaran lewat, pesanan dibatalkan otomatis dan jadwal pekerja dilepas.');
       afterCommit(() => void dispatchNotifications(emails));
       if (invoiceIds.length > 0) afterCommit(() => expireInvoices(invoiceIds));
     },
@@ -129,20 +129,20 @@ export async function settleOrder(tx: Tx, afterCommit: AfterCommit, orderId: str
     afterCommit,
     toStatus: 'SETTLED',
     actor: 'SYSTEM',
-    reason: 'Holding window lewat',
+    reason: 'Masa dana ditahan selesai',
     guard: async (tx, order) => {
       if (!order.settlementDueAt || order.settlementDueAt >= new Date()) {
-        throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', 'Holding window belum lewat');
+        throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', 'Masa dana ditahan belum selesai');
       }
       if (await tx.dispute.count({ where: { orderId, status: { in: [...HOLDING_DISPUTES] } } })) {
-        throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', 'Order sedang dalam sengketa');
+        throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', 'Pesanan ini sedang dalam proses komplain');
       }
     },
     effects: async (tx, order) => {
       await writeEscrow(tx, order, 'ESCROW_RELEASE');
       const who = await parties(tx, orderId);
-      const emails = await notifyUsers(tx, [who.providerProfile.userId], order, 'Dana order cair',
-        'Holding window sudah lewat, pendapatan order ini dipindahkan ke saldo yang bisa ditarik.');
+      const emails = await notifyUsers(tx, [who.providerProfile.userId], order, 'Dana pesanan cair',
+        'Masa dana ditahan selesai, pendapatan pesanan ini masuk ke Saldo tersedia.');
       afterCommit(() => void dispatchNotifications(emails));
     },
   });

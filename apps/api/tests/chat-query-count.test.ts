@@ -93,7 +93,8 @@ describe.skipIf(!hasTestDatabase)('jumlah kueri per giliran chat (H111)', () => 
     const search = await send(s, 'servis ac', { latitude: RENON.lat, longitude: RENON.lng });
     expect(search.result.body.data.recommendations).toHaveLength(1);
     expect(template.queries).toHaveLength(13);
-    expect(search.queries).toHaveLength(19);
+    // 20: nama pemilik untuk display_name ikut di kueri paralel (usulan D382).
+    expect(search.queries).toHaveLength(20);
     // Kartu: satu kueri listing, lalu tiga relasi yang dibaca bersamaan.
     const relations = search.queries.filter((q) => /^SELECT "public"\."(subcategories|provider_profiles|listing_photos)"\."id"/.test(q));
     expect(relations).toHaveLength(3);
@@ -149,6 +150,7 @@ describe.skipIf(!hasTestDatabase)('jumlah kueri per giliran chat (H111)', () => 
     await request(app).post(`/api/v1/chat/sessions/${id}/messages`).set(...auth(user)).send({ content: 'halo' });
     const search = await record(() => request(app).post(`/api/v1/chat/sessions/${id}/messages`).set(...auth(user)).send({ content: 'servis ac' }));
     expect(search.result.body.data.recommendations).toHaveLength(1);
-    expect(search.queries).toHaveLength(17);
+    // 18: nama pemilik untuk display_name ikut di kueri paralel (usulan D382).
+    expect(search.queries).toHaveLength(18);
   });
 });

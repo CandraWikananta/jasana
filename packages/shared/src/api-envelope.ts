@@ -31,6 +31,12 @@ export interface SuccessEnvelope<TData> {
 export interface ErrorDetail {
   path: string;
   message: string;
+  /**
+   * Nilai terstruktur untuk dibaca program, supaya frontend tidak mengurai
+   * `message` (usulan D385, H194, H164). Contoh: jarak check-in dalam meter,
+   * sisa percobaan kode, atau sebab `LISTING_NOT_AVAILABLE`.
+   */
+  value?: number | string;
 }
 
 export interface ErrorEnvelope {

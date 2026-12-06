@@ -83,10 +83,17 @@ export const WEBHOOK_MAX_RETRIES = 3;
  * image/jpeg, image/png, image/webp dan file size limit), sama seperti
  * KYC_BUCKET yang dibuat sekali di dashboard.
  *
- * Path objek: `<user_id>/<uuid>`. Folder per user yang membuat
+ * Path objek: `<user_id>/<uuid>` atau `<user_id>/<uuid>.<jpg|png|webp>` (usulan D379). Folder per user yang membuat
  * `POST /providers/me/listings/:id/photos` bisa menolak berkas milik orang lain.
  */
 export const LISTING_PHOTO_BUCKET = 'listing-photos';
+
+/**
+ * Batas ukuran satu foto jasa, sama dengan file size limit bucket di dashboard
+ * dan `PHOTO_MAX_MB` di web (D80). Diperiksa ulang saat foto dicatat (usulan
+ * D379), karena konfigurasi bucket tidak ikut version control.
+ */
+export const LISTING_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
 /**
  * Batas transaksi interaktif Prisma: timeout 15 detik, maxWait 5 detik. Alasannya

@@ -15,25 +15,25 @@ function email(title: string, body: string, subject: string, text: string): Acco
 
 export function kycApprovedEmail(fullName: string): AccountEmailContent {
   return email(
-    'Pengajuan provider disetujui',
-    'e-KYC Anda disetujui. Anda sekarang provider terverifikasi.',
-    'Pengajuan provider Jasana disetujui',
+    'Pendaftaran penyedia disetujui',
+    'Verifikasi identitas usahamu disetujui. Kamu sekarang penyedia terverifikasi.',
+    'Pendaftaran penyedia Jasana disetujui',
     `Halo ${fullName},\n\n` +
-      'Dokumen e-KYC Anda sudah diperiksa dan disetujui. Anda sekarang provider ' +
-      'terverifikasi dan otomatis terdaftar sebagai pekerja di usaha Anda sendiri.\n\n' +
-      'Langkah berikutnya adalah membuat listing jasa.',
+      'Dokumen verifikasi identitas usahamu sudah diperiksa dan disetujui. Kamu sekarang penyedia ' +
+      'terverifikasi dan otomatis terdaftar sebagai pekerja di usahamu sendiri.\n\n' +
+      'Langkah berikutnya adalah membuat jasa pertamamu.',
   );
 }
 
 export function kycRejectedEmail(fullName: string, reason: string): AccountEmailContent {
   return email(
-    'Pengajuan provider ditolak',
+    'Pendaftaran penyedia ditolak',
     `Alasan: ${reason}`,
-    'Pengajuan provider Jasana ditolak',
+    'Pendaftaran penyedia Jasana ditolak',
     `Halo ${fullName},\n\n` +
-      'Pengajuan Anda sebagai provider belum dapat disetujui.\n\n' +
+      'Pendaftaranmu sebagai penyedia belum dapat disetujui.\n\n' +
       `Alasan: ${reason}\n\n` +
-      'Anda dapat mengajukan ulang dan mengunggah dokumen yang diperbaiki.',
+      'Kamu bisa mendaftar ulang dan mengunggah dokumen yang diperbaiki.',
   );
 }
 
@@ -45,12 +45,12 @@ export function typeUpgradeDecisionEmail(
   const outcome = approved ? 'disetujui' : 'ditolak';
   return email(
     `Perubahan tipe usaha ${outcome}`,
-    approved ? 'Tipe usaha Anda sekarang BUSINESS.' : `Alasan: ${reason ?? '-'}`,
+    approved ? 'Tipe usahamu sekarang Usaha dengan pekerja.' : `Alasan: ${reason ?? '-'}`,
     `Pengajuan perubahan tipe usaha Jasana ${outcome}`,
     `Halo ${fullName},\n\n` +
-      `Pengajuan perubahan tipe usaha Anda menjadi BUSINESS ${outcome}.` +
+      `Pengajuan perubahan tipe usahamu menjadi Usaha dengan pekerja ${outcome}.` +
       (approved
-        ? ' Usaha Anda sekarang dapat menerima lamaran pekerja.'
+        ? ' Usahamu sekarang bisa menerima lamaran pekerja.'
         : `\n\nAlasan: ${reason ?? '-'}`),
   );
 }
@@ -61,10 +61,10 @@ export function workerApplicationReceivedEmail(
 ): AccountEmailContent {
   return email(
     'Lamaran pekerja baru',
-    `${applicantName} melamar menjadi pekerja di usaha Anda.`,
-    'Ada lamaran pekerja baru di usaha Anda',
+    `${applicantName} melamar menjadi pekerja di usahamu.`,
+    'Ada lamaran pekerja baru di usahamu',
     `Halo ${ownerName},\n\n` +
-      `${applicantName} melamar menjadi pekerja di usaha Anda. ` +
+      `${applicantName} melamar menjadi pekerja di usahamu. ` +
       'Periksa lamarannya di halaman Pekerja, tab Pelamar.',
   );
 }
@@ -79,13 +79,13 @@ export function workerApplicationDecisionEmail(
   return email(
     `Lamaran pekerja ${outcome}`,
     approved
-      ? `Anda sekarang pekerja aktif di ${businessName}.`
+      ? `Kamu sekarang pekerja aktif di ${businessName}.`
       : `Lamaran ke ${businessName} ditolak.${reason ? ` Alasan: ${reason}` : ''}`,
-    `Lamaran pekerja Anda di ${businessName} ${outcome}`,
+    `Lamaranmu di ${businessName} ${outcome}`,
     `Halo ${applicantName},\n\n` +
-      `Lamaran Anda sebagai pekerja di ${businessName} ${outcome}.` +
+      `Lamaranmu sebagai pekerja di ${businessName} ${outcome}.` +
       (approved
-        ? ' Anda sekarang dapat ditugaskan ke order usaha ini.'
+        ? ' Kamu sekarang bisa ditugaskan ke pesanan usaha ini.'
         : reason
           ? `\n\nAlasan: ${reason}`
           : ''),

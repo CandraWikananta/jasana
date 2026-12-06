@@ -11,6 +11,7 @@
  * Tidak ada validasi atribut di sini: validasi hanya saat tulis (D67 poin 1).
  */
 
+import { providerDisplayName } from '../providers/display-name';
 import type { Prisma } from '@jasana/database';
 import type { AttributeOption } from '../catalog/attribute-rules';
 
@@ -42,7 +43,7 @@ export const LISTING_SELECT = {
     },
   },
   providerProfile: {
-    select: { id: true, businessName: true, providerType: true, ratingAverage: true, ratingCount: true },
+    select: { id: true, businessName: true, providerType: true, ratingAverage: true, ratingCount: true, user: { select: { fullName: true } } },
   },
   photos: {
     select: { id: true, fileUrl: true, caption: true, displayOrder: true, isPrimary: true },
@@ -87,7 +88,8 @@ export interface FaqDto {
 export interface ListingDto {
   id: string;
   subcategory: { id: string; name: string };
-  provider: { id: string; business_name: string | null; provider_type: string; rating_average: number; rating_count: number };
+  /** `display_name`: usulan D382 (H124). */
+  provider: { id: string; display_name: string; business_name: string | null; provider_type: string; rating_average: number; rating_count: number };
   title: string;
   description: string | null;
   price: number;
@@ -157,6 +159,7 @@ export function toListingDto(row: ListingRow, view: 'public' | 'owner'): Listing
     subcategory: { id: row.subcategoryId, name: row.subcategory.name },
     provider: {
       id: row.providerProfile.id,
+      display_name: providerDisplayName(row.providerProfile),
       business_name: row.providerProfile.businessName,
       provider_type: row.providerProfile.providerType,
       rating_average: row.providerProfile.ratingAverage.toNumber(),
@@ -214,7 +217,7 @@ export const CARD_SELECT = {
   ratingCount: true,
   orderCount: true,
   subcategory: { select: { id: true, name: true } },
-  providerProfile: { select: { id: true, businessName: true, ratingAverage: true, ratingCount: true } },
+  providerProfile: { select: { id: true, businessName: true, ratingAverage: true, ratingCount: true, user: { select: { fullName: true } } } },
   photos: { where: { isPrimary: true }, select: { fileUrl: true }, take: 1 },
 } as const satisfies Prisma.ListingSelect;
 
@@ -232,7 +235,7 @@ export interface ListingCardDto {
   rating_count: number;
   order_count: number;
   subcategory: { id: string; name: string };
-  provider: { id: string; business_name: string | null; rating_average: number; rating_count: number };
+  provider: { id: string; display_name: string; business_name: string | null; rating_average: number; rating_count: number };
   primary_photo_url: string | null;
   /** Dari basis usaha, atau dari pekerja online terdekat kalau available_now (D98). */
   distance_km: number | null;
@@ -253,6 +256,7 @@ export function toListingCardDto(row: ListingCardRow, distanceKm: number | null)
     subcategory: row.subcategory,
     provider: {
       id: row.providerProfile.id,
+      display_name: providerDisplayName(row.providerProfile),
       business_name: row.providerProfile.businessName,
       rating_average: row.providerProfile.ratingAverage.toNumber(),
       rating_count: row.providerProfile.ratingCount,

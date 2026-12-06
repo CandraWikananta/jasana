@@ -71,7 +71,7 @@ function assertUploadAllowed(profile: ProfileState, documentType: KycDocumentTyp
   // PRD 4.4 langkah 5.
   if (isBusinessDocument && effectiveType !== 'BUSINESS') {
     throw Errors.validation([
-      { path: 'document_type', message: `${documentType} hanya untuk provider BUSINESS` },
+      { path: 'document_type', message: `${documentType} hanya untuk penyedia Usaha dengan pekerja` },
     ]);
   }
 
@@ -83,15 +83,15 @@ function assertUploadAllowed(profile: ProfileState, documentType: KycDocumentTyp
       if (profile.requestedProviderType === 'BUSINESS' && isBusinessDocument) return;
       throw new AppError(
         'PROVIDER_STATE_CONFLICT',
-        'Profil sudah terverifikasi. Dokumen hanya bisa diunggah untuk pengajuan perubahan tipe ke BUSINESS',
+        'Profil sudah terverifikasi. Dokumen hanya bisa diunggah untuk pengajuan perubahan tipe ke Usaha dengan pekerja',
       );
     case 'REJECTED':
       throw new AppError(
         'PROVIDER_STATE_CONFLICT',
-        'Pengajuan ditolak. Ajukan ulang lewat POST /providers/apply sebelum mengunggah dokumen baru',
+        'Pendaftaran ditolak. Daftar ulang dulu sebelum mengunggah dokumen baru',
       );
     case 'SUSPENDED':
-      throw new AppError('PROVIDER_STATE_CONFLICT', 'Akun provider sedang ditangguhkan');
+      throw new AppError('PROVIDER_STATE_CONFLICT', 'Akun penyedia sedang ditangguhkan');
   }
 }
 
@@ -125,7 +125,7 @@ export async function uploadKycDocument(
     where: { userId },
     select: PROFILE_STATE_SELECT,
   });
-  if (!profile) throw Errors.notFound('Ajukan diri sebagai provider lebih dulu');
+  if (!profile) throw Errors.notFound('Daftar jadi penyedia lebih dulu');
   assertUploadAllowed(profile, documentType);
 
   // Langkah 4. Nama objek UUID baru, ekstensi dari hasil deteksi. Nama

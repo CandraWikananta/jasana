@@ -117,6 +117,12 @@ describe.skipIf(!hasTestDatabase)('pelaksanaan order (6e)', () => {
       const far = await post(id, 'check-in', w.w2, { ...at(KUTA), accuracy_meters: 12.5 });
       expect(far.status).toBe(422);
       expect(far.body.error.code).toBe('CHECKIN_OUT_OF_RADIUS');
+      // Usulan D385 (H194): nilai terstruktur, teks lama tetap untuk web yang mengurainya.
+      const [distanceDetail, radiusDetail] = far.body.error.details;
+      expect(distanceDetail.path).toBe('distance_meters');
+      expect(distanceDetail.message).toMatch(/^(\d+) m, radius 100 m$/);
+      expect(distanceDetail.value).toBe(Number(distanceDetail.message.match(/^(\d+) m/)[1]));
+      expect(radiusDetail).toEqual({ path: 'radius_meters', message: '100 m', value: 100 });
       expect(await statusOf(id)).toBe('ON_THE_WAY');
 
       // Gagal kalau baris ikut ter-rollback bersama penolakannya.
@@ -216,10 +222,16 @@ describe.skipIf(!hasTestDatabase)('pelaksanaan order (6e)', () => {
 
     it('PRD 8.2 no. 6: salah lima kali memasang lockout, yang keenam 429 walaupun kodenya benar', async () => {
       const { id, code } = await runTo('AWAITING_VERIFICATION');
+      const attemptsLeft = async () => (await ok(await request(app).get(`/api/v1/orders/${id}`).set(...auth(w.w2)))).verification_attempts_left;
+      // Usulan D385 (H194): sisa percobaan terlihat sebelum salah pertama.
+      expect(await attemptsLeft()).toBe(5);
       for (let i = 1; i <= 5; i += 1) {
         const res = await post(id, 'verify', w.w2, { code: wrongCode(code) });
         expect(res.status, `percobaan ${i}`).toBe(422);
         expect(res.body.error.code).toBe('VERIFICATION_CODE_INVALID');
+        expect(res.body.error.message).toMatch(new RegExp(`sisa ${5 - i} percobaan`, 'i'));
+        expect(res.body.error.details).toEqual([{ path: 'attempts_left', message: `Sisa ${5 - i} percobaan`, value: 5 - i }]);
+        expect(await attemptsLeft()).toBe(5 - i);
       }
       // Gagal kalau kenaikan attempts ikut ter-rollback bersama penolakannya.
       const locked = await prisma.order.findUniqueOrThrow({ where: { id } });
@@ -309,7 +321,7 @@ describe.skipIf(!hasTestDatabase)('pelaksanaan order (6e)', () => {
       const listing = await prisma.listing.findUniqueOrThrow({ where: { id: w.listingId } });
       expect(listing.orderCount).toBe(1);
       expect((await prisma.providerProfile.findUniqueOrThrow({ where: { id: w.provider.id } })).completedOrdersCount).toBe(1);
-      const notified = await prisma.notification.findMany({ where: { channel: 'EMAIL', referenceId: id, title: { startsWith: 'Order selesai' } } });
+      const notified = await prisma.notification.findMany({ where: { channel: 'EMAIL', referenceId: id, title: { startsWith: 'Pesanan selesai' } } });
       expect(notified.map((n) => n.userId).sort()).toEqual([w.client.id, w.owner.id, w.w2.id].sort());
 
       // Setelah COMPLETED keduanya bebas lagi di jam yang sama.

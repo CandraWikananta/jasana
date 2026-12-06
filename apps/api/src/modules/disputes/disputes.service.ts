@@ -63,9 +63,9 @@ export type DisputeDto = ReturnType<typeof toDto>;
 
 const getDto = async (id: string) => toDto(await prisma.dispute.findUniqueOrThrow({ where: { id }, include: DTO_INCLUDE }));
 
-const alreadyExists = () => new AppError('DISPUTE_ALREADY_EXISTS', 'Order ini sudah punya sengketa');
+const alreadyExists = () => new AppError('DISPUTE_ALREADY_EXISTS', 'Pesanan ini sudah punya komplain');
 const stateConflict = (d: Dispute, action: string) =>
-  new AppError('DISPUTE_STATE_CONFLICT', `Sengketa berstatus ${d.status} tidak bisa ${action}`);
+  new AppError('DISPUTE_STATE_CONFLICT', `Komplain berstatus ${d.status} tidak bisa ${action}`);
 const OPEN_STATUSES: ReadonlySet<DisputeStatus> = new Set(['OPEN', 'UNDER_REVIEW']);
 
 async function lockDispute(tx: Tx, id: string): Promise<Dispute> {
@@ -106,7 +106,7 @@ export async function openDispute(access: OrderAccess, body: OpenDisputeBody): P
       guard: async (_tx, order) => {
         // Batasnya settlement_due_at (State Machine 6). Null berarti belum COMPLETED.
         if (order.settlementDueAt && order.settlementDueAt < new Date()) {
-          throw new AppError('DISPUTE_WINDOW_CLOSED', 'Batas waktu membuka sengketa sudah lewat');
+          throw new AppError('DISPUTE_WINDOW_CLOSED', 'Batas waktu membuka komplain sudah lewat');
         }
       },
       effects: async (tx, order) => {
@@ -143,7 +143,7 @@ async function assertEvidenceAllowed(db: Tx | typeof prisma, dispute: Dispute, u
   if (!OPEN_STATUSES.has(dispute.status)) throw stateConflict(dispute, 'menerima bukti');
   const mine = await db.disputeEvidence.count({ where: { disputeId: dispute.id, uploadedByUserId: userId } });
   if (mine >= DISPUTE_EVIDENCE_MAX_PER_PARTY) {
-    throw new AppError('DISPUTE_EVIDENCE_LIMIT_REACHED', `Setiap pihak paling banyak ${DISPUTE_EVIDENCE_MAX_PER_PARTY} bukti per sengketa`);
+    throw new AppError('DISPUTE_EVIDENCE_LIMIT_REACHED', `Setiap pihak paling banyak ${DISPUTE_EVIDENCE_MAX_PER_PARTY} bukti per komplain`);
   }
 }
 
@@ -173,7 +173,7 @@ export async function uploadEvidence(userId: string, disputeId: string, file: In
   }
 
   const dispute = await prisma.dispute.findUnique({ where: { id: disputeId } });
-  if (!dispute) throw Errors.notFound('Sengketa tidak ditemukan');
+  if (!dispute) throw Errors.notFound('Komplain tidak ditemukan');
   actorFrom(await resolveOrderAccess(userId, dispute.orderId, false), ['CLIENT', 'PROVIDER']);
   await assertEvidenceAllowed(prisma, dispute, userId);
 
@@ -235,7 +235,7 @@ export async function getDispute(userId: string, id: string) {
       evidences: { select: EVIDENCE_SELECT, orderBy: { createdAt: 'asc' } },
     },
   });
-  if (!dispute) throw Errors.notFound('Sengketa tidak ditemukan');
+  if (!dispute) throw Errors.notFound('Komplain tidak ditemukan');
   actorFrom(await resolveOrderAccess(userId, dispute.orderId, true), ['CLIENT', 'PROVIDER', 'ADMIN']);
 
   const messages = await prisma.orderMessage.findMany({
@@ -292,7 +292,7 @@ export async function reviewDispute(id: string): Promise<DisputeDto> {
   const { count } = await prisma.dispute.updateMany({ where: { id, status: 'OPEN' }, data: { status: 'UNDER_REVIEW' } });
   if (count === 0) {
     const dispute = await prisma.dispute.findUnique({ where: { id } });
-    if (!dispute) throw Errors.notFound('Sengketa tidak ditemukan');
+    if (!dispute) throw Errors.notFound('Komplain tidak ditemukan');
     throw stateConflict(dispute, 'mulai diperiksa');
   }
   return getDto(id);
@@ -319,7 +319,7 @@ const RESOLVED_STATUS = { RELEASE: 'RESOLVED_RELEASE', PARTIAL: 'RESOLVED_PARTIA
  */
 export async function resolveDispute(adminId: string, id: string, body: ResolveDisputeBody): Promise<DisputeDto> {
   const found = await prisma.dispute.findUnique({ where: { id }, select: { orderId: true } });
-  if (!found) throw Errors.notFound('Sengketa tidak ditemukan');
+  if (!found) throw Errors.notFound('Komplain tidak ditemukan');
   const { orderId } = found;
   const refundAmount = body.decision === 'PARTIAL' ? body.refund_amount : null;
 
@@ -334,7 +334,7 @@ export async function resolveDispute(adminId: string, id: string, body: ResolveD
     const [locked] = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM payments WHERE order_id = ${orderId}::uuid AND status = 'PAID' FOR UPDATE
     `;
-    if (!locked) throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', 'Order ini tidak punya pembayaran lunas');
+    if (!locked) throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', 'Pesanan ini tidak punya pembayaran lunas');
     const payment: Payment = await tx.payment.findUniqueOrThrow({ where: { id: locked.id } });
 
     await transitionOrder(tx, {
@@ -346,7 +346,7 @@ export async function resolveDispute(adminId: string, id: string, body: ResolveD
       reason: body.resolution_note,
       metadata: { operation: 'DISPUTE_RESOLVED', dispute_id: id, decision: body.decision, refund_amount: refundAmount },
       effects: async (tx, order) => {
-        const reason = `Putusan sengketa ${body.decision}`;
+        const reason = body.decision === 'PARTIAL' ? 'Putusan komplain: dana kembali sebagian' : 'Putusan komplain: dana kembali penuh';
         let note: string;
         if (body.decision === 'RELEASE') {
           await writeEscrow(tx, order, 'ESCROW_RELEASE');

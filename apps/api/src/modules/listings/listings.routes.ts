@@ -26,6 +26,7 @@ import {
   photoParamsSchema,
   photoSchema,
   searchListingsQuerySchema,
+  signedUrlSchema,
   updateListingSchema,
 } from './listings.schema';
 
@@ -62,6 +63,7 @@ export function createPublicListingsRouter(): Router {
 
 export function createUploadsRouter(): Router {
   const router = Router();
-  router.post('/signed-url', requireAuth, controller.createUploadUrl);
+  // Usulan D379 (H224): hanya penyedia VERIFIED, sama dengan pencatat foto.
+  router.post('/signed-url', requireAuth, requireProvider, validate({ body: signedUrlSchema }), controller.createUploadUrl);
   return router;
 }

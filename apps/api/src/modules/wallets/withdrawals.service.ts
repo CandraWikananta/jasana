@@ -89,7 +89,7 @@ async function lockWithdrawal(tx: Tx, id: string): Promise<Withdrawal | null> {
 }
 
 const stateConflict = (w: Withdrawal, action: string) =>
-  new AppError('WITHDRAWAL_STATE_CONFLICT', `Withdrawal berstatus ${w.status} tidak bisa ${action}`);
+  new AppError('WITHDRAWAL_STATE_CONFLICT', `Pencairan berstatus ${w.status} tidak bisa ${action}`);
 
 /** Notifikasi ke pemilik usaha. Nomor rekening hanya empat digit terakhir. */
 async function notifyOwner(tx: Tx, afterCommit: AfterCommit, w: Withdrawal, title: string, detail: string): Promise<void> {
@@ -105,7 +105,7 @@ async function notifyOwner(tx: Tx, afterCommit: AfterCommit, w: Withdrawal, titl
     title,
     body: detail,
     subject: `Jasana: ${title}`,
-    text: `Halo ${user.fullName},\n\n${detail}\n\nId withdrawal: ${w.id}`,
+    text: `Halo ${user.fullName},\n\n${detail}\n\nId pencairan: ${w.id}`,
     referenceType: 'withdrawal',
     referenceId: w.id,
     recipientRole: 'PROVIDER',
@@ -125,7 +125,7 @@ export async function requestWithdrawal(provider: ProviderContext, body: Request
   const [minAmount, adminFee] = await Promise.all([getNumberSetting('withdrawal_min_amount'), getNumberSetting('withdrawal_admin_fee')]);
   const netAmount = body.amount - adminFee;
   if (body.amount < minAmount || netAmount <= 0) {
-    throw new AppError('WITHDRAWAL_BELOW_MINIMUM', `Nominal withdrawal minimal Rp${Math.max(minAmount, adminFee + 1).toLocaleString('id-ID')}`);
+    throw new AppError('WITHDRAWAL_BELOW_MINIMUM', `Nominal pencairan minimal Rp${Math.max(minAmount, adminFee + 1).toLocaleString('id-ID')}`);
   }
 
   const created = await prisma.$transaction(async (tx) => {
@@ -192,14 +192,14 @@ export async function listForAdmin(query: AdminWithdrawalsQuery): Promise<Pagina
 export async function rejectWithdrawal(adminId: string, id: string, reason: string) {
   await withOrderTransaction(async (tx, afterCommit) => {
     const current = await lockWithdrawal(tx, id);
-    if (!current) throw Errors.notFound('Withdrawal tidak ditemukan');
+    if (!current) throw Errors.notFound('Pencairan tidak ditemukan');
     if (current.status !== 'REQUESTED') throw stateConflict(current, 'ditolak');
     const rejected = await tx.withdrawal.update({
       where: { id },
       data: { status: 'REJECTED', rejectionReason: reason, reviewedBy: adminId, reviewedAt: new Date() },
     });
     await reverse(tx, rejected, 'ADMIN');
-    await notifyOwner(tx, afterCommit, rejected, 'Withdrawal ditolak', `Pengajuan withdrawal ${rupiah(rejected.amount)} ditolak admin. Alasan: ${reason}. ${refunded(rejected)}`);
+    await notifyOwner(tx, afterCommit, rejected, 'Pencairan ditolak', `Pengajuan pencairan ${rupiah(rejected.amount)} ditolak admin. Alasan: ${reason}. ${refunded(rejected)}`);
   });
   return getDto(id);
 }
@@ -229,7 +229,7 @@ async function failApproved(id: string, failureCode: string): Promise<void> {
     if (count !== 1) return;
     const failed = await tx.withdrawal.findUniqueOrThrow({ where: { id } });
     await reverse(tx, failed);
-    await notifyOwner(tx, afterCommit, failed, 'Withdrawal gagal', `Pencairan ${rupiah(failed.netAmount)} ke ${account(failed)} ditolak gateway (${failureCode}). ${refunded(failed)}`);
+    await notifyOwner(tx, afterCommit, failed, 'Pencairan gagal', `Pencairan ${rupiah(failed.netAmount)} ke ${account(failed)} ditolak layanan pembayaran (${failureCode}). ${refunded(failed)}`);
   });
 }
 
@@ -241,7 +241,7 @@ async function failApproved(id: string, failureCode: string): Promise<void> {
 export async function approveWithdrawal(adminId: string, id: string) {
   const approved = await prisma.$transaction(async (tx) => {
     const current = await lockWithdrawal(tx, id);
-    if (!current) throw Errors.notFound('Withdrawal tidak ditemukan');
+    if (!current) throw Errors.notFound('Pencairan tidak ditemukan');
     if (current.status === 'APPROVED') return current;
     if (current.status !== 'REQUESTED') throw stateConflict(current, 'disetujui');
     return tx.withdrawal.update({ where: { id }, data: { status: 'APPROVED', reviewedBy: adminId, reviewedAt: new Date() } });
@@ -325,14 +325,14 @@ export async function applyPayoutEvent(tx: Tx, afterCommit: AfterCommit, event: 
   });
 
   if (target === 'COMPLETED') {
-    await notifyOwner(tx, afterCommit, updated, 'Withdrawal berhasil', `Dana ${rupiah(updated.netAmount)} sudah dikirim ke ${account(updated)}.`);
+    await notifyOwner(tx, afterCommit, updated, 'Pencairan berhasil', `Dana ${rupiah(updated.netAmount)} sudah dikirim ke ${account(updated)}.`);
   } else {
     await reverse(tx, updated);
     const detail =
       target === 'FAILED'
         ? `Pencairan ${rupiah(updated.netAmount)} ke ${account(updated)} gagal (${updated.failureCode}). ${refunded(updated)}`
         : `Pencairan ${rupiah(updated.netAmount)} ke ${account(updated)} dipantulkan bank tujuan. ${refunded(updated)}`;
-    await notifyOwner(tx, afterCommit, updated, target === 'FAILED' ? 'Withdrawal gagal' : 'Withdrawal dikembalikan bank', detail);
+    await notifyOwner(tx, afterCommit, updated, target === 'FAILED' ? 'Pencairan gagal' : 'Pencairan dikembalikan bank', detail);
   }
   return { status: 'PROCESSED' };
 }
@@ -352,7 +352,7 @@ const SYNCABLE: ReadonlySet<WithdrawalStatus> = new Set(['APPROVED', 'DISBURSING
  */
 export async function syncWithdrawal(id: string) {
   const current = await prisma.withdrawal.findUnique({ where: { id } });
-  if (!current) throw Errors.notFound('Withdrawal tidak ditemukan');
+  if (!current) throw Errors.notFound('Pencairan tidak ditemukan');
   if (!SYNCABLE.has(current.status)) throw stateConflict(current, 'disinkronkan');
 
   // Di luar transaksi (jebakan 7). Galat gateway diteruskan jadi 502.

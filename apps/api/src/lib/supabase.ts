@@ -112,8 +112,52 @@ export const storage = {
   },
 
   /**
+   * Byte pertama dan ukuran total satu objek (usulan D379, H224), dengan
+   * `Range` supaya berkas besar tidak ikut terunduh. `null` kalau objeknya
+   * tidak ada. Ukuran dari `Content-Range` (206), cadangannya `Content-Length`.
+   */
+  async readObjectHead(bucket: string, path: string, bytes: number): Promise<ObjectHead | null> {
+    let response: Response;
+    try {
+      response = await fetch(`${baseUrl()}/object/${objectPath(bucket, path)}`, {
+        headers: headers({ Range: `bytes=0-${bytes - 1}` }),
+        signal: AbortSignal.timeout(STORAGE_TIMEOUT_MS),
+      });
+    } catch (error) {
+      throw new StorageError(`Membaca objek gagal: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (!response.ok) {
+      const body = await response.text().catch(() => '');
+      // Storage lama membalas 400 berisi not_found untuk objek yang tidak ada.
+      if (response.status === 404 || (response.status === 400 && /not.?found/i.test(body))) return null;
+      throw new StorageError(`Membaca objek ditolak Storage (${response.status}): ${body.slice(0, 300)}`, response.status);
+    }
+
+    const total = /\/(\d+)$/.exec(response.headers.get('content-range') ?? '')?.[1];
+    const length = response.headers.get('content-length');
+    const size = total !== undefined ? Number(total) : response.status === 200 && length !== null ? Number(length) : null;
+
+    const head = new Uint8Array(bytes);
+    let filled = 0;
+    const reader = response.body?.getReader();
+    if (reader) {
+      while (filled < bytes) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const take = value.subarray(0, bytes - filled);
+        head.set(take, filled);
+        filled += take.length;
+      }
+      await reader.cancel().catch(() => undefined);
+    }
+    return { bytes: head.subarray(0, filled), size };
+  },
+
+  /**
    * Signed URL untuk UNGGAH langsung dari frontend (PUT ke URL ini). Masa
-   * berlakunya ditetapkan Supabase, bukan oleh pemanggil.
+   * berlakunya ditetapkan konfigurasi server Storage (sekitar 2 jam di
+   * Supabase hosted), endpoint ini tidak menerima pengaturan dari pemanggil
+   * (usulan H240).
    */
   async createSignedUploadUrl(bucket: string, path: string): Promise<string> {
     const response = await call(
@@ -162,4 +206,11 @@ export interface StorageObject {
   /** null untuk subfolder. */
   id: string | null;
   created_at: string | null;
+}
+
+export interface ObjectHead {
+  /** Paling banyak sejumlah byte yang diminta. */
+  bytes: Uint8Array;
+  /** Ukuran total berkas, `null` kalau Storage tidak menyebutkannya. */
+  size: number | null;
 }

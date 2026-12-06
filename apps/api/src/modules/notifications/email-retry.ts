@@ -32,9 +32,9 @@ const exists = (found: number, line = ''): string | null => (found > 0 ? line : 
 const RENDERERS: Record<string, ReferenceLine> = {
   order: async (id) => {
     const order = await prisma.order.findUnique({ where: { id }, select: { orderNumber: true } });
-    return order ? `\n\nNomor order: ${order.orderNumber}` : null;
+    return order ? `\n\nNomor pesanan: ${order.orderNumber}` : null;
   },
-  withdrawal: async (id) => exists(await prisma.withdrawal.count({ where: { id } }), `\n\nId withdrawal: ${id}`),
+  withdrawal: async (id) => exists(await prisma.withdrawal.count({ where: { id } }), `\n\nId pencairan: ${id}`),
   provider_profile: async (id) => exists(await prisma.providerProfile.count({ where: { id } })),
   provider_worker: async (id) => exists(await prisma.providerWorker.count({ where: { id } })),
   taxonomy_request: async (id) => exists(await prisma.taxonomyRequest.count({ where: { id } })),

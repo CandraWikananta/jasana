@@ -68,7 +68,7 @@ async function lockRefund(tx: Tx, id: string): Promise<LockedRefund> {
 }
 
 const stateConflict = (r: Refund, action: string) =>
-  new AppError('REFUND_STATE_CONFLICT', `Refund berstatus ${r.status} tidak bisa ${action}`);
+  new AppError('REFUND_STATE_CONFLICT', `Pengembalian dana berstatus ${r.status} tidak bisa ${action}`);
 
 // ---------------------------------------------------------------------------
 // Pembuatan dan eksekusi
@@ -189,7 +189,7 @@ async function completeRefund(tx: Tx, afterCommit: AfterCommit, refund: Refund, 
     });
   }
 
-  const emails = await notifyUsers(tx, [order.clientId], order, 'Refund selesai', `Dana ${rupiah(refund.amount)} sudah dikembalikan.`);
+  const emails = await notifyUsers(tx, [order.clientId], order, 'Pengembalian dana selesai', `Dana ${rupiah(refund.amount)} sudah dikembalikan.`);
   afterCommit(() => void dispatchNotifications(emails));
 }
 
@@ -244,7 +244,7 @@ export async function listForAdmin(query: AdminRefundsQuery): Promise<Paginated<
 export async function completeManually(adminId: string, id: string, note: string) {
   await withOrderTransaction(async (tx, afterCommit) => {
     const found = await tx.refund.findUnique({ where: { id }, select: { orderId: true } });
-    if (!found) throw Errors.notFound('Refund tidak ditemukan');
+    if (!found) throw Errors.notFound('Pengembalian dana tidak ditemukan');
     const order = await lockOrder(tx, found.orderId);
     const refund = await lockRefund(tx, id);
     const allowed = refund.status === 'FAILED' || (refund.status === 'REQUESTED' && !usesRefundApi(refund.payment.paymentMethod));
@@ -270,7 +270,7 @@ export interface SyncResult {
  */
 export async function syncRefund(id: string): Promise<{ refund: ReturnType<typeof toDto>; sync: SyncResult }> {
   const refund = await prisma.refund.findUnique({ where: { id }, include: { payment: { select: { paymentMethod: true, xenditInvoiceId: true } } } });
-  if (!refund) throw Errors.notFound('Refund tidak ditemukan');
+  if (!refund) throw Errors.notFound('Pengembalian dana tidak ditemukan');
   const api = usesRefundApi(refund.payment.paymentMethod);
   if (!(refund.status === 'PROCESSING' || (refund.status === 'REQUESTED' && api))) throw stateConflict(refund, 'disinkronkan');
 

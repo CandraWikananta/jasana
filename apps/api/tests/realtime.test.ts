@@ -239,6 +239,36 @@ describe.skipIf(!hasTestDatabase)('Socket.IO', () => {
     expect(worker.currentLatitude!.toNumber()).not.toBe(-8.68);
   });
 
+  // Usulan D378 (H196): bucket per socket, rata-rata 1/detik dengan ledakan 3,
+  // diperiksa SEBELUM kueri basis data.
+  it('order:location_update dibatasi per socket sebelum kueri basis data', async () => {
+    const { id } = await paidScheduledOrder(server, w, { assigned: w.w2 });
+    await api().post(`/api/v1/orders/${id}/depart`).set(...auth(w.w2)).expect(200);
+    const client = await connected(w.client);
+    expect(await join(client, id)).toEqual({ ok: true });
+    const seen = collect(client, 'order:location_update');
+    const send = (socket: Socket, lat: number) =>
+      socket.emitWithAck('order:location_update', { order_id: id, latitude: lat, longitude: RENON.lng }) as Promise<{ ok: boolean; code?: string }>;
+
+    const assignee = await connected(w.w2);
+    const results = [];
+    for (let i = 0; i < 6; i += 1) results.push(await send(assignee, -8.68 - i / 1000));
+    expect(results.slice(0, 3)).toEqual([{ ok: true }, { ok: true }, { ok: true }]);
+    expect(results.slice(3)).toEqual(Array(3).fill({ ok: false, code: 'RATE_LIMIT_EXCEEDED' }));
+
+    // Pekerja lain yang membanjiri: event ke-4 dibuang throttle, bukan ditolak
+    // pemeriksaan basis data. Bukti throttle berjalan sebelum kueri.
+    const coworker = await connected(w.w4);
+    for (let i = 0; i < 3; i += 1) expect(await send(coworker, -8.7)).toEqual({ ok: false, code: 'FORBIDDEN_ACTOR' });
+    expect(await send(coworker, -8.7)).toEqual({ ok: false, code: 'RATE_LIMIT_EXCEEDED' });
+
+    // Socket kedua milik penanggung jawab yang sama punya bucket sendiri (H245).
+    const secondTab = await connected(w.w2);
+    expect(await send(secondTab, -8.69)).toEqual({ ok: true });
+    await settle();
+    expect(seen).toHaveLength(4);
+  });
+
   it('notification:new sampai ke room user penerima setelah commit, tidak ke pengguna lain (D178)', async () => {
     const owner = await connected(w.owner);
     const outsider = await connected(w.w4);
@@ -257,7 +287,7 @@ describe.skipIf(!hasTestDatabase)('Socket.IO', () => {
 
     const row = await prisma.notification.findFirstOrThrow({ where: { userId: w.owner.id, channel: 'IN_APP' } });
     expect(ownerSeen).toEqual([
-      { id: row.id.toString(), type: 'ORDER_STATUS', title: expect.stringMatching(/^Order baru masuk/), body: row.body, reference_type: 'order', reference_id: res.body.data.id, recipient_role: 'PROVIDER', is_read: false, read_at: null, created_at: row.createdAt.toISOString() },
+      { id: row.id.toString(), type: 'ORDER_STATUS', title: expect.stringMatching(/^Pesanan baru masuk/), body: row.body, reference_type: 'order', reference_id: res.body.data.id, recipient_role: 'PROVIDER', is_read: false, read_at: null, created_at: row.createdAt.toISOString() },
     ]);
     expect(outsiderSeen).toEqual([]);
   });

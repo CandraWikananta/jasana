@@ -107,9 +107,9 @@ export async function findBusyWorkers(tx: Tx, workerIds: string[], slot: Slot): 
 /** Wajib setelah `lockWorkers` di transaksi yang sama. */
 export async function assertWorkersFree(tx: Tx, workerIds: string[], slot: Slot): Promise<void> {
   const busy = await findBusyWorkers(tx, workerIds, slot);
-  if (busy.inflight.size > 0) throw new AppError('WORKER_HAS_INFLIGHT_ORDER', 'Pekerja sedang mengerjakan order lain');
+  if (busy.inflight.size > 0) throw new AppError('WORKER_HAS_INFLIGHT_ORDER', 'Pekerja sedang mengerjakan pesanan lain');
   const [orderNumber] = busy.conflicts.values();
   if (orderNumber) {
-    throw new AppError('WORKER_SCHEDULE_CONFLICT', `Jadwal pekerja bentrok dengan order ${orderNumber}`);
+    throw new AppError('WORKER_SCHEDULE_CONFLICT', `Jadwal pekerja bentrok dengan pesanan ${orderNumber}`);
   }
 }

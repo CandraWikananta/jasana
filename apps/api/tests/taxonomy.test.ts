@@ -433,6 +433,28 @@ describe.skipIf(!hasTestDatabase)('usulan taksonomi', () => {
     });
   });
 
+  // Usulan D384 (H232).
+  it('attribute_label ikut di usulan pilihan, juga setelah sub-kategori dan isiannya dinonaktifkan', async () => {
+    const created = await submit(newOption());
+    expect(created.body.data.attribute_label).toBe('Jenis kendaraan');
+    await submitted(newSubcategory());
+
+    await prisma.subcategory.update({ where: { id: subcategoryId }, data: { isActive: false } });
+    await prisma.subcategoryAttribute.updateMany({ where: { subcategoryId }, data: { isActive: false } });
+
+    const mine = await request(app).get('/api/v1/taxonomy-requests/mine').set(...auth(provider.owner));
+    const labels = Object.fromEntries(
+      mine.body.data.map((r: { request_type: string; attribute_label: string | null }) => [r.request_type, r.attribute_label]),
+    );
+    expect(labels).toEqual({ NEW_ATTRIBUTE_OPTION: 'Jenis kendaraan', NEW_SUBCATEGORY: null });
+
+    const queue = await request(app).get('/api/v1/admin/taxonomy-requests').set(...auth(admin));
+    expect(queue.body.data.find((r: { request_type: string }) => r.request_type === 'NEW_ATTRIBUTE_OPTION').attribute_label).toBe('Jenis kendaraan');
+
+    const decided = await decide(created.body.data.id, { decision: 'REJECTED', admin_note: 'Sudah tercakup' });
+    expect(decided.body.data.attribute_label).toBe('Jenis kendaraan');
+  });
+
   it('mine hanya berisi usulan milik sendiri', async () => {
     await submitted(newOption());
     const other = await approvedProvider(app, admin);

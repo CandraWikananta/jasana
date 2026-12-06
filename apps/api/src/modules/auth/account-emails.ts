@@ -33,24 +33,24 @@ export function emailVerificationEmail(fullName: string, token: string): Account
     subject: 'Verifikasi alamat email Jasana',
     text:
       `Halo ${fullName},\n\n` +
-      'Klik tautan berikut untuk memverifikasi alamat email Anda. ' +
+      'Klik tautan berikut untuk memverifikasi alamat emailmu. ' +
       'Tautan berlaku 24 jam.\n\n' +
       `${link('/verifikasi-email', token)}\n\n` +
-      'Kalau Anda tidak mendaftar di Jasana, abaikan email ini.',
+      'Kalau kamu tidak mendaftar di Jasana, abaikan email ini.',
   };
 }
 
 export function passwordResetEmail(fullName: string, token: string): AccountEmailContent {
   return {
-    title: 'Permintaan reset password',
-    body: 'Tautan reset password dikirim ke alamat email akun.',
-    subject: 'Reset password Jasana',
+    title: 'Permintaan atur ulang kata sandi',
+    body: 'Tautan atur ulang kata sandi dikirim ke alamat email akun.',
+    subject: 'Atur ulang kata sandi Jasana',
     text:
       `Halo ${fullName},\n\n` +
-      'Ada permintaan untuk mengganti password akun Anda. Tautan berikut ' +
+      'Ada permintaan untuk mengganti kata sandi akunmu. Tautan berikut ' +
       'berlaku 1 jam dan hanya bisa dipakai sekali.\n\n' +
       `${link('/atur-ulang-sandi', token)}\n\n` +
-      'Kalau bukan Anda yang meminta, abaikan email ini. Password Anda tidak berubah.',
+      'Kalau bukan kamu yang meminta, abaikan email ini. Kata sandimu tidak berubah.',
   };
 }
 
@@ -65,7 +65,7 @@ export function emailChangeConfirmationEmail(
     subject: 'Konfirmasi alamat email baru Jasana',
     text:
       `Halo ${fullName},\n\n` +
-      `Klik tautan berikut untuk menjadikan ${newEmail} alamat email akun Jasana Anda. ` +
+      `Klik tautan berikut untuk menjadikan ${newEmail} alamat email akun Jasana milikmu. ` +
       'Tautan berlaku 24 jam. Sampai dikonfirmasi, alamat lama tetap dipakai.\n\n' +
       `${link('/konfirmasi-email', token)}`,
   };
@@ -75,10 +75,10 @@ export function emailChangeConfirmationEmail(
 export function emailChangeNoticeEmail(fullName: string, newEmail: string): AccountEmailContent {
   const text =
     `Halo ${fullName},\n\n` +
-    `Ada permintaan untuk mengganti alamat email akun Jasana Anda menjadi ${newEmail}. ` +
+    `Ada permintaan untuk mengganti alamat email akun Jasana milikmu menjadi ${newEmail}. ` +
     'Alamat ini tetap aktif sampai alamat baru dikonfirmasi.\n\n' +
-    'Kalau bukan Anda yang meminta, segera login dan batalkan permintaan ' +
-    'penggantian email, lalu ganti password Anda.';
+    'Kalau bukan kamu yang meminta, segera masuk dan batalkan permintaan ' +
+    'penggantian email, lalu ganti kata sandimu.';
   return {
     title: 'Permintaan penggantian email',
     body: `Ada permintaan mengganti email akun menjadi ${newEmail}.`,

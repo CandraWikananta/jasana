@@ -45,7 +45,7 @@ export async function applyAsWorker(
     // Menyerialkan lamaran ke usaha yang sama, supaya dua klik bersamaan
     // tidak menghasilkan dua lamaran PENDING dari orang yang sama.
     if (!(await lockProviderProfile(tx, providerProfileId))) {
-      throw Errors.notFound('Provider tidak ditemukan');
+      throw Errors.notFound('Penyedia tidak ditemukan');
     }
 
     const provider = await tx.providerProfile.findFirst({
@@ -56,7 +56,7 @@ export async function applyAsWorker(
         user: { select: { id: true, fullName: true, email: true } },
       },
     });
-    if (!provider) throw Errors.notFound('Provider tidak ditemukan');
+    if (!provider) throw Errors.notFound('Penyedia tidak ditemukan');
 
     if (provider.userId === userId) {
       throw new AppError(
@@ -77,7 +77,7 @@ export async function applyAsWorker(
     if (pending) {
       throw new AppError(
         'WORKER_MEMBERSHIP_CONFLICT',
-        'Lamaran Anda ke usaha ini masih menunggu keputusan pemilik',
+        'Lamaranmu ke usaha ini masih menunggu keputusan pemilik',
       );
     }
 

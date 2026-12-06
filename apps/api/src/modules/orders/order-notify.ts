@@ -111,7 +111,7 @@ export async function notifyUsers(
             : {
                 to: user.email,
                 subject: `Jasana: ${title} ${order.orderNumber}`,
-                text: `Halo ${user.fullName},\n\n${detail}\n\nNomor order: ${order.orderNumber}`,
+                text: `Halo ${user.fullName},\n\n${detail}\n\nNomor pesanan: ${order.orderNumber}`,
               },
       })),
     );

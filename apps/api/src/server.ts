@@ -10,6 +10,7 @@ import { env } from './config/env';
 import { createApp } from './app';
 import { logger } from './lib/logger';
 import { startJobs } from './jobs';
+import { describeRateLimitProfile } from './middlewares/rateLimit';
 import { attachRealtime } from './realtime/socket';
 import { disconnectDatabase } from '@jasana/database';
 
@@ -21,6 +22,10 @@ const server = app.listen(env.PORT, () => {
     'Jasana API berjalan',
   );
 });
+
+// Usulan D380: profil uji beban harus terlihat jelas di log, bukan diam-diam aktif.
+const rateLimitWarning = describeRateLimitProfile();
+if (rateLimitWarning) logger.warn({ rate_limit_profile: env.RATE_LIMIT_PROFILE }, rateLimitWarning);
 
 attachRealtime(server);
 startJobs();

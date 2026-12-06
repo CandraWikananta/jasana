@@ -75,7 +75,7 @@ export async function removeWorker(provider: ProviderContext, workerId: string):
     if (openOrders > 0) {
       throw new AppError(
         'WORKER_HAS_INFLIGHT_ORDER',
-        'Pekerja masih memegang order yang belum selesai. Ganti penanggung jawabnya lebih dulu.',
+        'Pekerja masih memegang pesanan yang belum selesai. Ganti penanggung jawabnya lebih dulu.',
       );
     }
 

@@ -82,14 +82,14 @@ async function workerTransition(
 export function departOrder(access: OrderAccess): Promise<OrderDto> {
   return workerTransition(access, 'ON_THE_WAY', {
     title: 'Pekerja berangkat',
-    detail: 'Pekerja sedang menuju lokasi Anda. Posisinya bisa dipantau di aplikasi.',
+    detail: 'Pekerja sedang menuju lokasimu. Posisinya bisa dipantau di halaman pesanan.',
     guard: async (tx, order) => {
       if (!(await tx.payment.count({ where: { orderId: order.id, status: 'PAID' } }))) {
-        throw notAllowed('Order belum dibayar');
+        throw notAllowed('Pesanan belum dibayar');
       }
       // Usulan D113: guard tanpa kode di Lampiran A memakai ORDER_TRANSITION_NOT_ALLOWED.
       if (order.bookingMode === 'SCHEDULED' && Date.now() < order.scheduledAt!.getTime() - DEPART_EARLY_MINUTES * MINUTE) {
-        throw notAllowed(`Order terjadwal baru bisa diberangkatkan ${DEPART_EARLY_MINUTES} menit sebelum jadwal`);
+        throw notAllowed(`Pesanan Terjadwal baru bisa diberangkatkan ${DEPART_EARLY_MINUTES} menit sebelum jadwal`);
       }
     },
   });
@@ -99,12 +99,12 @@ export function departOrder(access: OrderAccess): Promise<OrderDto> {
 export function startWork(access: OrderAccess): Promise<OrderDto> {
   return workerTransition(access, 'IN_PROGRESS', {
     title: 'Pekerjaan dimulai',
-    detail: 'Pekerja mulai mengerjakan pesanan Anda.',
+    detail: 'Pekerja mulai mengerjakan pesananmu.',
     // D178 opsi B: client sudah bersama pekerja di lokasi, cukup email.
     inApp: false,
     guard: async (tx, order) => {
       if (!(await tx.orderCheckin.count({ where: { orderId: order.id, isValid: true } }))) {
-        throw notAllowed('Belum ada check-in yang sah untuk order ini');
+        throw notAllowed('Belum ada catatan tiba di lokasi yang sah untuk pesanan ini');
       }
     },
   });
@@ -152,8 +152,12 @@ export async function checkIn(access: OrderAccess, body: CheckInBody): Promise<O
       },
     });
     if (!isValid) {
-      return new AppError('CHECKIN_OUT_OF_RADIUS', `Lokasi Anda ${Math.round(distance)} m dari titik layanan, batasnya ${radius} m`, {
-        details: [{ path: 'distance_meters', message: `${Math.round(distance)} m, radius ${radius} m` }],
+      // Teks `distance_meters` diurai web lama, jadi bentuknya tetap; `value` untuk pembaca baru (usulan D385, H194).
+      return new AppError('CHECKIN_OUT_OF_RADIUS', `Lokasimu ${Math.round(distance)} m dari titik layanan, batasnya ${radius} m`, {
+        details: [
+          { path: 'distance_meters', message: `${Math.round(distance)} m, radius ${radius} m`, value: Math.round(distance) },
+          { path: 'radius_meters', message: `${radius} m`, value: radius },
+        ],
       });
     }
 
@@ -163,7 +167,7 @@ export async function checkIn(access: OrderAccess, body: CheckInBody): Promise<O
       toStatus: 'ARRIVED',
       actor,
       actorUserId: access.userId,
-      effects: (tx, order) => notify(tx, afterCommit, order, 'Pekerja tiba', 'Pekerja sudah tiba di lokasi Anda.'),
+      effects: (tx, order) => notify(tx, afterCommit, order, 'Pekerja tiba', 'Pekerja sudah tiba di lokasimu.'),
     });
     return null;
   });
@@ -194,7 +198,7 @@ export async function verifyCode(access: OrderAccess, code: string): Promise<Ord
     }
     // D114: tidak ada yang ditulis, jadi boleh dilempar. Client meminta kode baru (D111).
     if (!order.verificationExpiresAt || order.verificationExpiresAt <= now) {
-      throw new AppError('VERIFICATION_CODE_EXPIRED', 'Kode verifikasi kedaluwarsa, minta client membuat kode baru');
+      throw new AppError('VERIFICATION_CODE_EXPIRED', 'Kode verifikasi kedaluwarsa, minta pelanggan membuat kode baru');
     }
     // Kenaikan ikut tersimpan pada kedua hasil, di transaksi yang sama (PRD 4.4 langkah 4).
     const attempts = (order.verificationAttempts >= maxAttempts ? 0 : order.verificationAttempts) + 1;
@@ -206,7 +210,11 @@ export async function verifyCode(access: OrderAccess, code: string): Promise<Ord
           ...(attempts >= maxAttempts ? { verificationLockedUntil: new Date(now.getTime() + lockoutMinutes * MINUTE) } : {}),
         },
       });
-      return new AppError('VERIFICATION_CODE_INVALID', `Kode salah, sisa ${Math.max(0, maxAttempts - attempts)} percobaan`);
+      const attemptsLeft = Math.max(0, maxAttempts - attempts);
+      // Pesan utama diurai web lama ("sisa N percobaan"), jadi tetap; `attempts_left` untuk pembaca baru (usulan D385).
+      return new AppError('VERIFICATION_CODE_INVALID', `Kode salah, sisa ${attemptsLeft} percobaan`, {
+        details: [{ path: 'attempts_left', message: `Sisa ${attemptsLeft} percobaan`, value: attemptsLeft }],
+      });
     }
 
     await transitionOrder(tx, {
@@ -225,8 +233,8 @@ export async function verifyCode(access: OrderAccess, code: string): Promise<Ord
           data: { completedOrdersCount: { increment: 1 } },
         });
         await tx.listing.update({ where: { id: order.listingId }, data: { orderCount: { increment: 1 } } });
-        await notify(tx, afterCommit, order, 'Order selesai',
-          'Kode verifikasi cocok, pekerjaan selesai. Client bisa memberi ulasan untuk penyedia.', true);
+        await notify(tx, afterCommit, order, 'Pesanan selesai',
+          'Kode verifikasi cocok, pekerjaan selesai. Pelanggan bisa memberi ulasan untuk penyedia.', true);
       },
     });
     return null;
@@ -251,7 +259,7 @@ const codeDto = (code: string, expiresAt: Date, lockedUntil: Date | null): Verif
 export async function getVerificationCode(access: OrderAccess): Promise<VerificationCodeDto> {
   actorFrom(access, ['CLIENT']);
   const order = await prisma.order.findUniqueOrThrow({ where: { id: access.orderId } });
-  if (order.status !== 'AWAITING_VERIFICATION') throw notAllowed('Kode verifikasi hanya ada saat order menunggu verifikasi');
+  if (order.status !== 'AWAITING_VERIFICATION') throw notAllowed('Kode verifikasi hanya ada saat pesanan menunggu verifikasi');
   return codeDto(decryptVerificationCode(order.verificationCodeEncrypted!), order.verificationExpiresAt!, order.verificationLockedUntil);
 }
 
@@ -264,7 +272,7 @@ export async function renewVerificationCode(access: OrderAccess): Promise<Verifi
   actorFrom(access, ['CLIENT']);
   return withOrderTransaction(async (tx) => {
     const order = await lockOrder(tx, access.orderId);
-    if (order.status !== 'AWAITING_VERIFICATION') throw notAllowed('Kode verifikasi hanya ada saat order menunggu verifikasi');
+    if (order.status !== 'AWAITING_VERIFICATION') throw notAllowed('Kode verifikasi hanya ada saat pesanan menunggu verifikasi');
     const now = new Date();
     if (order.verificationLockedUntil && order.verificationLockedUntil > now) {
       throw new AppError('VERIFICATION_LOCKED', `Masih terkunci sampai ${formatWita(order.verificationLockedUntil)}`);

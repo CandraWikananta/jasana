@@ -120,6 +120,28 @@ describe.skipIf(!hasTestDatabase)('akun pemanggil', () => {
       expect(reset.status).toBe(422);
       expect(reset.body.error.code).toBe('TOKEN_ALREADY_USED');
     });
+
+    // Usulan D377 (H146): 5 per 15 menit PER AKUN, tebakan salah ikut dihitung.
+    it('rate limit 5 per 15 menit per akun, akun lain tidak terdampak', async () => {
+      const guess = (token: string) =>
+        request(app)
+          .post('/api/v1/users/me/change-password')
+          .set(...bearer(token))
+          .send({ current_password: 'tebakan-salah', new_password: 'password-baru-456' });
+
+      for (let i = 0; i < 5; i += 1) expect((await guess(accessToken)).status).toBe(422);
+      const blocked = await guess(accessToken);
+      expect(blocked.status).toBe(429);
+      expect(blocked.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+
+      const other = await registerUser(app);
+      const otherToken = (await loginUser(app, other)).access_token;
+      const ok = await request(app)
+        .post('/api/v1/users/me/change-password')
+        .set(...bearer(otherToken))
+        .send({ current_password: other.password, new_password: 'password-baru-456' });
+      expect(ok.status).toBe(200);
+    });
   });
 
   // -------------------------------------------------------------------------

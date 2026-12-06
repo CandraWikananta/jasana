@@ -27,6 +27,7 @@ import { logger } from '../lib/logger';
 import { resolveOrderAccess, resolveProvider, resolveWorker } from '../modules/access/access.service';
 import { canRelayLocation } from '../modules/orders/order-execution.service';
 import { presence } from './presence';
+import { createTokenBucket, LOCATION_UPDATE_BUCKET } from './token-bucket';
 
 interface SocketData {
   userId: string;
@@ -92,7 +93,9 @@ export function attachRealtime(httpServer: HttpServer): Server {
         .catch((error: unknown) => ack?.({ ok: false, code: (error as { code?: string }).code ?? 'FORBIDDEN_ACTOR' }));
     });
 
-    // shortcut: tanpa throttle per socket, satu kueri baca per event. Pasang throttle kalau k6 menunjukkan beban.
+    // Usulan D378 (H196): satu bucket per socket, hilang bersama socket. Diperiksa
+    // SEBELUM kueri basis data, supaya banjir event tidak berubah jadi banjir kueri.
+    const locationBucket = createTokenBucket(LOCATION_UPDATE_BUCKET);
     socket.on('order:location_update', (payload: unknown, ack?: Ack) => {
       const parsed = locationSchema.safeParse(payload);
       if (!parsed.success) {
@@ -100,6 +103,11 @@ export function attachRealtime(httpServer: HttpServer): Server {
         return;
       }
       const { order_id, latitude, longitude } = parsed.data;
+      if (!locationBucket.take()) {
+        logger.debug({ order_id, user_id: userId }, 'Kiriman lokasi dibuang throttle');
+        ack?.({ ok: false, code: 'RATE_LIMIT_EXCEEDED' });
+        return;
+      }
       canRelayLocation(userId, order_id).then(
         (allowed) => {
           if (!allowed) {

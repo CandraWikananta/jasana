@@ -15,6 +15,7 @@ function validEnv(): NodeJS.ProcessEnv {
     NODE_ENV: 'test',
     PORT: '4000',
     TRUST_PROXY: '0',
+    RATE_LIMIT_PROFILE: 'standard',
     DATABASE_URL: 'postgresql://postgres:secret@localhost:5432/jasana_test?schema=public',
     JWT_SECRET: 'a'.repeat(48),
     JWT_ACCESS_TTL_MINUTES: '15',
@@ -141,6 +142,21 @@ describe('loadEnv', () => {
       loadEnv({ ...validEnv(), NODE_ENV: 'production', PAYMENT_GATEWAY: 'xendit', LLM_GATEWAY: 'gemini' }).LLM_GATEWAY,
     ).toBe('gemini');
     expect(() => loadEnv({ ...validEnv(), LLM_GATEWAY: 'openai' })).toThrow(/fake atau gemini/);
+  });
+
+  // Usulan D380 (H91): profil uji beban tidak boleh aktif tanpa disengaja.
+  it('RATE_LIMIT_PROFILE hanya standard atau load-test', () => {
+    expect(loadEnv(validEnv()).RATE_LIMIT_PROFILE).toBe('standard');
+    expect(loadEnv({ ...validEnv(), RATE_LIMIT_PROFILE: 'load-test' }).RATE_LIMIT_PROFILE).toBe('load-test');
+    expect(() => loadEnv({ ...validEnv(), RATE_LIMIT_PROFILE: 'off' })).toThrow(/standard atau load-test/);
+  });
+
+  it('gagal start kalau RATE_LIMIT_PROFILE=load-test bersama NODE_ENV=production', () => {
+    const production = { ...validEnv(), NODE_ENV: 'production', PAYMENT_GATEWAY: 'xendit', LLM_GATEWAY: 'gemini' };
+    expect(() => loadEnv({ ...production, RATE_LIMIT_PROFILE: 'load-test' })).toThrow(
+      /RATE_LIMIT_PROFILE=load-test tidak boleh/,
+    );
+    expect(loadEnv(production).RATE_LIMIT_PROFILE).toBe('standard');
   });
 
   it('menyebutkan nama variabel yang salah di pesan galatnya', () => {

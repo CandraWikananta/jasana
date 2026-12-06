@@ -3,11 +3,33 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { detectFileType } from '../src/lib/file-signature';
+import { detectFileType, detectImageType } from '../src/lib/file-signature';
 import { missingDocuments } from '../src/modules/providers/kyc-rules';
 import { FILES } from './helpers/providers';
 
+// Usulan D379 (H224): foto jasa JPEG, PNG, WebP; PDF tidak.
+describe('detectImageType', () => {
+  const webp = Buffer.from([...Buffer.from('RIFF'), 0x24, 0, 0, 0, ...Buffer.from('WEBPVP8 ')]);
+
+  it('mengenali JPEG, PNG, dan WebP', () => {
+    expect(detectImageType(FILES.jpeg)).toEqual({ mime: 'image/jpeg', extension: 'jpg' });
+    expect(detectImageType(FILES.png)).toEqual({ mime: 'image/png', extension: 'png' });
+    expect(detectImageType(webp)).toEqual({ mime: 'image/webp', extension: 'webp' });
+  });
+
+  it('menolak PDF, executable, dan RIFF yang bukan WebP (misalnya WAV)', () => {
+    expect(detectImageType(FILES.pdf)).toBeNull();
+    expect(detectImageType(FILES.exe)).toBeNull();
+    expect(detectImageType(Buffer.from([...Buffer.from('RIFF'), 0x24, 0, 0, 0, ...Buffer.from('WAVEfmt ')]))).toBeNull();
+    expect(detectImageType(webp.subarray(0, 11))).toBeNull();
+  });
+});
+
 describe('detectFileType', () => {
+  it('KYC tetap menolak WebP', () => {
+    expect(detectFileType(Buffer.from([...Buffer.from('RIFF'), 0x24, 0, 0, 0, ...Buffer.from('WEBPVP8 ')]))).toBeNull();
+  });
+
   it('mengenali JPEG, PNG, dan PDF dari byte pertamanya', () => {
     expect(detectFileType(FILES.jpeg)).toEqual({ mime: 'image/jpeg', extension: 'jpg' });
     expect(detectFileType(FILES.png)).toEqual({ mime: 'image/png', extension: 'png' });

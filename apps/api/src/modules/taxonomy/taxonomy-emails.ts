@@ -29,13 +29,13 @@ export function taxonomyDecisionEmail(
   const note = adminNote ? `\n\nCatatan admin: ${adminNote}` : '';
   const detail =
     status === 'APPROVED'
-      ? ' Usulan Anda sudah masuk ke katalog Jasana.'
+      ? ' Usulanmu sudah masuk ke katalog Jasana.'
       : status === 'MERGED'
-        ? ' Yang Anda usulkan ternyata sudah ada di katalog.' + (link ? ` Lihat di sini: ${link}` : '')
+        ? ' Yang kamu usulkan ternyata sudah ada di katalog.' + (link ? ` Lihat di sini: ${link}` : '')
         : '';
 
   return {
-    title: `Usulan taksonomi ${outcome}`,
+    title: `Usulanmu ${outcome}`,
     body: `"${proposedName}" ${outcome}.${adminNote ? ` ${adminNote}` : ''}`.slice(0, 2000),
     subject: `Usulan "${proposedName}" ${outcome}`,
     text: `Halo ${fullName},\n\nUsulan "${proposedName}" ${outcome}.${detail}${note}`,

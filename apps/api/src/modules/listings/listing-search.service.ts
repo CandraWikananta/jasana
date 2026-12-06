@@ -183,10 +183,13 @@ function onlineWorkersCte(km: Prisma.Sql, where: Prisma.Sql, onlineIds: string[]
 }
 
 const { subcategory: SUB_SELECT, providerProfile: PROVIDER_SELECT, photos: _photos, ...LISTING_SELECT } = CARD_SELECT;
+const { user: _user, ...PROVIDER_FIELDS } = PROVIDER_SELECT.select;
 
 /**
  * Bentuk sama dengan `findMany({ select: CARD_SELECT })`, tetapi tiga relasinya
- * dibaca bersamaan (usulan D174, H111). Prisma 6 membaca relasi saudara satu per
+ * dibaca bersamaan (usulan D174, H111). Nama pemilik untuk `display_name`
+ * (usulan D382) ikut di kueri paralel yang sama, lewat filter relasi, supaya
+ * tidak menambah satu perjalanan berurutan. Prisma 6 membaca relasi saudara satu per
  * satu, sehingga ke basis data jauh setiap relasi menambah satu perjalanan.
  * Memakai `prisma` global, BUKAN klien transaksi interaktif: tiga kueri paralel
  * di satu koneksi transaksi akan diantrekan juga, dan menahan transaksi lebih lama.
@@ -197,17 +200,19 @@ export async function loadCards(ids: string[]): Promise<ListingCardRow[]> {
     where: { id: { in: ids } },
     select: { ...LISTING_SELECT, subcategoryId: true, providerProfileId: true },
   });
-  const [subcategories, providers, photos] = await Promise.all([
+  const providerIds = [...new Set(listings.map((l) => l.providerProfileId))];
+  const [subcategories, providers, owners, photos] = await Promise.all([
     prisma.subcategory.findMany({ where: { id: { in: [...new Set(listings.map((l) => l.subcategoryId))] } }, select: SUB_SELECT.select }),
-    prisma.providerProfile.findMany({
-      where: { id: { in: [...new Set(listings.map((l) => l.providerProfileId))] } },
-      select: PROVIDER_SELECT.select,
-    }),
+    prisma.providerProfile.findMany({ where: { id: { in: providerIds } }, select: { ...PROVIDER_FIELDS, userId: true } }),
+    prisma.user.findMany({ where: { providerProfile: { id: { in: providerIds } } }, select: { id: true, fullName: true } }),
     // Urutan id sama dengan bawaan Prisma untuk `photos: { take: 1 }`, jadi foto yang terpilih sama.
     prisma.listingPhoto.findMany({ where: { listingId: { in: ids }, isPrimary: true }, select: { listingId: true, fileUrl: true }, orderBy: { id: 'asc' } }),
   ]);
   const subById = new Map(subcategories.map((s) => [s.id, s]));
-  const providerById = new Map(providers.map((p) => [p.id, p]));
+  const ownerById = new Map(owners.map((u) => [u.id, u]));
+  const providerById = new Map(
+    providers.map(({ userId, ...p }) => [p.id, { ...p, user: { fullName: ownerById.get(userId)!.fullName } }]),
+  );
   const photoByListing = new Map<string, { fileUrl: string }>();
   for (const photo of photos) if (!photoByListing.has(photo.listingId)) photoByListing.set(photo.listingId, { fileUrl: photo.fileUrl });
 

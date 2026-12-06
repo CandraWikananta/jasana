@@ -81,9 +81,9 @@ describe.skipIf(!hasTestDatabase)('notifikasi in-app (10a)', () => {
     it('T1: IN_APP untuk client, pemilik, dan penanggung jawab, berdampingan dengan EMAIL', async () => {
       const { id } = await acceptedScheduledOrder(app, w);
       for (const user of [w.client, w.owner, w.w2]) {
-        expect(await inApp(user.id, { referenceType: 'order', referenceId: id, title: { startsWith: 'Order diterima' } })).toBe(1);
+        expect(await inApp(user.id, { referenceType: 'order', referenceId: id, title: { startsWith: 'Pesanan diterima' } })).toBe(1);
       }
-      expect(await prisma.notification.count({ where: { channel: 'EMAIL', referenceId: id, title: { startsWith: 'Order diterima' } } })).toBe(3);
+      expect(await prisma.notification.count({ where: { channel: 'EMAIL', referenceId: id, title: { startsWith: 'Pesanan diterima' } } })).toBe(3);
     });
 
     it('sandbox 10a: waktu di isi notifikasi ditulis WITA yang mudah dibaca, bukan ISO UTC', async () => {
@@ -91,9 +91,9 @@ describe.skipIf(!hasTestDatabase)('notifikasi in-app (10a)', () => {
       const order = await prisma.order.findUniqueOrThrow({ where: { id } });
       const body = async (userId: string, title: string) =>
         (await prisma.notification.findFirstOrThrow({ where: { channel: 'IN_APP', userId, referenceId: id, title: { startsWith: title } } })).body;
-      expect(await body(w.owner.id, 'Order baru masuk')).toContain(`Terima atau tolak sebelum ${formatWita(order.responseDeadlineAt!)}.`);
-      expect(await body(w.client.id, 'Order diterima')).toContain(`Selesaikan pembayaran sebelum ${formatWita(order.paymentDeadlineAt!)}.`);
-      expect(await body(w.w3.id, 'Anda ditambahkan sebagai pendamping')).toContain(`terjadwal ${formatWita(order.scheduledAt!)}.`);
+      expect(await body(w.owner.id, 'Pesanan baru masuk')).toContain(`Terima atau tolak sebelum ${formatWita(order.responseDeadlineAt!)}.`);
+      expect(await body(w.client.id, 'Pesanan diterima')).toContain(`Selesaikan pembayaran sebelum ${formatWita(order.paymentDeadlineAt!)}.`);
+      expect(await body(w.w3.id, 'Kamu ditambahkan sebagai pendamping')).toContain(`terjadwal ${formatWita(order.scheduledAt!)}.`);
       const all = await prisma.notification.findMany({ where: { referenceId: id }, select: { body: true } });
       for (const n of all) expect(n.body).not.toMatch(/d{4}-d{2}-d{2}T/);
     });
@@ -113,7 +113,7 @@ describe.skipIf(!hasTestDatabase)('notifikasi in-app (10a)', () => {
 
     it('pendamping: in-app saja, dan setCrew hanya memberi tahu pendamping yang baru masuk', async () => {
       const { id } = await acceptedScheduledOrder(app, w, { crew: [w.w3] });
-      const crewNote = { referenceId: id, title: { startsWith: 'Anda ditambahkan sebagai pendamping' } };
+      const crewNote = { referenceId: id, title: { startsWith: 'Kamu ditambahkan sebagai pendamping' } };
       expect(await inApp(w.w3.id, crewNote)).toBe(1);
       expect(await prisma.notification.count({ where: { channel: 'EMAIL', ...crewNote } })).toBe(0);
 
@@ -151,16 +151,16 @@ describe.skipIf(!hasTestDatabase)('notifikasi in-app (10a)', () => {
 
     it('T1: client CLIENT, pemilik PROVIDER, penanggung jawab WORKER, pendamping WORKER', async () => {
       const { id } = await acceptedScheduledOrder(app, w, { crew: [w.w3] });
-      expect(await roleOf(w.client.id, id, 'Order diterima')).toBe('CLIENT');
-      expect(await roleOf(w.owner.id, id, 'Order diterima')).toBe('PROVIDER');
-      expect(await roleOf(w.w2.id, id, 'Order diterima')).toBe('WORKER');
-      expect(await roleOf(w.owner.id, id, 'Order baru masuk')).toBe('PROVIDER');
-      expect(await roleOf(w.w3.id, id, 'Anda ditambahkan sebagai pendamping')).toBe('WORKER');
+      expect(await roleOf(w.client.id, id, 'Pesanan diterima')).toBe('CLIENT');
+      expect(await roleOf(w.owner.id, id, 'Pesanan diterima')).toBe('PROVIDER');
+      expect(await roleOf(w.w2.id, id, 'Pesanan diterima')).toBe('WORKER');
+      expect(await roleOf(w.owner.id, id, 'Pesanan baru masuk')).toBe('PROVIDER');
+      expect(await roleOf(w.w3.id, id, 'Kamu ditambahkan sebagai pendamping')).toBe('WORKER');
     });
 
     it('pemilik yang juga penanggung jawab: satu baris, PROVIDER sebelum lapangan, WORKER saat PAID', async () => {
       const { id } = await paidScheduledOrder(app, w, { assigned: w.owner });
-      const accepted = await prisma.notification.findMany({ where: { channel: 'IN_APP', userId: w.owner.id, referenceId: id, title: { startsWith: 'Order diterima' } } });
+      const accepted = await prisma.notification.findMany({ where: { channel: 'IN_APP', userId: w.owner.id, referenceId: id, title: { startsWith: 'Pesanan diterima' } } });
       expect(accepted.map((n) => n.recipientRole)).toEqual(['PROVIDER']);
       // Status dibaca SESUDAH transisi T5 (effects menerima baris lama): aksi lapangan hanya di area pekerja (D328).
       expect(await roleOf(w.owner.id, id, 'Pembayaran berhasil')).toBe('WORKER');
@@ -175,7 +175,7 @@ describe.skipIf(!hasTestDatabase)('notifikasi in-app (10a)', () => {
       });
       expect(res.status, JSON.stringify(res.body)).toBe(201);
       const offers = await prisma.notification.findMany({
-        where: { channel: 'IN_APP', referenceId: res.body.data.id, title: { startsWith: 'Tawaran order sekarang' } },
+        where: { channel: 'IN_APP', referenceId: res.body.data.id, title: { startsWith: 'Tawaran pesanan Sekarang' } },
       });
       expect(offers).toHaveLength(3);
       expect(new Set(offers.map((n) => n.recipientRole))).toEqual(new Set(['OFFERED_WORKER']));

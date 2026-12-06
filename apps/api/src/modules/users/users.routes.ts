@@ -24,8 +24,10 @@ export function createUsersRouter(): Router {
   router.use(requireAuth);
 
   router.patch('/me', validate({ body: updateMeSchema }), controller.updateMe);
+  // Usulan D377 (H146): sebelum validasi, supaya setiap tebakan sandi lama terhitung.
   router.post(
     '/me/change-password',
+    limitPerAccount(RATE_LIMITS.changePassword),
     validate({ body: changePasswordSchema }),
     controller.changePassword,
   );

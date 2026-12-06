@@ -97,7 +97,7 @@ export function checkAttributeDefinition(def: AttributeDefinition): ErrorDetail[
       const values = options.map((option) => option.value);
       if (new Set(values).size !== values.length) fail('options', 'Nilai options tidak boleh kembar');
       if (!options.some((option) => option.is_active)) {
-        fail('options', 'Minimal satu option harus aktif');
+        fail('options', 'Minimal satu pilihan harus aktif');
       }
     }
   } else if (options && options.length > 0) {
@@ -106,10 +106,10 @@ export function checkAttributeDefinition(def: AttributeDefinition): ErrorDetail[
 
   if (isTimed(def)) {
     if (def.data_type !== 'SELECT' || def.attribute_role !== 'OPTION') {
-      fail('options', 'duration_minutes hanya untuk atribut SELECT berperan OPTION (D100)');
+      fail('options', 'duration_minutes hanya untuk isian SELECT berperan OPTION (D100)');
     }
     if (!def.is_required) {
-      fail('is_required', 'Atribut berdurasi wajib diisi, is_required tidak boleh false selama ada duration_minutes (D100)');
+      fail('is_required', 'Isian berdurasi wajib diisi, is_required tidak boleh false selama ada duration_minutes (D100)');
     }
     // D103: hanya opsi aktif. Opsi nonaktif seperti "Dua Hari" boleh tanpa durasi.
     const missing = (options ?? []).filter((option) => option.is_active && option.duration_minutes == null);
@@ -226,7 +226,7 @@ export function validateSpecAttributes(
 
   for (const key of Object.keys(record)) {
     if (!specs.has(key)) {
-      errors.push({ path: `attributes.${key}`, message: `${key} bukan atribut spesifikasi sub-kategori ini` });
+      errors.push({ path: `attributes.${key}`, message: `${key} bukan isian spesifikasi sub-kategori ini` });
     }
   }
 
@@ -309,7 +309,7 @@ export function parseAttributeFilters(
     const path = `attr.${key}`;
     const def = usable.get(key);
     if (!def) {
-      errors.push({ path, message: `${key} bukan atribut yang bisa difilter di sub-kategori ini` });
+      errors.push({ path, message: `${key} bukan isian yang bisa difilter di sub-kategori ini` });
       continue;
     }
     const value = coerceFilterValue(def, raw);

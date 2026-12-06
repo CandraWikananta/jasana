@@ -66,7 +66,7 @@ const opposite = (role: OrderActorType): OrderActorType[] => (role === 'CLIENT' 
 
 /** H71. Pendamping dan pekerja lain tidak punya peran sama sekali, OFFERED dan admin tidak ikut menulis. */
 async function participant(userId: string, orderId: string, allowAdmin: boolean): Promise<OrderActorType> {
-  const denied = () => new AppError('NOT_ORDER_PARTICIPANT', 'Anda bukan peserta percakapan order ini');
+  const denied = () => new AppError('NOT_ORDER_PARTICIPANT', 'Kamu bukan peserta percakapan pesanan ini');
   let access: OrderAccess;
   try {
     access = await resolveOrderAccess(userId, orderId, allowAdmin);
@@ -93,7 +93,7 @@ export async function sendMessage(userId: string, orderId: string, content: stri
     // Kunci order: serial terhadap T13 sampai T19 dan terhadap pemeriksaan anti-spam di bawah.
     const order = await lockOrder(tx, orderId);
     if (!isMessageWindowOpen(order, new Date())) {
-      throw new AppError('MESSAGE_WINDOW_CLOSED', 'Masa aktif pesan order ini sudah berakhir atau belum dimulai');
+      throw new AppError('MESSAGE_WINDOW_CLOSED', 'Masa aktif pesan di pesanan ini sudah berakhir atau belum dimulai');
     }
     const message = await tx.orderMessage.create({ data: { orderId, senderUserId: userId, senderRole, content }, select: MESSAGE_SELECT });
 
@@ -103,7 +103,7 @@ export async function sendMessage(userId: string, orderId: string, content: stri
     for (const recipient of new Set(recipients.filter((id): id is string => Boolean(id) && id !== userId))) {
       if (await hasUnreadMessageNotification(tx, recipient, orderId)) continue;
       outgoing.push(...(await notifyUsers(tx, [recipient], order, 'Pesan baru',
-        senderRole === 'CLIENT' ? 'Client mengirim pesan baru di order ini.' : 'Penyedia mengirim pesan baru di order ini.',
+        senderRole === 'CLIENT' ? 'Pelanggan mengirim pesan baru di pesanan ini.' : 'Penyedia mengirim pesan baru di pesanan ini.',
         'ORDER_MESSAGE', { email: false })));
     }
 

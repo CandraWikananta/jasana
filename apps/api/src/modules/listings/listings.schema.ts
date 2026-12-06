@@ -78,6 +78,22 @@ export const listingWorkersSchema = z.object({
     .transform((ids) => [...new Set(ids)]),
 });
 
+/**
+ * Usulan D379 (H224): `content_type` menentukan ekstensi path. Opsional dan
+ * body boleh kosong, supaya frontend lama tetap jalan (H241: dijadikan wajib
+ * setelah frontend mengirimnya).
+ */
+export const signedUrlSchema = z.preprocess(
+  (body) => body ?? {},
+  z.object({
+    content_type: z
+      .enum(['image/jpeg', 'image/png', 'image/webp'], {
+        errorMap: () => ({ message: 'content_type harus image/jpeg, image/png, atau image/webp' }),
+      })
+      .optional(),
+  }),
+);
+
 export const photoSchema = z.object({
   file_url: z.string().url('file_url harus URL'),
   caption: z.string().trim().min(1).max(150).optional(),
@@ -147,5 +163,6 @@ export type UpdateListingBody = z.infer<typeof updateListingSchema>;
 export type ListMyListingsQuery = z.infer<typeof listMyListingsQuerySchema>;
 export type OptionPricesBody = z.infer<typeof optionPricesSchema>;
 export type PhotoBody = z.infer<typeof photoSchema>;
+export type SignedUrlBody = z.infer<typeof signedUrlSchema>;
 export type PhotoOrderBody = z.infer<typeof photoOrderSchema>;
 export type FaqsBody = z.infer<typeof faqsSchema>;

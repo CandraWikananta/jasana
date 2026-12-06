@@ -18,7 +18,7 @@ export const register = asyncHandler(async (req, res) => {
   const user = await authService.register(req.body);
   sendCreated(res, {
     user,
-    message: 'Pendaftaran berhasil. Tautan verifikasi dikirim ke email Anda',
+    message: 'Pendaftaran berhasil. Tautan verifikasi dikirim ke emailmu',
   });
 });
 
