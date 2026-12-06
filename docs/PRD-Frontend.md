@@ -261,7 +261,7 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/usaha` | `GET /orders`, `GET /providers/me/wallet` | Pesanan masuk, tawaran Available Now realtime, ringkasan saldo |
 | `/usaha/pesanan`, `/usaha/pesanan/[id]` | `GET /orders`, `POST /orders/:id/accept`, `/reject`, `PATCH /orders/:id/assignment`, `PUT /orders/:id/crew` | |
 | `/usaha/jasa` | `GET /providers/me/listings` | Termasuk DRAFT dan INACTIVE (D91) |
-| `/usaha/jasa/baru`, `/usaha/jasa/[id]` | `POST`, `GET`, `PATCH /providers/me/listings[/:id]`, `PUT .../option-prices`, `.../photos`, `PUT .../faqs`, `PUT .../workers` | Editor bertahap (Bagian 5.9) |
+| `/usaha/jasa/baru`, `/usaha/jasa/[id]` | `POST`, `GET`, `PATCH /providers/me/listings[/:id]`, `PUT .../option-prices`, `POST` dan `DELETE .../photos`, `PUT .../photos/order` (D356), `PUT .../faqs`, `PUT .../workers` | Editor bertahap dengan simpan per bagian (Bagian 5.9, D358) |
 | `/usaha/pekerja` | `GET /providers/me/workers` dan aksinya | Hanya BUSINESS. INDIVIDUAL melihat ajakan naik tipe (D47) |
 | `/usaha/saldo` | `GET /providers/me/wallet`, `/wallet/transactions`, `POST`/`GET /providers/me/withdrawals` | |
 | `/usaha/usulan` | `POST /taxonomy-requests`, `GET /taxonomy-requests/mine` | |
@@ -421,6 +421,8 @@ Syarat masuk: email sudah diverifikasi (D62).
 | 8. Status | Draf, Tayang, Nonaktif. Tombol "Tayangkan" menampilkan daftar syarat D92 yang belum terpenuhi | `PATCH` field `status` (D94) |
 
 Kalau pilihan yang dibutuhkan tidak tersedia, tautan "Usulkan pilihan" membuka formulir usulan dengan sub-kategori dan atribut sudah terisi.
+
+**Bentuk (register 4BL).** Bagian 1 sampai 3 diisi di `/usaha/jasa/baru` lalu tersimpan sebagai DRAFT; bagian berikutnya di `/usaha/jasa/[id]` dengan tombol simpan per bagian (D358). Isian ditampilkan sebagai baris dalam panel, bukan kartu (D359, D360). Foto diurutkan lewat tombol Naik, Turun, dan "Jadikan utama" (D364). Syarat tayang dihitung di client dengan server sebagai penentu, dan foto bukan syarat (D361). Satuan harga tidak diubah di editor (D363).
 
 ### 5.10 Kelola Pekerja (`/usaha/pekerja`)
 
@@ -696,7 +698,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W8 | **Selesai** (W8a halaman Asisten, W8b widget dan klaim sesi) | |
 | W6 | **Selesai**, saldo dan pencairan (register 4BH) | |
 | W7 | **Selesai** (W7a antrean keputusan, W7b pengelolaan platform; register 4BI dan 4BJ) | Antrean refund manual ditunda ke W9 (H202) |
-| W4 | W4a pendaftaran penyedia, profil usaha, dan naik tipe **selesai** (register 4BK) | W4b editor jasa, W4c kelola pekerja dan usulan |
+| W4 | W4a pendaftaran penyedia, profil usaha, dan naik tipe, serta W4b editor jasa **selesai** (register 4BK dan 4BL) | W4c kelola pekerja dan usulan |
 | W9 | Belum | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).
