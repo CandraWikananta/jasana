@@ -19,6 +19,7 @@ export function VerificationCodeInput({
   onSubmit,
   error,
   lockedUntil,
+  attemptsLeft,
 }: {
   value: string
   onChange: (value: string) => void
@@ -26,6 +27,8 @@ export function VerificationCodeInput({
   error: string | null
   /** `verification_locked_until` yang masih berlaku, atau null. */
   lockedUntil: string | null
+  /** `verification_attempts_left` dari server (usulan D385), supaya sisa kesempatan terlihat sebelum salah pertama. */
+  attemptsLeft: number | null
 }) {
   const labelId = useId()
   const hintId = useId()
@@ -70,6 +73,10 @@ export function VerificationCodeInput({
         <p id={errorId} role="alert" className="text-sm font-medium text-destructive">
           {error}
         </p>
+      )}
+      {/* Setelah salah, pesan galat sudah memuat sisanya; selama terkunci yang tampil hitung mundur. */}
+      {!error && !locked && attemptsLeft !== null && attemptsLeft > 0 && (
+        <p className="text-sm text-muted-foreground">Sisa {attemptsLeft} percobaan.</p>
       )}
       {locked && <Countdown until={lockedUntil} label="Bisa dicoba lagi dalam" />}
     </section>

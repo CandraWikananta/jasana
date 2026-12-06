@@ -33,7 +33,7 @@ export function ownerListing(partial: Partial<OwnerListing> = {}): OwnerListing 
   return {
     id: "listing-1",
     subcategory: { id: "sub-1", name: "Tukang Listrik" },
-    provider: { id: "prov-1", business_name: "Uji", provider_type: "BUSINESS", rating_average: 0, rating_count: 0 },
+    provider: { id: "prov-1", display_name: "Uji", business_name: "Uji", provider_type: "BUSINESS", rating_average: 0, rating_count: 0 },
     title: "Uji W4b Tukang Listrik",
     description: null,
     price: 100000,

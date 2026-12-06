@@ -125,6 +125,7 @@ function Loaded({ order, me }: { order: Order; me: Me }) {
                 onSubmit={() => void field.handlers.verify()}
                 error={field.codeError}
                 lockedUntil={lockedUntil}
+                attemptsLeft={order.verification_attempts_left}
               />
             )}
           </>

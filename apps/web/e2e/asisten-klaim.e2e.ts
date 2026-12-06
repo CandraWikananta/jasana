@@ -121,14 +121,15 @@ test.describe("halaman /asisten", () => {
     expect(mock.claims).toHaveLength(1)
   })
 
-  test("sudah diklaim di tab lain: dibuka sebagai akun", async ({ page }) => {
+  // Usulan D383: tab lain dari akun yang sama mengklaim ulang dan dijawab 200, jadi 409 hanya untuk akun lain.
+  test("sudah milik akun lain (409): tidak dibuka, pemberitahuan berakhir", async ({ page }) => {
     const mock = await mockChat(page)
     limitOnSecond(mock)
     mock.onClaim = (route) => fail(route, 409, "CHAT_SESSION_ALREADY_CLAIMED")
     await signedInWithGuest(page)
     await page.goto("/asisten")
-    await expect(page).toHaveURL(`/asisten?percakapan=${GUEST_SESSION_ID}`)
-    await expect(log(page).getByText("Halo! Aku asisten Jasana.")).toBeVisible()
+    await expect(page.getByText("Percakapan tamu sudah berakhir")).toBeVisible()
+    await expect(page).toHaveURL("/asisten")
     expect(await guestStored(page)).toBeNull()
   })
 

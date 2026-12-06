@@ -36,6 +36,16 @@ describe("formulir akun", () => {
     expect(mapChangePasswordError(error)).toEqual({ fields: { current_password: expected }, form: null })
   })
 
+  it("429 ganti kata sandi (usulan D377)", () => {
+    expect(mapChangePasswordError(new ApiError(429, "RATE_LIMIT_EXCEEDED", [], 900))).toEqual({
+      fields: {},
+      form: "Terlalu banyak percobaan ganti kata sandi. Coba lagi dalam 15 menit.",
+    })
+    expect(mapChangePasswordError(new ApiError(429, "RATE_LIMIT_EXCEEDED")).form).toBe(
+      "Terlalu banyak percobaan ganti kata sandi. Tunggu sebentar lalu coba lagi.",
+    )
+  })
+
   it("429 ganti email memakai jam, bukan ratusan menit", () => {
     expect(mapChangeEmailError(new ApiError(429, "RATE_LIMIT_EXCEEDED", [], 82_800)).form).toBe(
       `${RATE_LIMITED_MESSAGE} Coba lagi dalam 23 jam.`,

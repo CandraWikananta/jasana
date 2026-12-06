@@ -53,7 +53,7 @@ function lookup(catalog: AdminCategory[] | undefined, r: TaxonomyRequest): Looku
 function target(r: TaxonomyRequest, l: Lookup): string {
   if (r.request_type === "NEW_SUBCATEGORY") return r.category?.name ?? "–"
   if (r.request_type === "NEW_ATTRIBUTE") return r.subcategory?.name ?? "–"
-  return `${r.subcategory?.name ?? "–"} · ${l.attribute?.label ?? r.attribute_key ?? "–"}`
+  return `${r.subcategory?.name ?? "–"} · ${l.attribute?.label ?? r.attribute_label ?? r.attribute_key ?? "–"}`
 }
 
 /** /admin/usulan (PRD Frontend 4.2, W7b). Sheet, isian alasan, dan formulir definisi di dalam ResetOnLeave. */
@@ -370,7 +370,7 @@ function RequestDetail({ request: r, lookup: l }: { request: TaxonomyRequest; lo
         )}
         {r.request_type === "NEW_ATTRIBUTE_OPTION" && (
           <>
-            <DetailRow label="Isian">{l.attribute?.label ?? r.attribute_key}</DetailRow>
+            <DetailRow label="Isian">{l.attribute?.label ?? r.attribute_label ?? r.attribute_key}</DetailRow>
             {l.attribute?.options && (
               <DetailRow label="Nilai yang sudah ada">
                 {l.attribute.options.map((o) => (o.is_active ? o.value : `${o.value} (nonaktif)`)).join(", ")}
@@ -501,7 +501,7 @@ function OptionApproveForm({
       onSubmit={handleSubmit((v) => onValid({ option_value: v.option_value, ...(timed ? { duration_minutes: Number(v.duration_minutes) } : {}) }))}
     >
       <FormFailure message={failure} />
-      <p className="text-sm text-muted-foreground">{`Nilai baru untuk ${attribute?.label ?? r.attribute_key} di ${r.subcategory?.name ?? "sub-kategori usulan"}.`}</p>
+      <p className="text-sm text-muted-foreground">{`Nilai baru untuk ${attribute?.label ?? r.attribute_label ?? r.attribute_key} di ${r.subcategory?.name ?? "sub-kategori usulan"}.`}</p>
       <Field label="Nilai" hint="Rapikan ejaannya supaya seragam dengan nilai yang sudah ada." error={e.option_value?.message}>
         {(p) => <Input {...p} {...register("option_value")} autoComplete="off" />}
       </Field>

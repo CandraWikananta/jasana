@@ -211,7 +211,7 @@ describe("orderFormSchema", () => {
 })
 
 describe("mapCreateOrderError", () => {
-  const err = (status: number, code: string | null, details: { path: string; message: string }[] = [], retry: number | null = null) =>
+  const err = (status: number, code: string | null, details: { path: string; message: string; value?: number | string }[] = [], retry: number | null = null) =>
     new ApiError(status, code, details, retry)
 
   it("422 scheduled_at ke isian waktu dengan pesan frontend", () => {
@@ -230,9 +230,22 @@ describe("mapCreateOrderError", () => {
     expect(mapCreateOrderError(err(422, "VALIDATION_ERROR", [{ path: "listing_id", message: "x" }]), "SCHEDULED").form).toMatch(/Periksa lagi/)
   })
 
-  it("409 LISTING_NOT_AVAILABLE per mode", () => {
+  it("409 LISTING_NOT_AVAILABLE tanpa sebab: cadangan per mode (usulan D278)", () => {
     expect(mapCreateOrderError(err(409, "LISTING_NOT_AVAILABLE"), "SCHEDULED").form).toBe(ORDER_FORM_ERRORS.notAvailableScheduled)
     expect(mapCreateOrderError(err(409, "LISTING_NOT_AVAILABLE"), "AVAILABLE_NOW").form).toBe(ORDER_FORM_ERRORS.notAvailableNow)
+    const unknown = err(409, "LISTING_NOT_AVAILABLE", [{ path: "reason", message: "x", value: "SEBAB_BARU" }])
+    expect(mapCreateOrderError(unknown, "SCHEDULED").form).toBe(ORDER_FORM_ERRORS.notAvailableScheduled)
+  })
+
+  it("409 LISTING_NOT_AVAILABLE dengan sebab dari details (usulan D385, H164)", () => {
+    const because = (value: string, mode: "SCHEDULED" | "AVAILABLE_NOW") =>
+      mapCreateOrderError(err(409, "LISTING_NOT_AVAILABLE", [{ path: "reason", message: "x", value }]), mode).form
+    expect(because("OUT_OF_RADIUS", "SCHEDULED")).toBe(ORDER_FORM_ERRORS.outOfRadius)
+    expect(because("NO_WORKER_AVAILABLE", "AVAILABLE_NOW")).toBe(ORDER_FORM_ERRORS.notAvailableNow)
+    expect(because("TAXONOMY_INACTIVE", "SCHEDULED")).toBe(ORDER_FORM_ERRORS.taxonomyInactive)
+    expect(because("MODE_NOT_SUPPORTED", "SCHEDULED")).toBe(ORDER_FORM_ERRORS.scheduledNotSupported)
+    expect(because("MODE_NOT_SUPPORTED", "AVAILABLE_NOW")).toBe(ORDER_FORM_ERRORS.nowNotSupported)
+    expect(because("NO_DURATION", "SCHEDULED")).toBe(ORDER_FORM_ERRORS.listingInactive)
   })
 
   it("403 jasa sendiri, 404, 429 dengan Retry-After, 500, jaringan", () => {

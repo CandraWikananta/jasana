@@ -21,8 +21,8 @@ export interface ListingCard {
   rating_count: number
   order_count: number
   subcategory: { id: string; name: string }
-  /** business_name null untuk INDIVIDUAL tanpa nama usaha. */
-  provider: { id: string; business_name: string | null; rating_average: number; rating_count: number }
+  /** business_name null untuk INDIVIDUAL tanpa nama usaha; display_name selalu ada (usulan D382). */
+  provider: { id: string; display_name: string; business_name: string | null; rating_average: number; rating_count: number }
   primary_photo_url: string | null
   /** Kilometer, bukan meter. Null kalau pencarian tanpa lat/lng (D98). */
   distance_km: number | null
@@ -78,6 +78,8 @@ export interface ListingDetail {
   subcategory: { id: string; name: string }
   provider: {
     id: string
+    /** Nama usaha, atau nama pemilik untuk INDIVIDUAL tanpa nama usaha (usulan D382). */
+    display_name: string
     business_name: string | null
     provider_type: ProviderType
     rating_average: number

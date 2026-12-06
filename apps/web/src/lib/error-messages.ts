@@ -158,8 +158,22 @@ export function getWorkforceErrorMessage(code: string | null | undefined, action
  */
 export const LOGIN_UNAUTHORIZED_MESSAGE = "Email, nomor ponsel, atau kata sandi salah. Periksa lagi lalu coba masuk."
 
-/** Pesan 429 khusus halaman masuk; diikuti retryAfterMessage, atau ajakan menunggu kalau tanpa Retry-After. */
-export const LOGIN_RATE_LIMITED_MESSAGE = "Terlalu banyak percobaan masuk."
+/**
+ * Pesan 429 khusus halaman masuk; diikuti retryAfterMessage, atau ajakan menunggu kalau tanpa Retry-After.
+ * Sejak usulan D376 hanya percobaan yang gagal dihitung, jadi kalimatnya menyebut "gagal".
+ */
+export const LOGIN_RATE_LIMITED_MESSAGE = "Terlalu banyak percobaan masuk yang gagal."
+
+/** 429 daftar akun: batas per jaringan, bukan per orang (usulan D376), jadi kalimatnya menyebut jaringan. */
+export const REGISTER_RATE_LIMITED_MESSAGE = "Terlalu banyak pendaftaran dari jaringan ini."
+
+/** 429 ganti kata sandi: batas per akun (usulan D377). */
+export const CHANGE_PASSWORD_RATE_LIMITED_MESSAGE = "Terlalu banyak percobaan ganti kata sandi."
+
+/** Awal kalimat 429 ditambah kapan bisa dicoba lagi, atau ajakan menunggu kalau Retry-After tidak terbaca. */
+export function rateLimitedMessage(lead: string, retryAfterSeconds: number | null): string {
+  return `${lead} ${retryAfterMessage(retryAfterSeconds) ?? "Tunggu sebentar lalu coba lagi."}`
+}
 
 /**
  * Awal kalimat 429 di luar halaman masuk, saat Retry-After terbaca. Tanpa Retry-After dipakai pesan
@@ -179,14 +193,20 @@ export function retryAfterMessage(seconds: number | null): string | null {
 
 /**
  * Pesan formulir pesan (PRD Frontend 5.3) yang tidak cukup dari peta kode. LISTING_NOT_AVAILABLE
- * dipakai backend untuk beberapa sebab, jadi kalimatnya dipilih dari mode (usulan D278, calon H164).
+ * dipakai backend untuk beberapa sebab: kalimatnya dipilih dari `details` sebab (usulan D385, H164),
+ * dengan cadangan per mode (usulan D278) kalau sebabnya tidak ada atau tidak dikenal.
  * Batas waktu terdekat D106 tidak diekspos server, jadi angkanya tidak ditulis (aturan web 6, calon H163).
  */
 export const ORDER_FORM_ERRORS = {
   schedulePast: "Pilih tanggal dan jam yang belum lewat.",
   scheduleTooSoon: "Waktu ini terlalu dekat. Pilih waktu yang lebih jauh supaya pesanan sempat diterima dan dibayar.",
   notAvailableScheduled: "Lokasi ini di luar jangkauan penyedia, atau jasanya sedang tidak tersedia. Coba alamat lain.",
-  notAvailableNow: "Belum ada pekerja yang bisa datang sekarang. Coba pesan terjadwal atau coba lagi nanti.",
+  notAvailableNow: "Belum ada pekerja yang bisa datang sekarang. Coba pesan Terjadwal atau coba lagi nanti.",
+  outOfRadius: "Lokasi ini di luar jangkauan penyedia. Coba alamat lain.",
+  taxonomyInactive: "Jenis jasa ini sedang tidak tersedia untuk dipesan. Cari jasa serupa di pencarian.",
+  scheduledNotSupported: "Jasa ini tidak menerima pesanan Terjadwal. Pilih Sekarang.",
+  nowNotSupported: "Jasa ini tidak menerima pesanan Sekarang. Pilih Terjadwal.",
+  listingInactive: "Jasa ini sedang tidak tersedia. Cari jasa serupa di pencarian.",
   ownListing: "Ini jasa usahamu sendiri, jadi tidak bisa dipesan dari akun ini.",
   targetGone: "Alamat atau jasa ini sudah tidak ada. Data sudah dimuat ulang, periksa lagi pilihanmu.",
   addressUnusable: "Alamat ini tidak bisa dipakai. Pilih alamat lain.",

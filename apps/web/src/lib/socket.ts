@@ -127,6 +127,10 @@ export function emitPresence(): void {
  * Posisi penanggung jawab selama ON_THE_WAY (D112, usulan D325). Hanya diteruskan server ke room order,
  * tidak ditulis ke basis data dan tidak mengubah state. Diabaikan saat terputus: posisi berikutnya
  * dikirim lagi oleh watchPosition. Kembalian false berarti tidak terkirim.
+ *
+ * Sengaja tanpa callback ack: tolakan throttle server (ack RATE_LIMIT_EXCEEDED, usulan D378, 1 per detik
+ * dengan ledakan 3) diabaikan diam-diam, karena posisi berikutnya menggantikannya. Tidak ada yang perlu
+ * diberitahukan ke pekerja.
  */
 export function emitOrderLocation(orderId: string, lat: number, lng: number): boolean {
   const s = getSocket()

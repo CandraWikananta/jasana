@@ -36,7 +36,7 @@ const ATTRIBUTES = [
 
 const request = (extra: Record<string, unknown>) => ({
   id: "r-x", request_type: "NEW_SUBCATEGORY", status: "PENDING", provider: { id: "prov", name: "Uji" }, category: null, subcategory: null,
-  attribute_key: null, proposed_name: "Uji", work_description: null, price_factors: null, common_questions: null, duration_min_minutes: null,
+  attribute_key: null, attribute_label: null, proposed_name: "Uji", work_description: null, price_factors: null, common_questions: null, duration_min_minutes: null,
   duration_max_minutes: null, booking_mode_suggestion: null, market_price_min: null, market_price_max: null, proposed_role: null,
   proposed_data_type: null, affects_price: null, proposed_options: null, reason: null, admin_note: null, resulting_id: null, reviewed_at: null,
   created_at: "2026-12-06T02:00:00.000Z", ...extra,
@@ -199,7 +199,7 @@ test("isian baru: isian yang sudah ada tampil, alasan wajib, gambaran opsional i
 test("daftar Usulanku: status, konteks dengan label isian, catatan admin, dan catatan D88", async ({ page }) => {
   await mock(page, {
     mine: () => [
-      request({ id: "r1", request_type: "NEW_ATTRIBUTE_OPTION", subcategory: { id: S1, name: "Uji Layanan" }, attribute_key: "paket", proposed_name: "Premium" }),
+      request({ id: "r1", request_type: "NEW_ATTRIBUTE_OPTION", subcategory: { id: S1, name: "Uji Layanan" }, attribute_key: "paket", attribute_label: "Paket layanan", proposed_name: "Premium" }),
       request({
         id: "r2", request_type: "NEW_ATTRIBUTE", status: "REJECTED", subcategory: { id: S1, name: "Uji Layanan" }, proposed_name: "Warna",
         admin_note: "Sudah tercakup isian Paket.", reviewed_at: "2026-12-06T04:00:00.000Z",
@@ -213,7 +213,8 @@ test("daftar Usulanku: status, konteks dengan label isian, catatan admin, dan ca
   await open(page, "/usaha/usulan")
   const option = page.getByRole("article", { name: "Nilai pilihan baru: Premium" })
   await expect(option).toContainText("Menunggu")
-  await expect(option).toContainText("Untuk isian Paket di Uji Layanan")
+  // Usulan D384: label dari DTO usulan, bukan dari isian sub-kategori yang mungkin sudah nonaktif.
+  await expect(option).toContainText("Untuk isian Paket layanan di Uji Layanan")
   const rejected = page.getByRole("article", { name: "Isian baru: Warna" })
   await expect(rejected).toContainText("Ditolak")
   await expect(rejected).toContainText("Catatan admin")
@@ -243,7 +244,7 @@ test("formulir dibuang saat halaman ditinggal (D263)", async ({ page }) => {
 test("tautan Usulkan pilihan di editor jasa membuka formulir yang sudah terisi", async ({ page }) => {
   const listing = {
     id: LISTING_ID, subcategory: { id: S1, name: "Uji Layanan" },
-    provider: { id: "prov", business_name: "Uji", provider_type: "BUSINESS", rating_average: 0, rating_count: 0 },
+    provider: { id: "prov", display_name: "Uji", business_name: "Uji", provider_type: "BUSINESS", rating_average: 0, rating_count: 0 },
     title: "Uji W4c", description: null, price: 75000, price_unit: "PER_JOB", estimated_duration_minutes: 60, attributes: {},
     supports_scheduled: true, supports_available_now: false, rating_average: 0, rating_count: 0, order_count: 0, photos: [], faqs: [],
     option_prices: [], created_at: "2026-12-06T00:00:00.000Z", updated_at: "2026-12-06T00:00:00.000Z", status: "DRAFT",

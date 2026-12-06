@@ -43,7 +43,7 @@ export function card(n: number, over: Partial<ListingCard> = {}): ListingCard {
     rating_count: 12,
     order_count: 30,
     subcategory: { id: "sub", name: "Servis AC" },
-    provider: { id: "p", business_name: "Sejuk Jaya Teknik", rating_average: 4.8, rating_count: 12 },
+    provider: { id: "p", display_name: "Sejuk Jaya Teknik", business_name: "Sejuk Jaya Teknik", rating_average: 4.8, rating_count: 12 },
     primary_photo_url: null,
     distance_km: 1.2 * n,
     ...over,

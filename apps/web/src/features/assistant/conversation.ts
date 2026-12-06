@@ -102,6 +102,7 @@ export function toListingCard(detail: ListingDetail): ListingCard {
     subcategory: detail.subcategory,
     provider: {
       id: provider.id,
+      display_name: provider.display_name,
       business_name: provider.business_name,
       rating_average: provider.rating_average,
       rating_count: provider.rating_count,

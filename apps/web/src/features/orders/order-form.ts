@@ -220,8 +220,28 @@ const FIELD_MESSAGE: Partial<Record<OrderFormField, string>> = {
 /**
  * PRD Frontend 7.2 untuk POST /orders. Pesan field dari frontend, karena pesan server memakai nama
  * kolom ("scheduled_at minimal 10 menit…"). LISTING_NOT_AVAILABLE dipakai backend untuk beberapa
- * sebab, jadi pesannya dipilih dari mode (usulan D278).
+ * sebab, jadi pesannya dipilih dari sebab di `details` (usulan D385), cadangannya dari mode (usulan D278).
  */
+/** Sebab LISTING_NOT_AVAILABLE dari `details[{ path: "reason" }].value` (usulan D385, H164). */
+function notAvailableMessage(error: ApiError, mode: BookingMode): string {
+  const reason = error.details.find((d) => d.path === "reason")?.value
+  switch (reason) {
+    case "OUT_OF_RADIUS":
+      return ORDER_FORM_ERRORS.outOfRadius
+    case "NO_WORKER_AVAILABLE":
+      return ORDER_FORM_ERRORS.notAvailableNow
+    case "TAXONOMY_INACTIVE":
+      return ORDER_FORM_ERRORS.taxonomyInactive
+    case "MODE_NOT_SUPPORTED":
+      return mode === "AVAILABLE_NOW" ? ORDER_FORM_ERRORS.nowNotSupported : ORDER_FORM_ERRORS.scheduledNotSupported
+    case "NO_DURATION":
+    case "LISTING_INACTIVE":
+      return ORDER_FORM_ERRORS.listingInactive
+    default:
+      return mode === "AVAILABLE_NOW" ? ORDER_FORM_ERRORS.notAvailableNow : ORDER_FORM_ERRORS.notAvailableScheduled
+  }
+}
+
 export function mapCreateOrderError(error: ApiError, mode: BookingMode): FormErrorView<OrderFormField> {
   if (error.code === "VALIDATION_ERROR" || error.code === "ATTRIBUTE_VALIDATION_FAILED" || error.code === "OPTION_NOT_OFFERED") {
     const fields: Partial<Record<OrderFormField, string>> = {}
@@ -234,9 +254,7 @@ export function mapCreateOrderError(error: ApiError, mode: BookingMode): FormErr
     }
     if (Object.keys(fields).length > 0) return { fields, form: null }
   }
-  if (error.code === "LISTING_NOT_AVAILABLE") {
-    return { fields: {}, form: mode === "AVAILABLE_NOW" ? ORDER_FORM_ERRORS.notAvailableNow : ORDER_FORM_ERRORS.notAvailableScheduled }
-  }
+  if (error.code === "LISTING_NOT_AVAILABLE") return { fields: {}, form: notAvailableMessage(error, mode) }
   if (error.code === "FORBIDDEN_ACTOR") return { fields: {}, form: ORDER_FORM_ERRORS.ownListing }
   if (error.code === "NOT_FOUND") return { fields: {}, form: ORDER_FORM_ERRORS.targetGone }
   // 429 dengan Retry-After, dan sisanya pesan dari peta (5xx, jaringan, kode tak dikenal).

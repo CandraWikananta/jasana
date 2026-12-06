@@ -282,8 +282,8 @@ function BookingModes({ listing }: { listing: ListingDetail }) {
 }
 
 function ProviderCard({ provider }: { provider: ListingDetail["provider"] }) {
-  // Detail listing belum membawa display_name, jadi INDIVIDUAL tanpa nama usaha tidak punya nama (celah backend, laporan W2).
-  const name = provider.business_name ?? "Penyedia perorangan"
+  // Usulan D382: nama usaha, atau nama pemilik untuk INDIVIDUAL tanpa nama usaha.
+  const name = provider.display_name
   return (
     <Link
       href={`/penyedia/${provider.id}`}

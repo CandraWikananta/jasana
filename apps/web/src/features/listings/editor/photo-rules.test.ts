@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { movePhoto, photoRejection, photoToFront } from "./photo-rules"
+import { ApiError } from "@/lib/api-error"
+import { movePhoto, photoRecordRejection, photoRejection, photoToFront } from "./photo-rules"
 
 const file = (type: string, bytes: number) => new File([new Uint8Array(bytes)], "foto", { type })
 
@@ -14,6 +15,20 @@ describe("photoRejection", () => {
   it("batas 5 MB bucket, tepat 5 MB masih boleh", () => {
     expect(photoRejection(file("image/png", 5 * 1024 * 1024))).toBeNull()
     expect(photoRejection(file("image/png", 5 * 1024 * 1024 + 1))).toBe("Ukuran foto paling besar 5 MB.")
+  })
+})
+
+describe("photoRecordRejection (usulan D379)", () => {
+  it("413 dan 422 UNSUPPORTED_FILE_TYPE dari pencatatan: ditolak, pesannya menjelaskan sebabnya", () => {
+    expect(photoRecordRejection(new ApiError(413, "PAYLOAD_TOO_LARGE"))).toBe("Foto ditolak. Ukurannya lebih dari 5 MB.")
+    expect(photoRecordRejection(new ApiError(422, "UNSUPPORTED_FILE_TYPE"))).toBe("Foto ditolak. Isi berkasnya bukan foto JPG, PNG, atau WebP.")
+  })
+
+  it("galat lain boleh dicatat lagi", () => {
+    expect(photoRecordRejection(new ApiError(502, "STORAGE_UPLOAD_FAILED"))).toBeNull()
+    expect(photoRecordRejection(new ApiError(0, null))).toBeNull()
+    expect(photoRecordRejection(new ApiError(422, "VALIDATION_ERROR"))).toBeNull()
+    expect(photoRecordRejection(new Error("lain"))).toBeNull()
   })
 })
 

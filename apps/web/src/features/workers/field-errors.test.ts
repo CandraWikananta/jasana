@@ -2,8 +2,18 @@ import { describe, expect, it } from "vitest"
 import { ApiError } from "@/lib/api-client"
 import { describeCheckInError, describeGeoError, describeVerifyError, LOCATION_HOWTO } from "./field-errors"
 
-const outOfRadius = (distance = "340 m, radius 100 m") =>
-  new ApiError(422, "CHECKIN_OUT_OF_RADIUS", [{ path: "distance_meters", message: distance }], null, "Lokasi Anda 340 m dari titik layanan, batasnya 100 m")
+/** Bentuk 422 sejak usulan D385: teks lama tetap ada, angkanya di `value`. */
+const outOfRadius = (distance: number | null = 340, radius = 100) =>
+  new ApiError(
+    422,
+    "CHECKIN_OUT_OF_RADIUS",
+    [
+      { path: "distance_meters", message: `${distance} m, radius ${radius} m`, ...(distance === null ? {} : { value: distance }) },
+      { path: "radius_meters", message: `${radius} m`, value: radius },
+    ],
+    null,
+    "Lokasimu 340 m dari titik layanan, batasnya 100 m",
+  )
 
 describe("describeCheckInError (usulan D324)", () => {
   it("jarak dan radius dari details server", () => {
@@ -19,8 +29,8 @@ describe("describeCheckInError (usulan D324)", () => {
     expect(describeCheckInError(outOfRadius(), null).lines).toHaveLength(1)
   })
 
-  it("details tidak terbaca: kalimat tetap benar tanpa angka", () => {
-    expect(describeCheckInError(outOfRadius("jauh"), 500)).toEqual({ title: "Kamu masih di luar radius lokasi. Dekati alamat lalu coba lagi.", lines: [] })
+  it("value tidak ada: kalimat tetap benar tanpa angka, teks pesan tidak diurai lagi", () => {
+    expect(describeCheckInError(outOfRadius(null), 500)).toEqual({ title: "Kamu masih di luar radius lokasi. Dekati alamat lalu coba lagi.", lines: [] })
   })
 
   it("galat lain memakai kalimat sudut pandang pekerja", () => {
@@ -38,10 +48,18 @@ describe("describeGeoError", () => {
 })
 
 describe("describeVerifyError (usulan D329)", () => {
-  const invalid = (msg: string | null) => new ApiError(422, "VERIFICATION_CODE_INVALID", [], null, msg)
-  it("sisa percobaan diurai dari pesan server (H194)", () => {
-    expect(describeVerifyError(invalid("Kode salah, sisa 3 percobaan"))).toBe("Kode salah. Sisa 3 percobaan.")
-    expect(describeVerifyError(invalid("Kode salah, sisa 0 percobaan"))).toBe("Kode salah. Kesempatan habis, tunggu sampai bisa dicoba lagi.")
+  const invalid = (left: number | null) =>
+    new ApiError(
+      422,
+      "VERIFICATION_CODE_INVALID",
+      left === null ? [] : [{ path: "attempts_left", message: `Sisa ${left} percobaan`, value: left }],
+      null,
+      // Teks pesan sengaja tidak memuat angka: yang dibaca hanya value.
+      "Kode salah",
+    )
+  it("sisa percobaan dari details attempts_left (usulan D385)", () => {
+    expect(describeVerifyError(invalid(3))).toBe("Kode salah. Sisa 3 percobaan.")
+    expect(describeVerifyError(invalid(0))).toBe("Kode salah. Kesempatan habis, tunggu sampai bisa dicoba lagi.")
     expect(describeVerifyError(invalid(null))).toBe("Kode salah.")
   })
   it("kedaluwarsa dan terkunci memakai peta kode", () => {

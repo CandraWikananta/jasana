@@ -18,17 +18,17 @@ import { getGuestSession, setGuestSession, useGuestSession } from "./guest-sessi
 const GUEST_TOKEN_FORMAT = /^[0-9a-f]{64}$/
 
 /**
- * claimed: sesi jadi milik akun ini. taken: sudah milik akun (tab duplikat yang lebih dulu mengklaim, atau
- * akun lain); dibuka sebagai akun, dan server yang memutuskan boleh tidaknya. gone: berakhir, kedaluwarsa,
- * atau tidak dikenal lagi, jadi tidak bisa dibuka siapa pun. retry: sementara; sesi tamu disimpan.
+ * claimed: sesi jadi milik akun ini, termasuk klaim ulang oleh akun yang sama (tab duplikat), yang dijawab
+ * server 200 sejak usulan D383. gone: berakhir, kedaluwarsa, tidak dikenal lagi, atau sudah milik akun LAIN
+ * (409 ALREADY_CLAIMED), jadi tidak bisa dibuka akun ini. retry: sementara; sesi tamu disimpan.
  */
-export type ClaimKind = "claimed" | "taken" | "gone"
+export type ClaimKind = "claimed" | "gone"
 export type ClaimOutcome = { kind: ClaimKind; sessionId: string; resume: boolean } | { kind: "retry"; error: unknown } | { kind: "none" }
 
 export function classifyClaimError(error: unknown): ClaimKind | "retry" {
   if (!(error instanceof ApiError)) return "retry"
-  if (error.code === "CHAT_SESSION_ALREADY_CLAIMED") return "taken"
-  if (error.code === "CHAT_SESSION_ENDED" || error.status === 404) return "gone"
+  // Usulan D383: 409 ALREADY_CLAIMED kini hanya untuk akun lain, jadi membukanya pasti 404.
+  if (error.code === "CHAT_SESSION_ALREADY_CLAIMED" || error.code === "CHAT_SESSION_ENDED" || error.status === 404) return "gone"
   return "retry"
 }
 

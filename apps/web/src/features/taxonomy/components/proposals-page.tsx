@@ -15,7 +15,7 @@ import { TAXONOMY_REQUEST_STATUS_META, TAXONOMY_REQUEST_TYPE_LABEL } from "@/lib
 import { formatTanggal } from "@/lib/time"
 import type { TaxonomyRequest } from "@/types/api/admin"
 import { TAXONOMY_MINE_PAGE_SIZE } from "../api"
-import { useAttributeLabels, useMyTaxonomyRequests } from "../queries"
+import { useMyTaxonomyRequests } from "../queries"
 import { parsePrefill } from "../schemas"
 import { ProposalForm } from "./proposal-form"
 
@@ -94,7 +94,6 @@ function ProposalsContent() {
 function MyProposals({ page, pageHref, onCreate }: { page: number; pageHref: (page: number) => string; onCreate: () => void }) {
   const { data, error, isPending, refetch } = useMyTaxonomyRequests(page)
   const rows = data?.data ?? []
-  const labels = useAttributeLabels(rows.filter((r) => r.attribute_key && r.subcategory).map((r) => r.subcategory!.id))
 
   if (isPending) return <ListSkeleton />
   if (!data) return errorView(error, () => void refetch())
@@ -119,7 +118,7 @@ function MyProposals({ page, pageHref, onCreate }: { page: number; pageHref: (pa
       <ul aria-label="Usulan yang sudah dikirim" className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
         {rows.map((r) => (
           <li key={r.id}>
-            <ProposalRow request={r} attributeLabel={r.subcategory && r.attribute_key ? labels.get(`${r.subcategory.id}:${r.attribute_key}`) : undefined} />
+            <ProposalRow request={r} />
           </li>
         ))}
       </ul>
@@ -128,10 +127,7 @@ function MyProposals({ page, pageHref, onCreate }: { page: number; pageHref: (pa
   )
 }
 
-/**
- * Kunci isian sebagai kata biasa (`paket_uji` jadi "Paket uji") kalau labelnya tidak terbaca: isian publik hanya bisa
- * dibaca selama sub-kategorinya aktif. shortcut: label asli butuh `attribute_label` di DTO usulan (usulan hutang H232).
- */
+/** Kunci isian sebagai kata biasa (`paket_uji` jadi "Paket uji"), cadangan kalau server tidak membawa `attribute_label`. */
 function keyAsWords(key: string | null): string {
   if (!key) return "–"
   const words = key.replace(/_/g, " ").trim()
@@ -139,19 +135,20 @@ function keyAsWords(key: string | null): string {
 }
 
 /** Konteks usulan dalam kata-kata penyedia. */
-function contextLine(r: TaxonomyRequest, attributeLabel: string | undefined): string | null {
+function contextLine(r: TaxonomyRequest): string | null {
   switch (r.request_type) {
     case "NEW_SUBCATEGORY":
       return r.category ? `Di kategori ${r.category.name}` : null
     case "NEW_ATTRIBUTE":
       return r.subcategory ? `Untuk ${r.subcategory.name}` : null
     case "NEW_ATTRIBUTE_OPTION":
-      return `Untuk isian ${attributeLabel ?? keyAsWords(r.attribute_key)}${r.subcategory ? ` di ${r.subcategory.name}` : ""}`
+      // Usulan D384: label dari DTO, tetap ada walau sub-kategori atau isiannya sudah nonaktif (H232).
+      return `Untuk isian ${r.attribute_label ?? keyAsWords(r.attribute_key)}${r.subcategory ? ` di ${r.subcategory.name}` : ""}`
   }
 }
 
-function ProposalRow({ request: r, attributeLabel }: { request: TaxonomyRequest; attributeLabel: string | undefined }) {
-  const context = contextLine(r, attributeLabel)
+function ProposalRow({ request: r }: { request: TaxonomyRequest }) {
+  const context = contextLine(r)
   return (
     <article aria-label={`${TAXONOMY_REQUEST_TYPE_LABEL[r.request_type]}: ${r.proposed_name}`} className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">

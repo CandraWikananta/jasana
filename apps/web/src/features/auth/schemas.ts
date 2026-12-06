@@ -3,6 +3,8 @@ import type { ApiError } from "@/lib/api-error"
 import {
   getErrorMessage,
   LOGIN_RATE_LIMITED_MESSAGE,
+  rateLimitedMessage,
+  REGISTER_RATE_LIMITED_MESSAGE,
   LOGIN_UNAUTHORIZED_MESSAGE,
   RATE_LIMITED_MESSAGE,
   retryAfterMessage,
@@ -55,10 +57,7 @@ export function mapLoginError(error: ApiError): LoginErrorView {
     if (Object.keys(fields).length > 0) return { fields, form: null }
   }
 
-  if (error.status === 429) {
-    const wait = retryAfterMessage(error.retryAfterSeconds) ?? "Tunggu sebentar lalu coba lagi."
-    return { fields: {}, form: `${LOGIN_RATE_LIMITED_MESSAGE} ${wait}` }
-  }
+  if (error.status === 429) return { fields: {}, form: rateLimitedMessage(LOGIN_RATE_LIMITED_MESSAGE, error.retryAfterSeconds) }
 
   return { fields: {}, form: error.message }
 }
@@ -164,6 +163,7 @@ const DUPLICATE_MESSAGES: Partial<Record<RegisterField, string>> = {
 }
 
 export function mapRegisterError(error: ApiError): FormErrorView<RegisterField> {
+  if (error.status === 429) return { fields: {}, form: rateLimitedMessage(REGISTER_RATE_LIMITED_MESSAGE, error.retryAfterSeconds) }
   return mapFormError(
     error,
     { full_name: "full_name", email: "email", phone: "phone", password: "password" },

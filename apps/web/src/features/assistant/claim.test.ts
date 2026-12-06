@@ -49,7 +49,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe("classifyClaimError", () => {
   it.each([
-    [409, "CHAT_SESSION_ALREADY_CLAIMED", "taken"],
+    [409, "CHAT_SESSION_ALREADY_CLAIMED", "gone"],
     [409, "CHAT_SESSION_ENDED", "gone"],
     [404, "NOT_FOUND", "gone"],
     [500, "INTERNAL_ERROR", "retry"],
@@ -100,11 +100,17 @@ describe("runGuestClaim", () => {
     expect(claim).toHaveBeenCalledTimes(1)
   })
 
-  it("sudah diklaim: tetap dibuka sebagai akun", async () => {
-    claim.mockRejectedValue(new ApiError(409, "CHAT_SESSION_ALREADY_CLAIMED"))
-    expect((await runGuestClaim(queryClient)).kind).toBe("taken")
-    expect(getGuestSession()).toBeNull()
+  it("klaim ulang oleh akun yang sama dijawab 200 (usulan D383): dibuka sebagai akun", async () => {
+    claim.mockResolvedValue({} as never)
+    expect((await runGuestClaim(queryClient)).kind).toBe("claimed")
     expect(getAssistantState().accountSessionId).toBe(ID)
+  })
+
+  it("sudah milik akun lain (409): tidak dibuka, pemberitahuan berakhir, pertanyaan tetap dibawa", async () => {
+    claim.mockRejectedValue(new ApiError(409, "CHAT_SESSION_ALREADY_CLAIMED"))
+    expect((await runGuestClaim(queryClient)).kind).toBe("gone")
+    expect(getGuestSession()).toBeNull()
+    expect(getAssistantState()).toMatchObject({ accountSessionId: null, handoffDraft: "servis AC besok", claimEnded: true })
   })
 
   it("berakhir: percakapan akun baru dengan pemberitahuan, pertanyaan tetap dibawa", async () => {

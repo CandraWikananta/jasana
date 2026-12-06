@@ -20,10 +20,14 @@ export function describeGeoError(err: unknown): FieldNotice {
   return { title: "Browser ini tidak bisa membaca lokasi.", lines: [] }
 }
 
-// shortcut: jarak, radius, dan sisa percobaan hanya ada di teks pesan server (H194). Kalau formatnya berubah,
-// urai gagal dan kalimatnya tetap benar tanpa angka. Ganti ke `details` terstruktur begitu backend menyediakannya.
-const DISTANCE = /^(\d+) m, radius (\d+) m$/
-const ATTEMPTS_LEFT = /sisa (\d+) percobaan/i
+/**
+ * Angka terstruktur dari `details[].value` server (usulan D385, menutup H194), bukan urai teks pesan.
+ * Tidak ada atau bukan angka: null, dan kalimatnya tetap benar tanpa angka.
+ */
+function detailNumber(err: ApiError, path: string): number | null {
+  const value = err.details.find((d) => d.path === path)?.value
+  return typeof value === "number" && Number.isFinite(value) ? value : null
+}
 
 /**
  * 422 CHECKIN_OUT_OF_RADIUS (Matriks 2.4 dan 6). Jarak dan radius dari server; petunjuk akurasi hanya kalau
@@ -33,10 +37,11 @@ export function describeCheckInError(err: unknown, accuracy: number | null): Fie
   const code = err instanceof ApiError ? err.code : null
   if (code !== "CHECKIN_OUT_OF_RADIUS") return { title: getSelfWorkerErrorMessage(code), lines: [] }
   const lines: string[] = []
-  const match = (err as ApiError).details.find((d) => d.path === "distance_meters")?.message.match(DISTANCE)
-  if (match) {
-    lines.push(`Jarakmu sekitar ${match[1]} m dari titik layanan, batasnya ${match[2]} m.`)
-    if (accuracy !== null && accuracy > Number(match[2])) {
+  const distance = detailNumber(err as ApiError, "distance_meters")
+  const radius = detailNumber(err as ApiError, "radius_meters")
+  if (distance !== null && radius !== null) {
+    lines.push(`Jarakmu sekitar ${distance} m dari titik layanan, batasnya ${radius} m.`)
+    if (accuracy !== null && accuracy > radius) {
       lines.push(`Sinyal GPS kurang akurat (±${Math.round(accuracy)} m). Coba di tempat terbuka.`)
     }
   }
@@ -47,9 +52,9 @@ export function describeCheckInError(err: unknown, accuracy: number | null): Fie
 export function describeVerifyError(err: unknown): string {
   const code = err instanceof ApiError ? err.code : null
   if (code === "VERIFICATION_CODE_INVALID") {
-    const left = (err as ApiError).serverMessage?.match(ATTEMPTS_LEFT)?.[1]
-    if (left === "0") return "Kode salah. Kesempatan habis, tunggu sampai bisa dicoba lagi."
-    return left ? `Kode salah. Sisa ${left} percobaan.` : getErrorMessage(code)
+    const left = detailNumber(err as ApiError, "attempts_left")
+    if (left === 0) return "Kode salah. Kesempatan habis, tunggu sampai bisa dicoba lagi."
+    return left !== null ? `Kode salah. Sisa ${left} percobaan.` : getErrorMessage(code)
   }
   return getSelfWorkerErrorMessage(code)
 }

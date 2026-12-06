@@ -116,6 +116,8 @@ export interface TaxonomyRequest {
   category: { id: string; name: string } | null
   subcategory: { id: string; name: string } | null
   attribute_key: string | null
+  /** Label isian untuk usulan pilihan, juga setelah isiannya nonaktif (usulan D384). Null untuk jenis lain. */
+  attribute_label: string | null
   proposed_name: string
   work_description: string | null
   price_factors: string | null

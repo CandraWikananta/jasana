@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { mapFormError, registerFormSchema } from "@/features/auth/schemas"
 import type { ApiError } from "@/lib/api-error"
+import { CHANGE_PASSWORD_RATE_LIMITED_MESSAGE, rateLimitedMessage } from "@/lib/error-messages"
 import type { Point } from "@/lib/geo"
 import type { AddressDto, AddressInput } from "@/types/api/address"
 
@@ -57,6 +58,9 @@ export function mapChangeEmailError(error: ApiError) {
 }
 
 export function mapChangePasswordError(error: ApiError) {
+  if (error.status === 429) {
+    return { fields: {}, form: rateLimitedMessage(CHANGE_PASSWORD_RATE_LIMITED_MESSAGE, error.retryAfterSeconds) }
+  }
   return mapFormError<keyof ChangePasswordFormValues>(
     error,
     { current_password: "current_password", new_password: "new_password" },

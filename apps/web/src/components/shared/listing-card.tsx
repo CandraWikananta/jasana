@@ -91,8 +91,7 @@ export function ListingCard({
       <div className={`flex min-w-0 flex-1 flex-col ${s.body}`}>
         <div className="flex min-w-0 flex-col gap-0.5">
           <h3 className={`line-clamp-2 font-semibold group-hover:underline ${s.title}`}>{listing.title}</h3>
-          {/* business_name null untuk INDIVIDUAL tanpa nama usaha; kartu belum membawa display_name. */}
-          {provider.business_name && <p className="truncate text-sm text-muted-foreground">{provider.business_name}</p>}
+          <p className="truncate text-sm text-muted-foreground">{provider.display_name}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

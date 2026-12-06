@@ -21,7 +21,7 @@ import { UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { formatAngka } from "@/lib/format"
 import type { ListingPhoto, OwnerListing } from "@/types/api/listing"
 import { addListingPhoto, createPhotoUploadUrl, deleteListingPhoto, putPhotoToStorage, reorderListingPhotos } from "../api"
-import { movePhoto, PHOTO_ACCEPT, PHOTO_MAX_MB, photoRejection, photoToFront } from "./photo-rules"
+import { isPhotoType, movePhoto, PHOTO_ACCEPT, PHOTO_MAX_MB, photoRecordRejection, photoRejection, photoToFront } from "./photo-rules"
 import { useReportDirty } from "./unsaved-guard"
 
 /** Berkas di antrean. `fileUrl` terisi setelah PUT ke Storage berhasil: sejak itu yang diulang hanya pencatatannya. */
@@ -52,7 +52,9 @@ export function PhotosSection({ listing, onSaved }: { listing: OwnerListing; onS
     let fileUrl = job.fileUrl
     if (!fileUrl) {
       try {
-        const signed = await createPhotoUploadUrl()
+        // Jenis sudah disaring photoRejection sebelum masuk antrean, jadi cabang lain tidak pernah terjadi.
+        if (!isPhotoType(job.file.type)) throw new Error("jenis foto tidak didukung")
+        const signed = await createPhotoUploadUrl(job.file.type)
         await putPhotoToStorage(signed.upload_url, job.file)
         fileUrl = signed.file_url
       } catch (error) {
@@ -70,6 +72,12 @@ export function PhotosSection({ listing, onSaved }: { listing: OwnerListing; onS
       await onSaved(await addListingPhoto(listing.id, fileUrl))
       drop(job.key)
     } catch (error) {
+      // Isi berkas ditolak server (usulan D379): berkasnya dilepas, dibersihkan cron berkas yatim.
+      const rejected = photoRecordRejection(error)
+      if (rejected) {
+        patch(job.key, { status: "error", fileUrl: undefined, error: rejected, retryable: false })
+        return
+      }
       patch(job.key, { status: "error", fileUrl, error: `${NOT_RECORDED} ${errorText(error)}`, retryable: true, retryLabel: "Catat lagi" })
     }
   }

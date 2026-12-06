@@ -13,6 +13,7 @@ import type {
   SearchListingsParams,
   UpdateListingBody,
 } from "@/types/api/listing"
+import type { PhotoType } from "./editor/photo-rules"
 
 /** `forwarded`: visitorHeaders() saat dipanggil Server Component (butir 0 W9b); client tidak mengisinya. */
 export function searchListings(params: SearchListingsParams, forwarded?: HeadersInit) {
@@ -60,8 +61,9 @@ export async function putListingWorkers(id: string, workerIds: string[]): Promis
 
 // Foto (D80, usulan D356, D364): signed URL, PUT ke Storage, lalu WAJIB dicatat lewat POST photos.
 
-export async function createPhotoUploadUrl(): Promise<PhotoUploadUrl> {
-  return (await apiFetch<PhotoUploadUrl>("/uploads/signed-url", { method: "POST" })).data
+/** `content_type` memberi berkas di Storage ekstensi yang cocok, lalu server mencocokkannya saat mencatat (usulan D379). */
+export async function createPhotoUploadUrl(contentType: PhotoType): Promise<PhotoUploadUrl> {
+  return (await apiFetch<PhotoUploadUrl>("/uploads/signed-url", { method: "POST", body: JSON.stringify({ content_type: contentType }) })).data
 }
 
 /**

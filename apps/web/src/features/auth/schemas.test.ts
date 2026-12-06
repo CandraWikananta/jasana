@@ -47,9 +47,9 @@ describe("formulir masuk", () => {
 
   it("429 menyebut kapan bisa mencoba lagi kalau ada Retry-After", () => {
     const view = mapLoginError(new ApiError(429, "RATE_LIMIT_EXCEEDED", [], 540))
-    expect(view.form).toBe("Terlalu banyak percobaan masuk. Coba lagi dalam 9 menit.")
+    expect(view.form).toBe("Terlalu banyak percobaan masuk yang gagal. Coba lagi dalam 9 menit.")
     expect(mapLoginError(new ApiError(429, "RATE_LIMIT_EXCEEDED")).form).toBe(
-      "Terlalu banyak percobaan masuk. Tunggu sebentar lalu coba lagi.",
+      "Terlalu banyak percobaan masuk yang gagal. Tunggu sebentar lalu coba lagi.",
     )
   })
 
@@ -103,6 +103,15 @@ describe("formulir daftar", () => {
 
   it("galat tanpa field tampil di atas formulir", () => {
     expect(mapRegisterError(new ApiError(503, "SERVICE_UNAVAILABLE")).form).toBe(getErrorMessage("SERVICE_UNAVAILABLE"))
+  })
+
+  it("429 daftar menyebut jaringan, dengan atau tanpa Retry-After (usulan D376)", () => {
+    expect(mapRegisterError(new ApiError(429, "RATE_LIMIT_EXCEEDED", [], 3600)).form).toBe(
+      "Terlalu banyak pendaftaran dari jaringan ini. Coba lagi dalam 1 jam.",
+    )
+    expect(mapRegisterError(new ApiError(429, "RATE_LIMIT_EXCEEDED")).form).toBe(
+      "Terlalu banyak pendaftaran dari jaringan ini. Tunggu sebentar lalu coba lagi.",
+    )
   })
 })
 

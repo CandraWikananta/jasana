@@ -69,6 +69,7 @@ export function makeOrder(overrides: Partial<OrderDetail> = {}): OrderDetail {
     settlement_due_at: null,
     verification_expires_at: null,
     verification_locked_until: null,
+    verification_attempts_left: null,
     dispute: null,
     refund: null,
     late_payment: null,

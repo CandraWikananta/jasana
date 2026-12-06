@@ -15,7 +15,7 @@ const TYPED = "Judul uji yang belum disimpan"
 const LISTING = {
   id: ID,
   subcategory: { id: "sub-1", name: "Tukang Listrik" },
-  provider: { id: "prov", business_name: "Uji", provider_type: "BUSINESS", rating_average: 0, rating_count: 0 },
+  provider: { id: "prov", display_name: "Uji", business_name: "Uji", provider_type: "BUSINESS", rating_average: 0, rating_count: 0 },
   title: "Uji W4b Tukang Listrik",
   description: null,
   price: 75000,

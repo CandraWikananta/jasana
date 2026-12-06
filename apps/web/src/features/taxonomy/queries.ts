@@ -1,7 +1,7 @@
 "use client"
 
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
-import { listAttributes, listSubcategories } from "@/features/catalog/api"
+import { listSubcategories } from "@/features/catalog/api"
 import { useCategories } from "@/features/catalog/queries"
 import { qk } from "@/lib/query-keys"
 import type { SubmitTaxonomyRequestBody } from "@/types/api/admin"
@@ -48,23 +48,4 @@ export function useCategoryOfSubcategory(subcategoryId: string | undefined): str
     if (found) return found.category_id
   }
   return subs.some((r) => r.isPending) ? undefined : null
-}
-
-/**
- * Label isian untuk usulan nilai pilihan di Usulanku: DTO hanya membawa `attribute_key`. Isian dibaca per
- * sub-kategori yang ada di halaman ini (paling banyak 10, berbagi cache dengan editor). Sub-kategori atau isian
- * yang sudah nonaktif tidak ditemukan; pemanggil memakai kuncinya.
- */
-export function useAttributeLabels(subcategoryIds: readonly string[]): Map<string, string> {
-  const unique = [...new Set(subcategoryIds)]
-  const results = useQueries({
-    queries: unique.map((id) => ({
-      queryKey: qk.attributes(id),
-      queryFn: async () => (await listAttributes(id)).data,
-      retry: false,
-    })),
-  })
-  const labels = new Map<string, string>()
-  results.forEach((r, i) => r.data?.forEach((a) => labels.set(`${unique[i]}:${a.attribute_key}`, a.label)))
-  return labels
 }

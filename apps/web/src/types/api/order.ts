@@ -84,6 +84,8 @@ export interface OrderDetail {
   // H131: kolom kode verifikasi, relasi komplain dan ulasan, serta batas ulasan dari server.
   verification_expires_at: string | null
   verification_locked_until: string | null
+  /** Usulan D385: sisa percobaan kode, hanya saat AWAITING_VERIFICATION; 0 selama terkunci. Selain itu null. */
+  verification_attempts_left: number | null
   dispute: { id: string; status: DisputeStatus } | null
   /** D290: refund terbaru dari pembatalan atau putusan komplain. */
   refund: { amount: number; status: RefundStatus } | null

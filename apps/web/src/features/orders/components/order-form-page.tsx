@@ -272,7 +272,7 @@ function OrderForm({
         </Button>
         <div className="flex flex-col gap-1">
           <h1 className="text-h1 font-bold text-balance break-words">Pesan {listing.title}</h1>
-          <p className="text-sm text-muted-foreground">{listing.provider.business_name ?? "Penyedia perorangan"}</p>
+          <p className="text-sm text-muted-foreground">{listing.provider.display_name}</p>
         </div>
       </header>
 
