@@ -12,6 +12,7 @@ import { listCategories } from "@/features/catalog/api"
 import { heroTitle } from "@/features/catalog/hero-title"
 import { searchListings } from "@/features/listings/api"
 import { getCategoryIcon } from "@/lib/category-icons"
+import { visitorHeaders } from "@/lib/visitor-headers"
 import { cn } from "@/lib/utils"
 
 // Titik masuk Asisten (W8). Tautan di hero dan panel di bawah menuju tempat yang sama. Contoh pertanyaan
@@ -22,8 +23,10 @@ const ASISTEN_EXAMPLE = "Motor mogok di Sanur, bisa datang sore ini?"
 // Judul dan chip memakai daftar kategori yang sama; cache() membuat satu render cukup satu fetch.
 // Kegagalan tidak menjatuhkan hero: judul jatuh ke cadangan dan chip disembunyikan.
 const getCategories = cache(async () => {
+  // Di luar try: API runtime Next (headers) tidak boleh ditelan catch.
+  const forwarded = await visitorHeaders()
   try {
-    return (await listCategories()).data
+    return (await listCategories(forwarded)).data
   } catch {
     return []
   }
@@ -185,7 +188,7 @@ function CategoryChipsSkeleton() {
 }
 
 async function PopularListings() {
-  const { data: listings } = await searchListings({ sort: "popular", limit: 8 })
+  const { data: listings } = await searchListings({ sort: "popular", limit: 8 }, await visitorHeaders())
   if (listings.length === 0) {
     return (
       <EmptyState icon={PackageOpen} title="Belum ada jasa" description="Jasa yang sudah tayang akan tampil di sini." />

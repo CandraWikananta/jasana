@@ -14,6 +14,7 @@ import { listAttributes } from "@/features/catalog/api"
 import { getListing } from "@/features/listings/api"
 import { PesanButton } from "@/features/orders/components/pesan-button"
 import { isNotFound } from "@/lib/api-client"
+import { visitorHeaders } from "@/lib/visitor-headers"
 import { PRICE_UNIT_SUFFIX, PROVIDER_TYPE_LABEL } from "@/lib/enum-labels"
 import { formatDelta, formatDurasi, formatNilaiAtribut, formatRating } from "@/lib/format"
 import { formatTanggal } from "@/lib/time"
@@ -23,8 +24,10 @@ import type { ListingDetail, OptionPrice } from "@/types/api/listing"
 // terjadi setelah streaming mulai: statusnya 200 + noindex, bukan 404 (diterima, dicatat di laporan W2).
 
 async function loadListing(id: string): Promise<ListingDetail> {
+  // Di luar try: API runtime Next (headers) tidak boleh ditelan catch.
+  const forwarded = await visitorHeaders()
   try {
-    return (await getListing(id)).data
+    return (await getListing(id, forwarded)).data
   } catch (err) {
     if (isNotFound(err)) notFound()
     throw err
@@ -33,8 +36,9 @@ async function loadListing(id: string): Promise<ListingDetail> {
 
 export async function generateMetadata({ params }: PageProps<"/listing/[id]">): Promise<Metadata> {
   const { id } = await params
+  const forwarded = await visitorHeaders()
   try {
-    const { data } = await getListing(id)
+    const { data } = await getListing(id, forwarded)
     return { title: data.title, description: data.description?.slice(0, 160) ?? undefined }
   } catch (err) {
     // Error selain 404 ditangani halaman (error.tsx); metadata cukup jatuh ke bawaan.
@@ -207,7 +211,7 @@ export default async function ListingPage({ params }: PageProps<"/listing/[id]">
 /** Label atribut SPEC dari definisi sub-kategori; detail listing hanya membawa key dan nilai. */
 async function loadSpecs(listing: ListingDetail): Promise<{ label: string; value: string }[]> {
   // Gagal memuat definisi tidak menggagalkan halaman: bagian Spesifikasi saja yang tidak tampil.
-  const defs = await listAttributes(listing.subcategory.id).then((r) => r.data, () => [])
+  const defs = await listAttributes(listing.subcategory.id, await visitorHeaders()).then((r) => r.data, () => [])
   return defs
     .filter((a) => a.attribute_role === "SPEC" && a.is_active)
     .sort((a, b) => a.display_order - b.display_order)

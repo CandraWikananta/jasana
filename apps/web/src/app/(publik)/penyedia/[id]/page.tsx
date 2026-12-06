@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { getProvider } from "@/features/providers/api"
 import { WorkerApplyPanel, WorkerApplyPanelFallback } from "@/features/workforce/components/worker-apply-panel"
 import { isNotFound } from "@/lib/api-client"
+import { visitorHeaders } from "@/lib/visitor-headers"
 import { PROVIDER_TYPE_LABEL } from "@/lib/enum-labels"
 import { formatTanggal } from "@/lib/time"
 import type { PublicProvider } from "@/types/api/provider"
@@ -18,8 +19,10 @@ import type { PublicProvider } from "@/types/api/provider"
 // Tanpa alamat, koordinat basis, atau kontak usaha (D78).
 
 async function loadProvider(id: string): Promise<PublicProvider> {
+  // Di luar try: API runtime Next (headers) tidak boleh ditelan catch.
+  const forwarded = await visitorHeaders()
   try {
-    return (await getProvider(id)).data
+    return (await getProvider(id, forwarded)).data
   } catch (err) {
     if (isNotFound(err)) notFound()
     throw err
@@ -28,8 +31,9 @@ async function loadProvider(id: string): Promise<PublicProvider> {
 
 export async function generateMetadata({ params }: PageProps<"/penyedia/[id]">): Promise<Metadata> {
   const { id } = await params
+  const forwarded = await visitorHeaders()
   try {
-    const { data } = await getProvider(id)
+    const { data } = await getProvider(id, forwarded)
     return { title: data.display_name, description: data.bio?.slice(0, 160) ?? undefined }
   } catch (err) {
     return isNotFound(err) ? { title: "Penyedia tidak ditemukan" } : {}

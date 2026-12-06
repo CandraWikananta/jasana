@@ -14,12 +14,16 @@ import type {
   UpdateListingBody,
 } from "@/types/api/listing"
 
-export function searchListings(params: SearchListingsParams) {
-  return apiFetch<ListingCard[]>("/listings", { query: { ...params } })
+/** `forwarded`: visitorHeaders() saat dipanggil Server Component (butir 0 W9b); client tidak mengisinya. */
+export function searchListings(params: SearchListingsParams, forwarded?: HeadersInit) {
+  return apiFetch<ListingCard[]>("/listings", { query: { ...params }, headers: forwarded })
 }
 
-// React.cache: generateMetadata dan halaman detail memakai satu fetch per request.
-export const getListing = cache((id: string) => apiFetch<ListingDetail>(`/listings/${encodeURIComponent(id)}`))
+// React.cache: generateMetadata dan halaman detail memakai satu fetch per request. `forwarded` dari
+// visitorHeaders() juga di-cache per request, jadi kuncinya tetap sama di kedua pemanggil.
+export const getListing = cache((id: string, forwarded?: HeadersInit) =>
+  apiFetch<ListingDetail>(`/listings/${encodeURIComponent(id)}`, { headers: forwarded }),
+)
 
 // Jasa milik usaha penampil (PRD Frontend 4.2, 5.9; W4b). Setiap tulis membalas jasa lengkap versi owner.
 const mine = (id: string, rest = "") => `/providers/me/listings/${encodeURIComponent(id)}${rest}`

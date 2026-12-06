@@ -3,7 +3,7 @@ import { qk } from "@/lib/query-keys"
 import { listCategories, listSubcategories } from "./api"
 
 export function useCategories(enabled = true) {
-  return useQuery({ queryKey: qk.categories, queryFn: listCategories, staleTime: 5 * 60_000, enabled })
+  return useQuery({ queryKey: qk.categories, queryFn: () => listCategories(), staleTime: 5 * 60_000, enabled })
 }
 
 export function useSubcategories(categoryId: string | undefined) {

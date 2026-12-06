@@ -11,8 +11,11 @@ import type {
   PublicProvider,
 } from "@/types/api/provider"
 
-// React.cache: generateMetadata dan halaman profil memakai satu fetch per request.
-export const getProvider = cache((id: string) => apiFetch<PublicProvider>(`/providers/${encodeURIComponent(id)}`))
+// React.cache: generateMetadata dan halaman profil memakai satu fetch per request. `forwarded` dari
+// visitorHeaders() juga di-cache per request, jadi kuncinya tetap sama di kedua pemanggil.
+export const getProvider = cache((id: string, forwarded?: HeadersInit) =>
+  apiFetch<PublicProvider>(`/providers/${encodeURIComponent(id)}`, { headers: forwarded }),
+)
 
 /** GET /providers/me/workers (pemilik). Tidak ada endpoint kandidat per order (PRD 12.1 no. 7), jadi disaring di client. */
 export async function listMyWorkers(): Promise<ProviderWorker[]> {

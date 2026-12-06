@@ -156,3 +156,42 @@ describe("resolveApiBase (usulan D330)", () => {
     expect(() => resolveApiBase("/api/v1", null, undefined)).toThrow(/API_INTERNAL_BASE_URL/)
   })
 })
+
+// --- Header pengunjung dari Server Component (W9b Bagian 2 butir 0) ------------------------------
+
+describe("apiFetch dari server: X-Forwarded-For pengunjung", () => {
+  let warn: ReturnType<typeof vi.spyOn>
+  beforeEach(() => {
+    route([() => ok([])])
+    warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+    warn.mockRestore()
+  })
+
+  it("header yang diteruskan sampai ke API internal apa adanya", async () => {
+    await apiFetch("/categories", { headers: { "X-Forwarded-For": "203.0.113.7" } })
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(String(url)).toBe("http://api.test/api/v1/categories")
+    expect(new Headers((init as RequestInit).headers).get("x-forwarded-for")).toBe("203.0.113.7")
+  })
+
+  it("mode dev: fetch server tanpa X-Forwarded-For diperingatkan, dengan header tidak", async () => {
+    vi.stubEnv("NODE_ENV", "development")
+    route([() => ok([]), () => ok([])])
+    await apiFetch("/categories")
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0]![0])).toContain("visitorHeaders()")
+    await apiFetch("/categories", { headers: { "X-Forwarded-For": "203.0.113.7" } })
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+
+  it("di browser tidak pernah diperingatkan: browser memanggil API langsung dengan IP-nya sendiri", async () => {
+    vi.stubEnv("NODE_ENV", "development")
+    installBrowser("")
+    await apiFetch("/categories")
+    expect(warn).not.toHaveBeenCalled()
+  })
+})
