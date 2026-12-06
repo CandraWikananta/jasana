@@ -160,6 +160,8 @@ export interface PendingDecision {
   destructive?: boolean
   /** Melempar galat API; pesannya tampil di dialog dan dialog tetap terbuka. */
   run: () => Promise<void>
+  /** Kalimat galat selain sudut pandang admin (dipakai Kelola pekerja, W4c). */
+  errorMessage?: (error: unknown) => string
 }
 
 /**
@@ -183,7 +185,7 @@ export function DecisionDialog({ decision, onClose }: { decision: PendingDecisio
       await decision.run()
       onClose()
     } catch (err) {
-      setFailure(getAdminErrorMessage(err instanceof ApiError ? err.code : null))
+      setFailure(decision.errorMessage ? decision.errorMessage(err) : getAdminErrorMessage(err instanceof ApiError ? err.code : null))
     } finally {
       setRunning(false)
     }

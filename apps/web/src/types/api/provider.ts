@@ -30,8 +30,22 @@ export interface ProviderWorker {
   membership_status: "PENDING" | "ACTIVE" | "REJECTED" | "RESIGNED"
   accepts_assignments: boolean
   is_available: boolean
-  /** Jasa tempat pekerja ini dipetakan (D50). */
+  /** Jasa tempat pekerja ini dipetakan (D50). Untuk pelamar PENDING: jasa yang dicentangnya sendiri (D52). */
   listings: { id: string; title: string; status: string }[]
+  /** Akun di balik keanggotaan. Kontak tidak ditampilkan di Kelola pekerja (PRD Frontend 5.10). */
+  user: { id: string; full_name: string }
+  /** Teks bebas dari lamaran. */
+  experience_note: string | null
+  /** Waktu melamar. */
+  created_at: string
+  approved_at: string | null
+}
+
+/** Body POST /providers/:id/worker-applications (workers.schema.ts workerApplicationSchema). */
+export interface WorkerApplicationInput {
+  listing_ids: string[]
+  experience_note?: string
+  display_name?: string
 }
 
 // ---------------------------------------------------------------------------

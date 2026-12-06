@@ -107,6 +107,50 @@ export function getAdminErrorMessage(code: string | null | undefined): string {
   return getErrorMessage(code)
 }
 
+/** Aksi di Kelola pekerja (W4c) dan lamaran pekerja. */
+export type WorkforceAction = "approve" | "reject" | "remove" | "assignments" | "listings" | "apply"
+
+/**
+ * Kelola pekerja dari sudut pandang pemilik, dan lamaran dari sudut pandang pelamar (usulan D baru W4c).
+ * Pesan bawaan WORKER_HAS_INFLIGHT_ORDER ditulis untuk memilih penanggung jawab ("Pilih pekerja lain"), dan
+ * LISTING_HAS_NO_WORKER untuk menayangkan jasa, jadi keduanya salah arti di sini.
+ */
+const WORKFORCE_MESSAGES: Record<WorkforceAction, Partial<Record<ErrorCode, string>>> = {
+  approve: {
+    WORKER_MEMBERSHIP_CONFLICT: "Pelamar ini sudah bergabung ke usaha lain atau lamarannya sudah diproses. Daftar diperbarui.",
+    PROVIDER_STATE_CONFLICT: "Usahamu belum bertipe usaha dengan pekerja, jadi lamaran belum bisa disetujui.",
+  },
+  reject: {
+    WORKER_MEMBERSHIP_CONFLICT: "Lamaran ini sudah diproses. Daftar diperbarui.",
+  },
+  remove: {
+    WORKER_HAS_INFLIGHT_ORDER:
+      "Pekerja ini masih memegang pesanan yang berjalan, sebagai penanggung jawab atau pendamping. Keluarkan setelah pesanannya selesai.",
+    PROVIDER_HAS_NO_ACTIVE_WORKER: "Pekerja ini satu-satunya yang bisa ditugaskan. Aktifkan penugasan pekerja lain dulu.",
+    LISTING_HAS_NO_WORKER: "Ada jasa tayang yang hanya dikerjakan pekerja ini. Petakan pekerja lain ke jasa itu dulu, atau nonaktifkan jasanya.",
+    WORKER_MEMBERSHIP_CONFLICT: "Pekerja ini sudah tidak aktif, atau ini barismu sendiri sebagai pemilik. Daftar diperbarui.",
+  },
+  assignments: {
+    PROVIDER_HAS_NO_ACTIVE_WORKER: "Usahamu harus punya minimal satu pekerja aktif yang bisa ditugaskan, jadi penugasan pekerja ini belum bisa dimatikan.",
+    WORKER_MEMBERSHIP_CONFLICT: "Pekerja ini sudah tidak aktif. Daftar diperbarui.",
+  },
+  listings: {
+    LISTING_HAS_NO_WORKER: "Ada jasa tayang yang akan tanpa pekerja. Petakan pekerja lain ke jasa itu dulu, atau biarkan tetap dicentang.",
+    WORKER_MEMBERSHIP_CONFLICT: "Pekerja ini sudah tidak aktif. Daftar diperbarui.",
+  },
+  apply: {
+    WORKER_MEMBERSHIP_CONFLICT: "Kamu masih tercatat aktif di usaha lain, atau lamaranmu ke usaha ini masih menunggu keputusan pemilik.",
+    PROVIDER_STATE_CONFLICT: "Usaha ini sedang tidak menerima pekerja baru.",
+    NOT_FOUND: "Usaha ini sudah tidak tersedia.",
+  },
+}
+
+export function getWorkforceErrorMessage(code: string | null | undefined, action: WorkforceAction): string {
+  const messages = WORKFORCE_MESSAGES[action]
+  if (code && Object.hasOwn(messages, code)) return messages[code as ErrorCode]!
+  return getErrorMessage(code)
+}
+
 /**
  * Pesan 401 khusus halaman masuk. Lampiran A memetakan UNAUTHORIZED ke "Sesimu sudah berakhir",
  * yang salah arti untuk kredensial keliru. Akun nonaktif juga 401 dengan kode yang sama, dan

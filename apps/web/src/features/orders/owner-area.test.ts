@@ -72,6 +72,10 @@ const worker = (id: string, overrides: Partial<ProviderWorker> = {}): ProviderWo
   accepts_assignments: true,
   is_available: true,
   listings: [{ id: LISTING, title: "Dokumentasi acara", status: "ACTIVE" }],
+  user: { id: `user-${id}`, full_name: `Pekerja ${id.slice(-1)}` },
+  experience_note: null,
+  created_at: "2026-11-01T00:00:00.000Z",
+  approved_at: "2026-11-02T00:00:00.000Z",
   ...overrides,
 })
 

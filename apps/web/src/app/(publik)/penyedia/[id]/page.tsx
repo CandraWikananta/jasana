@@ -1,12 +1,14 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { Suspense } from "react"
 import { ChevronRight, MapPin, PackageOpen, Store } from "lucide-react"
 import { EmptyState } from "@/components/shared/empty-state"
 import { PageSection } from "@/components/shared/page-section"
 import { RatingSummary } from "@/components/shared/rating-stars"
 import { Button } from "@/components/ui/button"
 import { getProvider } from "@/features/providers/api"
+import { WorkerApplyPanel, WorkerApplyPanelFallback } from "@/features/workforce/components/worker-apply-panel"
 import { isNotFound } from "@/lib/api-client"
 import { PROVIDER_TYPE_LABEL } from "@/lib/enum-labels"
 import { formatTanggal } from "@/lib/time"
@@ -110,15 +112,11 @@ export default async function PenyediaPage({ params }: PageProps<"/penyedia/[id]
           )}
         </PageSection>
 
-        {/* Untuk calon pekerja, bukan pelanggan: panel tenang di akhir halaman. */}
+        {/* Untuk calon pekerja, bukan pelanggan: panel tenang di akhir halaman. Fallback = render server (W4c). */}
         {provider.accepts_worker_applications && (
-          <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">Usaha ini sedang menerima pekerja baru.</p>
-            {/* Alur lamaran butuh login; halamannya menyusul di fase pekerja. */}
-            <Button asChild variant="outline">
-              <Link href={`/masuk?next=${encodeURIComponent(`/penyedia/${provider.id}`)}`}>Lamar jadi pekerja di sini</Link>
-            </Button>
-          </div>
+          <Suspense fallback={<WorkerApplyPanelFallback providerId={provider.id} />}>
+            <WorkerApplyPanel provider={provider} />
+          </Suspense>
         )}
       </div>
     </div>

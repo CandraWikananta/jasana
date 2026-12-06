@@ -23,6 +23,11 @@ export const qk = {
   providerMe: ["provider", "me"] as const,
   /** Pekerja ACTIVE usaha milik penampil, untuk dialog Terima dan pendamping. */
   providerWorkers: ["provider", "workers"] as const,
+  /**
+   * Seluruh pekerja dan pelamar untuk Kelola pekerja (W4c). Berawalan `providerWorkers`, jadi invalidasi
+   * awalan itu ikut menyegarkan daftar ACTIVE di editor jasa dan dialog penugasan.
+   */
+  providerWorkersAll: ["provider", "workers", "all"] as const,
   /** Detail komplain beserta signed URL bukti (10 menit), jadi tidak disimpan lama. */
   disputes: { detail: (id: string) => ["disputes", "detail", id] as const },
   worker: {
