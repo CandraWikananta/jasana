@@ -143,6 +143,7 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
       const now = await post('', w.client, orderBody({ booking_mode: 'AVAILABLE_NOW', scheduled_at: undefined }));
       expect(now.status).toBe(409);
       expect(now.body.error.code).toBe('LISTING_NOT_AVAILABLE');
+      expect(now.body.error.details).toMatchObject([{ path: 'reason', value: 'NO_WORKER_AVAILABLE' }]);
       const mixed = await post('', w.client, orderBody({ booking_mode: 'AVAILABLE_NOW' }));
       expect(mixed.body.error.details[0].path).toBe('scheduled_at');
       const missing = await post('', w.client, orderBody({ scheduled_at: undefined }));
@@ -161,6 +162,7 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
       const res = await post('', w.client, orderBody({ location_source: 'MAP_PIN', address_id: undefined, service_address: 'Kuta', service_latitude: KUTA.lat, service_longitude: KUTA.lng }));
       expect(res.status).toBe(409);
       expect(res.body.error.code).toBe('LISTING_NOT_AVAILABLE');
+      expect(res.body.error.details).toMatchObject([{ path: 'reason', value: 'OUT_OF_RADIUS' }]);
     });
 
     it('H223: jasa di sub-kategori atau kategori nonaktif ditolak 409 LISTING_NOT_AVAILABLE, tanpa order tercipta', async () => {
@@ -169,6 +171,7 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
       const subOff = await post('', w.client, orderBody());
       expect(subOff.status, JSON.stringify(subOff.body)).toBe(409);
       expect(subOff.body.error.code).toBe('LISTING_NOT_AVAILABLE');
+      expect(subOff.body.error.details).toMatchObject([{ path: 'reason', value: 'TAXONOMY_INACTIVE' }]);
 
       await prisma.subcategory.update({ where: { id: subcategoryId }, data: { isActive: true } });
       await prisma.category.update({ where: { id: sub.categoryId }, data: { isActive: false } });
@@ -179,6 +182,18 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
 
       await prisma.category.update({ where: { id: sub.categoryId }, data: { isActive: true } });
       await createOrder();
+    });
+
+    // Usulan D385 (H164).
+    it('mode yang tidak didukung jasa: LISTING_NOT_AVAILABLE dengan sebab MODE_NOT_SUPPORTED', async () => {
+      await prisma.listing.update({ where: { id: w.listingId }, data: { supportsScheduled: false } });
+      const res = await post('', w.client, orderBody());
+      expect(res.status).toBe(409);
+      expect(res.body.error).toMatchObject({
+        code: 'LISTING_NOT_AVAILABLE',
+        message: 'Jasa ini tidak menerima pesanan Terjadwal',
+        details: [{ path: 'reason', value: 'MODE_NOT_SUPPORTED' }],
+      });
     });
 
     it('usulan D106 no. 2: batas respons sebelum jadwal dikurangi jendela bayar', async () => {
@@ -339,7 +354,7 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
       expect(order.payment.invoice_url).toMatch(/^https:\/\/fake-gateway/);
       expect(order.payment_deadline_at).not.toBeNull();
       // D58: client, pemilik, dan pekerja.
-      expect(await prisma.notification.count({ where: { channel: 'EMAIL', referenceId: order.id, title: { startsWith: 'Order diterima' } } })).toBe(3);
+      expect(await prisma.notification.count({ where: { channel: 'EMAIL', referenceId: order.id, title: { startsWith: 'Pesanan diterima' } } })).toBe(3);
     });
 
     it('invoice gagal dibuat tidak membatalkan T1 (usulan D104)', async () => {
@@ -354,6 +369,15 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
       const res = await accept(order.id, w.w4.workerId);
       expect(res.status).toBe(422);
       expect(res.body.error.code).toBe('WORKER_NOT_MAPPED_TO_LISTING');
+    });
+
+    // Usulan D385 (H164).
+    it('jasa yang dinonaktifkan sebelum diterima: 409 dengan sebab LISTING_INACTIVE', async () => {
+      const order = await createOrder();
+      await prisma.listing.update({ where: { id: w.listingId }, data: { status: 'INACTIVE' } });
+      const res = await accept(order.id, w.w2.workerId);
+      expect(res.status).toBe(409);
+      expect(res.body.error).toMatchObject({ code: 'LISTING_NOT_AVAILABLE', details: [{ path: 'reason', value: 'LISTING_INACTIVE' }] });
     });
 
     it('batas respons yang lewat ditolak 409', async () => {
@@ -489,7 +513,7 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
       const res = await post(`/${order.id}/cancel`, w.client);
       expect(res.body.data).toMatchObject({ status: 'CANCELLED', cancelled_by: 'CLIENT' });
       // Usulan D106 no. 3: pemilik diberi tahu.
-      expect(await prisma.notification.count({ where: { channel: 'EMAIL', userId: w.owner.id, title: { startsWith: 'Order dibatalkan' } } })).toBe(1);
+      expect(await prisma.notification.count({ where: { channel: 'EMAIL', userId: w.owner.id, title: { startsWith: 'Pesanan dibatalkan' } } })).toBe(1);
     });
 
     it('T7 meng-expire invoice dan melepas slot pekerja serta pendamping (H26)', async () => {

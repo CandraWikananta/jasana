@@ -57,7 +57,7 @@ describe.skipIf(!hasTestDatabase)('retry email (10a)', () => {
     const { sent } = captureEmails();
 
     expect(await retryFailedEmails()).toEqual({ claimed: 1, sent: 1, failed: 0 });
-    expect(sent).toEqual([{ to: 'baru@uji.test', subject: `Jasana: Order diterima (${order.orderNumber})`, text: expect.stringContaining(`Order diterima.\n\nNomor order: ${order.orderNumber}`) }]);
+    expect(sent).toEqual([{ to: 'baru@uji.test', subject: `Jasana: Order diterima (${order.orderNumber})`, text: expect.stringContaining(`Order diterima.\n\nNomor pesanan: ${order.orderNumber}`) }]);
     expect(sent[0]!.text).toMatch(/^Halo Uji \d+,/);
     expect(await row(failed.id)).toMatchObject({ emailStatus: 'SENT', emailAttempts: 1, emailError: null });
   });

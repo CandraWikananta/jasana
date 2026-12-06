@@ -26,7 +26,7 @@ export interface MyMembershipDto extends WorkerDto {
 }
 
 function notActive(): AppError {
-  return new AppError('FORBIDDEN_ACTOR', 'Keanggotaan pekerja Anda tidak lagi aktif');
+  return new AppError('FORBIDDEN_ACTOR', 'Keanggotaanmu sebagai pekerja tidak lagi aktif');
 }
 
 async function loadMembership(workerId: string): Promise<MyMembershipDto> {
@@ -80,7 +80,7 @@ export async function setAvailability(
       if (!current || current.membershipStatus !== 'ACTIVE') throw notActive();
       throw new AppError(
         'WORKER_NOT_ASSIGNABLE',
-        'Pemilik usaha menonaktifkan kesediaan Anda untuk ditugaskan, jadi ketersediaan tidak bisa dinyalakan',
+        'Pemilik usaha menonaktifkan izin penugasanmu, jadi ketersediaan tidak bisa dinyalakan',
       );
     }
   } else {

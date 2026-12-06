@@ -5,10 +5,9 @@
 import type { Request } from 'express';
 import { asyncHandler } from '../../lib/async-handler';
 import { sendCreated, sendOk } from '../../lib/envelope';
-import { currentUser } from '../../middlewares/auth';
 import { currentProvider } from '../../middlewares/rbac';
 import * as search from './listing-search.service';
-import type { ListMyListingsQuery, SearchListingsQuery } from './listings.schema';
+import type { ListMyListingsQuery, SearchListingsQuery, SignedUrlBody } from './listings.schema';
 import * as service from './listings.service';
 
 function paramId(req: Request): string {
@@ -74,5 +73,6 @@ export const getPublicFaqs = asyncHandler(async (req, res) => {
 });
 
 export const createUploadUrl = asyncHandler(async (req, res) => {
-  sendCreated(res, await service.createPhotoUploadUrl(currentUser(req).id));
+  const body = req.body as SignedUrlBody;
+  sendCreated(res, await service.createPhotoUploadUrl(currentProvider(req).userId, body.content_type));
 });

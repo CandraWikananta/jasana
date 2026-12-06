@@ -68,7 +68,7 @@ const toReviewDto = (r: Prisma.ReviewGetPayload<{ select: typeof OWN_SELECT }>):
   is_visible: r.isVisible,
 });
 
-const alreadyExists = () => new AppError('REVIEW_ALREADY_EXISTS', 'Order ini sudah diberi ulasan, dan ulasan tidak bisa diubah');
+const alreadyExists = () => new AppError('REVIEW_ALREADY_EXISTS', 'Pesanan ini sudah diberi ulasan, dan ulasan tidak bisa diubah');
 
 export async function createReview(access: OrderAccess, body: CreateReviewBody): Promise<ReviewDto> {
   actorFrom(access, ['CLIENT']);
@@ -82,9 +82,9 @@ export async function createReview(access: OrderAccess, body: CreateReviewBody):
         snapshotListingTitle: true, providerProfile: { select: { userId: true } },
       },
     });
-    if (!order.completedAt) throw new AppError('REVIEW_NOT_ALLOWED', 'Ulasan hanya bisa diberikan setelah order selesai');
+    if (!order.completedAt) throw new AppError('REVIEW_NOT_ALLOWED', 'Ulasan hanya bisa diberikan setelah pesanan selesai');
     if (Date.now() > order.completedAt.getTime() + windowDays * DAY_MS) {
-      throw new AppError('REVIEW_WINDOW_CLOSED', `Batas memberi ulasan ${windowDays} hari sejak order selesai sudah lewat`);
+      throw new AppError('REVIEW_WINDOW_CLOSED', `Batas memberi ulasan ${windowDays} hari sejak pesanan selesai sudah lewat`);
     }
 
     await lockRatingRows(tx, order.providerProfileId, order.listingId);
@@ -106,7 +106,7 @@ export async function createReview(access: OrderAccess, body: CreateReviewBody):
       userId: order.providerProfile.userId,
       type: 'REVIEW',
       title: `Ulasan baru (${order.orderNumber})`,
-      body: `Client memberi rating ${body.rating} untuk "${order.snapshotListingTitle}".`,
+      body: `Pelanggan memberi rating ${body.rating} untuk "${order.snapshotListingTitle}".`,
       // Usulan D370: merujuk order (satu ulasan per order), karena frontend tidak bisa mencari order dari id
       // ulasan. Aman untuk retry email: notifikasi ulasan hanya in-app.
       referenceType: 'order',
@@ -121,7 +121,7 @@ export async function createReview(access: OrderAccess, body: CreateReviewBody):
 /** GET /listings/:id/reviews. Listing yang tidak tayang dibalas 404 seperti detailnya. */
 export async function listListingReviews(listingId: string, query: ListReviewsQuery): Promise<Paginated<PublicReviewDto>> {
   const listing = await prisma.listing.findFirst({ where: { id: listingId, ...PUBLIC_DETAIL_WHERE }, select: { id: true } });
-  if (!listing) throw Errors.notFound('Listing tidak ditemukan');
+  if (!listing) throw Errors.notFound('Jasa tidak ditemukan');
   const where = { listingId, isVisible: true };
   const [rows, total] = await prisma.$transaction([
     prisma.review.findMany({ where, orderBy: PUBLIC_REVIEW_ORDER, select: PUBLIC_REVIEW_SELECT, ...skipTake(query) }),
@@ -148,7 +148,7 @@ export async function replyToReview(provider: ProviderContext, reviewId: string,
       userId: review.clientId,
       type: 'REVIEW',
       title: `Balasan ulasan (${review.order.orderNumber})`,
-      body: 'Penyedia membalas ulasan Anda.',
+      body: 'Penyedia membalas ulasanmu.',
       referenceType: 'order', // usulan D370
       referenceId: review.order.id,
       recipientRole: 'CLIENT',

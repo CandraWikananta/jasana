@@ -109,14 +109,14 @@ export async function lockOrder(tx: Tx, orderId: string): Promise<Order> {
   const locked = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE
   `;
-  if (locked.length === 0) throw Errors.notFound('Order tidak ditemukan');
+  if (locked.length === 0) throw Errors.notFound('Pesanan tidak ditemukan');
   return tx.order.findUniqueOrThrow({ where: { id: orderId } });
 }
 
 /** PRD 3.4: pelanggaran `uniq_inflight_order_per_worker` (H4) jadi 409, bukan 500. */
 export function rethrowInflight(error: unknown): never {
   if (isInflightViolation(error)) {
-    throw new AppError('WORKER_HAS_INFLIGHT_ORDER', 'Pekerja sedang mengerjakan order lain');
+    throw new AppError('WORKER_HAS_INFLIGHT_ORDER', 'Pekerja sedang mengerjakan pesanan lain');
   }
   throw error;
 }
@@ -145,7 +145,7 @@ export async function assertTransition(
     throw new AppError('FORBIDDEN_ACTOR', `${actor} tidak berhak melakukan transisi ${key}`);
   }
   if (!actorAllowedForMode(key, actor, order.bookingMode)) {
-    throw new AppError('FORBIDDEN_ACTOR', 'Order terjadwal hanya bisa diterima pemilik usaha');
+    throw new AppError('FORBIDDEN_ACTOR', 'Pesanan Terjadwal hanya bisa diterima pemilik usaha');
   }
 
   // Lapis 3: IDENTITAS cocok? Hanya penanggung jawab, bukan rekan seusaha atau pendamping.
@@ -158,7 +158,7 @@ export async function assertTransition(
           })
         : null;
     if (!assignee) {
-      throw new AppError('NOT_ASSIGNED_WORKER', 'Hanya penanggung jawab order ini yang boleh melakukan transisi');
+      throw new AppError('NOT_ASSIGNED_WORKER', 'Hanya penanggung jawab pesanan ini yang boleh melakukan transisi');
     }
   }
 }
@@ -183,7 +183,7 @@ export async function transitionOrder(tx: Tx, input: TransitionInput): Promise<{
     })
     .catch(rethrowInflight);
   if (updated.count !== 1) {
-    throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', `Status order berubah sebelum transisi ${key}`);
+    throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', `Status pesanan berubah sebelum transisi ${key}`);
   }
 
   await recordTransition(tx, input.afterCommit, {

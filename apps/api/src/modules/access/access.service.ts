@@ -35,7 +35,7 @@ export async function resolveProvider(userId: string): Promise<ProviderContext> 
     select: { id: true, userId: true, providerType: true, verificationStatus: true },
   });
   if (!profile || profile.verificationStatus !== 'VERIFIED') {
-    throw new AppError('FORBIDDEN_ACTOR', 'Hanya provider terverifikasi yang boleh melakukan aksi ini');
+    throw new AppError('FORBIDDEN_ACTOR', 'Hanya penyedia terverifikasi yang boleh melakukan aksi ini');
   }
   return { id: profile.id, userId: profile.userId, providerType: profile.providerType };
 }
@@ -106,7 +106,7 @@ export async function resolveOrderAccess(
       crew: { where: { worker: { userId, membershipStatus: 'ACTIVE' } }, select: { id: true } },
     },
   });
-  if (!order) throw new AppError('NOT_FOUND', 'Order tidak ditemukan');
+  if (!order) throw new AppError('NOT_FOUND', 'Pesanan tidak ditemukan');
 
   const roles = new Set<OrderRole>();
   if (order.clientId === userId) roles.add('CLIENT');
@@ -119,7 +119,7 @@ export async function resolveOrderAccess(
   if (roles.size === 0 && allowAdmin) {
     await assertAdmin(userId).then(() => roles.add('ADMIN'), () => undefined);
   }
-  if (roles.size === 0) throw new AppError('FORBIDDEN_ACTOR', 'Anda bukan peserta order ini');
+  if (roles.size === 0) throw new AppError('FORBIDDEN_ACTOR', 'Kamu bukan peserta pesanan ini');
   return { orderId, userId, roles, offeredWorkerId };
 }
 
@@ -131,7 +131,7 @@ export async function resolveOrderAccess(
  */
 export function actorFrom(access: OrderAccess, accepted: Exclude<OrderRole, 'CREW'>[]): OrderActorType {
   const role = accepted.find((candidate) => access.roles.has(candidate));
-  if (!role) throw new AppError('FORBIDDEN_ACTOR', 'Peran Anda di order ini tidak berhak melakukan aksi ini');
+  if (!role) throw new AppError('FORBIDDEN_ACTOR', 'Peranmu di pesanan ini tidak berhak melakukan aksi ini');
   return role === 'OFFERED' ? 'WORKER' : role;
 }
 

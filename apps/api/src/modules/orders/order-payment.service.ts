@@ -51,7 +51,7 @@ export async function issueInvoice(paymentId: string): Promise<void> {
   const invoice = await paymentGateway.createInvoice({
     externalId: payment.xenditExternalId,
     amount: payment.amount.toNumber(),
-    description: `Order ${payment.order.orderNumber}`,
+    description: `Pesanan ${payment.order.orderNumber}`,
     payerEmail: payment.order.client.email,
     expiresAt: payment.expiresAt!,
     // H175: hanya jalur berhasil yang membawa penanda D287, supaya invoice gagal atau kedaluwarsa tidak menampilkan "Menunggu konfirmasi".
@@ -87,7 +87,7 @@ export async function getPayment(access: OrderAccess) {
     orderBy: { createdAt: 'desc' },
     select: PAYMENT_SELECT,
   });
-  if (!payment) throw new AppError('NOT_FOUND', 'Order ini belum punya tagihan');
+  if (!payment) throw new AppError('NOT_FOUND', 'Pesanan ini belum punya tagihan');
   return toPaymentDto(payment);
 }
 
@@ -102,10 +102,10 @@ export async function renewInvoice(access: OrderAccess) {
   const pending = await prisma.$transaction(async (tx) => {
     const order = await lockOrder(tx, access.orderId);
     if (order.status !== 'ACCEPTED') {
-      throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', `Tagihan hanya bisa dibuat saat order ACCEPTED, status order sekarang ${order.status}`);
+      throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', `Tagihan hanya bisa dibuat saat pesanan ACCEPTED, status pesanan sekarang ${order.status}`);
     }
     if (!order.paymentDeadlineAt || order.paymentDeadlineAt <= new Date()) {
-      throw new AppError('PAYMENT_DEADLINE_PASSED', 'Batas waktu pembayaran order ini sudah lewat');
+      throw new AppError('PAYMENT_DEADLINE_PASSED', 'Batas waktu pembayaran pesanan ini sudah lewat');
     }
     return (
       (await tx.payment.findFirst({ where: { orderId: order.id, status: 'PENDING' }, select: { id: true, invoiceUrl: true } })) ??
@@ -201,7 +201,7 @@ async function settlePaid(tx: Tx, afterCommit: AfterCommit, orderId: string, pay
     actor: 'SYSTEM',
     guard: async (tx) => {
       if (await tx.payment.count({ where: { orderId, status: 'PAID' } })) {
-        throw new AppError('ORDER_ALREADY_PAID', 'Order sudah dibayar');
+        throw new AppError('ORDER_ALREADY_PAID', 'Pesanan sudah dibayar');
       }
     },
     effects: async (tx, order) => {
@@ -220,7 +220,7 @@ async function settlePaid(tx: Tx, afterCommit: AfterCommit, orderId: string, pay
         [parties.clientId, parties.providerProfile.userId, parties.assignedWorker?.userId],
         order,
         'Pembayaran berhasil',
-        'Pembayaran order sudah diterima dan jadwal pekerja terkunci.',
+        'Pembayaran pesanan sudah diterima dan jadwal pekerja terkunci.',
       );
       afterCommit(() => void dispatchNotifications(emails));
     },
@@ -306,7 +306,7 @@ export async function applyInvoiceEvent(tx: Tx, afterCommit: AfterCommit, event:
     const paid = await tx.payment.update({ where: { id: payment.id }, data: paidData(details, payment.amount) });
     // D135: refund otomatis penuh. Tanpa ledger (ESCROW_HOLD tidak pernah ditulis) dan tanpa transisi.
     // Usulan D141: initiated_by null karena pemicunya webhook.
-    const refund = await createRefund(tx, afterCommit, { orderId: order.id, payment: paid, initiatedBy: null, reason: 'Pembayaran telat (D119)' });
+    const refund = await createRefund(tx, afterCommit, { orderId: order.id, payment: paid, initiatedBy: null, reason: 'Pembayaran melewati batas waktu' });
     logger.error({ ...log, order_status: order.status, refund_id: refund.id }, 'Pembayaran masuk untuk order yang tidak lagi ACCEPTED, di-refund otomatis (D119, D135)');
     return { status: 'PROCESSED', message: `Pembayaran telat, order ${order.status}, refund ${refund.id} (D119, D135)` };
   }

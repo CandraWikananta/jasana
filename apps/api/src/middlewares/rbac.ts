@@ -91,7 +91,7 @@ export const requireAssignedWorker: RequestHandler = (req, _res, next) => {
   next(
     req.orderAccess?.roles.has('WORKER')
       ? undefined
-      : new AppError('NOT_ASSIGNED_WORKER', 'Hanya penanggung jawab order ini yang boleh melakukan aksi ini'),
+      : new AppError('NOT_ASSIGNED_WORKER', 'Hanya penanggung jawab pesanan ini yang boleh melakukan aksi ini'),
   );
 };
 

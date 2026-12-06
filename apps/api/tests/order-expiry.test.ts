@@ -211,14 +211,14 @@ describe.skipIf(!hasTestDatabase)('sweep deadline T3 dan T6 (6f)', () => {
     expect(await available(w.w2)).toBe(false);
     expect(await available(w.w3)).toBe(true);
 
-    const toggleNotice = (x: Worker) => prisma.notification.count({ where: { userId: x.id, title: { startsWith: 'Toggle Available Now dimatikan' } } });
+    const toggleNotice = (x: Worker) => prisma.notification.count({ where: { userId: x.id, title: { startsWith: 'Ketersediaanmu dimatikan' } } });
     expect(await toggleNotice(w.w2)).toBeGreaterThan(0);
     expect(await toggleNotice(w.w3)).toBe(0);
     // Usulan D369: tujuan beranda pekerja (toggle), bukan tugas yang memang tidak pernah jadi miliknya.
-    const missed = await prisma.notification.findFirstOrThrow({ where: { userId: w.w2.id, channel: 'IN_APP', title: { startsWith: 'Toggle Available Now dimatikan' } } });
+    const missed = await prisma.notification.findFirstOrThrow({ where: { userId: w.w2.id, channel: 'IN_APP', title: { startsWith: 'Ketersediaanmu dimatikan' } } });
     expect(missed.recipientRole).toBe('OFFERED_WORKER');
     for (const userId of [w.client.id, w.owner.id]) {
-      expect(await prisma.notification.count({ where: { userId, title: { startsWith: 'Order kedaluwarsa' } } })).toBeGreaterThan(0);
+      expect(await prisma.notification.count({ where: { userId, title: { startsWith: 'Pesanan kedaluwarsa' } } })).toBeGreaterThan(0);
     }
   });
 

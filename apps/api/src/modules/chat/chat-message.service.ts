@@ -86,7 +86,7 @@ async function assertGlobalBrake(): Promise<void> {
     }),
   ]);
   if (used >= limit) {
-    throw new AppError('CHATBOT_TEMPORARILY_UNAVAILABLE', 'Chatbot sedang istirahat untuk tamu hari ini. Masuk atau daftar untuk melanjutkan', {
+    throw new AppError('CHATBOT_TEMPORARILY_UNAVAILABLE', 'Asisten Jasana sedang istirahat untuk tamu hari ini. Masuk atau daftar untuk melanjutkan', {
       context: { guest_chat_daily_used: used, guest_chat_daily_limit: limit },
     });
   }

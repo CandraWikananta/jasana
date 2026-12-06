@@ -30,6 +30,7 @@ import {
 import { isTimed } from '../catalog/attribute-rules';
 import { createAttributeSchema } from '../catalog/catalog.schema';
 import { dispatchNotifications, recordNotificationWithEmail, type Outgoing } from '../notifications/email-outbox';
+import { providerDisplayName } from '../providers/display-name';
 import { lockProviderProfile } from '../workers/workforce';
 import { taxonomyDecisionEmail } from './taxonomy-emails';
 import {
@@ -81,18 +82,48 @@ const REQUEST_SELECT = {
 
 type RequestRow = Prisma.TaxonomyRequestGetPayload<{ select: typeof REQUEST_SELECT }>;
 
-function toRequestDto(row: RequestRow) {
+/** `subcategoryId:attributeKey` → label isian. */
+type AttributeLabels = Map<string, string>;
+const labelKey = (subcategoryId: string, attributeKey: string) => `${subcategoryId}:${attributeKey}`;
+
+/**
+ * Label isian untuk usulan yang merujuk isian (usulan D384, H232). Dibaca
+ * sekali per halaman, termasuk isian dan sub-kategori yang sudah nonaktif,
+ * supaya daftar usulan tetap bisa menampilkan label aslinya.
+ */
+async function attributeLabels(db: Prisma.TransactionClient, rows: RequestRow[]): Promise<AttributeLabels> {
+  const pairs = rows.flatMap((r) =>
+    r.subcategoryId !== null && r.attributeKey !== null ? [{ subcategoryId: r.subcategoryId, attributeKey: r.attributeKey }] : [],
+  );
+  if (pairs.length === 0) return new Map();
+  const found = await db.subcategoryAttribute.findMany({
+    where: { OR: pairs },
+    select: { subcategoryId: true, attributeKey: true, label: true },
+  });
+  return new Map(found.map((a) => [labelKey(a.subcategoryId, a.attributeKey), a.label]));
+}
+
+async function toRequestDtos(db: Prisma.TransactionClient, rows: RequestRow[]): Promise<TaxonomyRequestDto[]> {
+  const labels = await attributeLabels(db, rows);
+  return rows.map((row) => toRequestDto(row, labels));
+}
+
+function toRequestDto(row: RequestRow, labels: AttributeLabels) {
   return {
     id: row.id,
     request_type: row.requestType,
     status: row.status,
     provider: {
       id: row.providerProfile.id,
-      name: row.providerProfile.businessName ?? row.providerProfile.user.fullName,
+      name: providerDisplayName(row.providerProfile),
     },
     category: row.category,
     subcategory: row.subcategory,
     attribute_key: row.attributeKey,
+    attribute_label:
+      row.subcategoryId !== null && row.attributeKey !== null
+        ? (labels.get(labelKey(row.subcategoryId, row.attributeKey)) ?? null)
+        : null,
     proposed_name: row.proposedName,
     work_description: row.workDescription,
     price_factors: row.priceFactors,
@@ -147,9 +178,9 @@ async function assertContext(body: SubmitRequestBody): Promise<void> {
     where: { subcategoryId: body.subcategory_id, attributeKey: body.attribute_key, isActive: true },
     select: { dataType: true, options: true },
   });
-  if (!attribute) return invalid('attribute_key', 'Atribut tidak ditemukan di sub-kategori ini');
+  if (!attribute) return invalid('attribute_key', 'Isian tidak ditemukan di sub-kategori ini');
   if (attribute.dataType !== 'SELECT' && attribute.dataType !== 'MULTISELECT') {
-    invalid('attribute_key', 'Atribut ini tidak punya daftar pilihan');
+    invalid('attribute_key', 'Isian ini tidak punya daftar pilihan');
   }
   const options = (attribute.options as { value: string; is_active: boolean }[] | null) ?? [];
   if (options.some((option) => option.is_active && option.value === body.proposed_name)) {
@@ -211,7 +242,7 @@ export async function submitRequest(
       data: requestData(provider.id, body),
       select: REQUEST_SELECT,
     });
-    return toRequestDto(row);
+    return (await toRequestDtos(tx, [row]))[0]!;
   });
 }
 
@@ -222,7 +253,7 @@ export async function listMine(provider: ProviderContext, page: Page): Promise<P
     prisma.taxonomyRequest.findMany({ where, select: REQUEST_SELECT, orderBy: { createdAt: 'desc' }, ...skipTake(page) }),
     prisma.taxonomyRequest.count({ where }),
   ]);
-  return { items: rows.map(toRequestDto), meta: pageMeta(page, total) };
+  return { items: await toRequestDtos(prisma, rows), meta: pageMeta(page, total) };
 }
 
 // ---------------------------------------------------------------------------
@@ -245,7 +276,7 @@ export async function listForAdmin(query: AdminListQuery): Promise<Paginated<Tax
     }),
     prisma.taxonomyRequest.count({ where }),
   ]);
-  return { items: rows.map(toRequestDto), meta: pageMeta(query, total) };
+  return { items: await toRequestDtos(prisma, rows), meta: pageMeta(query, total) };
 }
 
 /** Parse `definition` dengan path berawalan `definition.` di detail galat. */
@@ -283,7 +314,7 @@ async function approve(tx: Tx, request: PendingRequest, definition: unknown): Pr
     if (isTimed({ options: def.options })) {
       invalid(
         'definition.options',
-        'Atribut hasil usulan selalu opsional, jadi belum bisa berdurasi. Setujui tanpa duration_minutes, lalu tambahkan durasi dan is_required lewat PATCH atribut (D100)',
+        'Isian hasil usulan selalu opsional, jadi belum bisa berdurasi. Setujui tanpa duration_minutes, lalu tambahkan durasi dan is_required lewat PATCH isian (D100)',
       );
     }
     const created = await createAttributeTx(tx, request.subcategoryId, { ...def, is_required: false });
@@ -295,7 +326,7 @@ async function approve(tx: Tx, request: PendingRequest, definition: unknown): Pr
     where: { subcategoryId: request.subcategoryId, attributeKey: request.attributeKey ?? '' },
     select: { id: true },
   });
-  if (!attribute) return invalid('attribute_key', 'Atribut usulan sudah tidak ada');
+  if (!attribute) return invalid('attribute_key', 'Isian usulan sudah tidak ada');
   await appendAttributeOptionTx(tx, attribute.id, def.option_value ?? request.proposedName, def.duration_minutes);
   return { resultingId: attribute.id, subcategoryId: request.subcategoryId };
 }
@@ -311,7 +342,7 @@ async function resolveExisting(tx: Tx, requestType: string, resultingId: string)
     where: { id: resultingId },
     select: { subcategoryId: true },
   });
-  if (!attribute) return invalid('resulting_id', 'Atribut tujuan tidak ditemukan');
+  if (!attribute) return invalid('resulting_id', 'Isian tujuan tidak ditemukan');
   return { resultingId, subcategoryId: attribute.subcategoryId };
 }
 
@@ -384,7 +415,7 @@ export async function decideRequest(
           ...content,
         })),
       );
-      return toRequestDto(row);
+      return (await toRequestDtos(tx, [row]))[0]!;
     })
     .catch(translateCatalogError);
 

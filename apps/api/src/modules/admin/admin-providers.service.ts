@@ -154,7 +154,7 @@ export async function getApplication(id: string): Promise<ApplicationDetailDto> 
       },
     },
   });
-  if (!row) throw Errors.notFound('Pengajuan provider tidak ditemukan');
+  if (!row) throw Errors.notFound('Pendaftaran penyedia tidak ditemukan');
 
   const { user, kycDocuments, ...profile } = row;
   const documents = await Promise.all(
@@ -198,7 +198,7 @@ export async function approveApplication(adminId: string, id: string): Promise<A
   try {
     const result = await prisma.$transaction(async (tx) => {
       if (!(await lockProviderProfile(tx, id))) {
-        throw Errors.notFound('Pengajuan provider tidak ditemukan');
+        throw Errors.notFound('Pendaftaran penyedia tidak ditemukan');
       }
       const profile = await tx.providerProfile.findUniqueOrThrow({
         where: { id },
@@ -314,7 +314,7 @@ export async function rejectApplication(id: string, reason: string): Promise<Pro
 
   const provider = await prisma.$transaction(async (tx) => {
     if (!(await lockProviderProfile(tx, id))) {
-      throw Errors.notFound('Pengajuan provider tidak ditemukan');
+      throw Errors.notFound('Pendaftaran penyedia tidak ditemukan');
     }
     const profile = await tx.providerProfile.findUniqueOrThrow({
       where: { id },

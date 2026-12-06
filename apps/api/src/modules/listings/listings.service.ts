@@ -21,7 +21,8 @@
 import { randomUUID } from 'node:crypto';
 import { prisma, type Prisma } from '@jasana/database';
 import type { ErrorDetail } from '@jasana/shared';
-import { LISTING_PHOTO_BUCKET } from '../../config/constants';
+import { LISTING_PHOTO_BUCKET, LISTING_PHOTO_MAX_BYTES } from '../../config/constants';
+import { detectImageType, type ImageMimeType } from '../../lib/file-signature';
 import { AppError, Errors } from '../../lib/errors';
 import { pageMeta, skipTake, type Paginated } from '../../lib/pagination';
 import { storage } from '../../lib/supabase';
@@ -50,10 +51,10 @@ import {
 type Tx = Prisma.TransactionClient;
 type Attributes = Record<string, unknown>;
 
-const attributeError = (details: ErrorDetail[], message = 'Atribut listing tidak sesuai definisi sub-kategori') =>
+const attributeError = (details: ErrorDetail[], message = 'Isian jasa tidak sesuai definisi sub-kategori') =>
   new AppError('ATTRIBUTE_VALIDATION_FAILED', message, { details });
 
-const notFound = () => Errors.notFound('Listing tidak ditemukan');
+const notFound = () => Errors.notFound('Jasa tidak ditemukan');
 
 /** Seluruh definisi, termasuk yang nonaktif. Validator menyaring sendiri. */
 async function definitionsOf(tx: Tx, subcategoryId: string): Promise<AttributeDefinition[]> {
@@ -184,7 +185,7 @@ export async function updateListing(
     // H222 (W4b): status jasa yang ditangguhkan hanya diubah admin. Skema sudah menolak `status: SUSPENDED`
     // dari provider; field lain tetap boleh diubah.
     if (body.status !== undefined && listing.status === 'SUSPENDED') {
-      throw new AppError('FORBIDDEN_ACTOR', 'Listing ini ditangguhkan admin. Statusnya hanya bisa diubah admin');
+      throw new AppError('FORBIDDEN_ACTOR', 'Jasa ini ditangguhkan admin. Statusnya hanya bisa diubah admin');
     }
 
     // Nilai akhir, karena body PATCH bisa hanya memuat salah satu mode.
@@ -202,13 +203,13 @@ export async function updateListing(
     const activating = body.status === 'ACTIVE' && listing.status !== 'ACTIVE';
     if (activating) {
       if (!listing.subcategory.isActive || !listing.subcategory.category.isActive) {
-        throw Errors.validation([{ path: 'status', message: 'Sub-kategori listing ini sudah tidak aktif' }]);
+        throw Errors.validation([{ path: 'status', message: 'Jenis jasa ini sudah tidak aktif' }]);
       }
       const mapped = await tx.workerListing.count({ where: { listingId: id, worker: { membershipStatus: 'ACTIVE' } } });
       if (mapped === 0) {
         throw new AppError(
           'LISTING_HAS_NO_WORKER',
-          'Listing tidak bisa ditayangkan tanpa pekerja terpetakan. Petakan minimal satu pekerja aktif lebih dulu.',
+          'Jasa tidak bisa ditayangkan tanpa pekerja terpetakan. Petakan minimal satu pekerja aktif lebih dulu.',
         );
       }
     }
@@ -223,8 +224,8 @@ export async function updateListing(
         throw attributeError(
           errors,
           listing.attributesNeedUpdate
-            ? 'Sub-kategori ini punya atribut wajib baru. Lengkapi dulu sebelum listing bisa disimpan'
-            : 'Atribut wajib listing belum lengkap untuk ditayangkan',
+            ? 'Sub-kategori ini punya isian wajib baru. Lengkapi dulu sebelum jasa bisa disimpan'
+            : 'Isian wajib jasa belum lengkap untuk ditayangkan',
         );
       }
     }
@@ -268,7 +269,7 @@ export async function deleteListing(provider: ProviderContext, id: string): Prom
   if (active > 0) {
     throw new AppError(
       'LISTING_HAS_ACTIVE_ORDERS',
-      `Listing masih punya ${active} order yang belum selesai. Nonaktifkan dulu (INACTIVE) supaya tidak menerima order baru.`,
+      `Jasa masih punya ${active} pesanan yang belum selesai. Nonaktifkan dulu supaya tidak menerima pesanan baru.`,
     );
   }
   const deletedAt = new Date();
@@ -316,7 +317,7 @@ export async function setOptionPrices(
       const path = `options.${index}`;
       const def = optionDefs.get(item.attribute_key);
       if (!def) {
-        errors.push({ path, message: `${item.attribute_key} bukan atribut opsi aktif sub-kategori ini` });
+        errors.push({ path, message: `${item.attribute_key} bukan isian pilihan aktif sub-kategori ini` });
         return;
       }
       if (def.data_type === 'SELECT' || def.data_type === 'MULTISELECT') {
@@ -411,7 +412,7 @@ export async function setListingWorkers(
     if (listing.status === 'ACTIVE' && workerIds.length === 0) {
       throw new AppError(
         'LISTING_HAS_NO_WORKER',
-        'Listing yang sedang tayang wajib punya minimal satu pekerja terpetakan.',
+        'Jasa yang sedang tayang wajib punya minimal satu pekerja terpetakan.',
       );
     }
 
@@ -427,13 +428,24 @@ export async function setListingWorkers(
   return readOwned(id);
 }
 
+const PHOTO_EXTENSION: Record<ImageMimeType, 'jpg' | 'png' | 'webp'> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
 /**
  * POST /uploads/signed-url (D80). Foto listing diunggah langsung ke Storage,
  * tidak lewat API. Path di folder milik pemanggil, supaya pencatatan foto
- * bisa menolak berkas milik orang lain.
+ * bisa menolak berkas milik orang lain. Usulan D379: hanya penyedia VERIFIED,
+ * dan `contentType` menentukan ekstensi path. Tanpa `contentType` path tetap
+ * bentuk lama tanpa ekstensi (H241).
  */
-export async function createPhotoUploadUrl(userId: string): Promise<{ upload_url: string; file_url: string }> {
-  const path = `${userId}/${randomUUID()}`;
+export async function createPhotoUploadUrl(
+  userId: string,
+  contentType?: ImageMimeType,
+): Promise<{ upload_url: string; file_url: string }> {
+  const path = `${userId}/${randomUUID()}${contentType ? `.${PHOTO_EXTENSION[contentType]}` : ''}`;
   try {
     const uploadUrl = await storage.createSignedUploadUrl(LISTING_PHOTO_BUCKET, path);
     return { upload_url: uploadUrl, file_url: storage.publicUrl(LISTING_PHOTO_BUCKET, path) };
@@ -445,7 +457,41 @@ export async function createPhotoUploadUrl(userId: string): Promise<{ upload_url
   }
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** `<uuid>` (bentuk lama) atau `<uuid>.<jpg|png|webp>` (usulan D379). */
+const PHOTO_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:.(jpg|png|webp))?$/i;
+/** Cukup untuk tanda tangan terpanjang (WebP, 12 byte). */
+const PHOTO_HEAD_BYTES = 16;
+
+/**
+ * Usulan D379 (H224): bucket publik menerima berkas langsung dari browser, jadi
+ * server memeriksa ulang berkasnya sebelum dicatat. Panggilan Storage di LUAR
+ * transaksi (jebakan 7). Kalau gagal, berkasnya dibiarkan untuk cron yatim.
+ */
+async function assertUploadedPhoto(path: string, extension: string | undefined): Promise<void> {
+  let head;
+  try {
+    head = await storage.readObjectHead(LISTING_PHOTO_BUCKET, path, PHOTO_HEAD_BYTES);
+  } catch (error) {
+    throw new AppError('STORAGE_UPLOAD_FAILED', 'Gagal memeriksa foto di penyimpanan, silakan coba lagi', {
+      cause: error,
+      context: { path },
+    });
+  }
+  if (!head) throw Errors.validation([{ path: 'file_url', message: 'Foto belum diunggah' }]);
+
+  const detected = detectImageType(head.bytes);
+  if (!detected || (extension !== undefined && extension.toLowerCase() !== detected.extension)) {
+    throw new AppError('UNSUPPORTED_FILE_TYPE', 'Foto harus JPG, PNG, atau WebP');
+  }
+  if (head.size === null) {
+    throw new AppError('STORAGE_UPLOAD_FAILED', 'Gagal memeriksa ukuran foto di penyimpanan, silakan coba lagi', {
+      context: { path },
+    });
+  }
+  if (head.size > LISTING_PHOTO_MAX_BYTES) {
+    throw new AppError('PAYLOAD_TOO_LARGE', `Ukuran foto paling besar ${LISTING_PHOTO_MAX_BYTES / 1024 / 1024} MB`);
+  }
+}
 
 /**
  * POST /providers/me/listings/:id/photos. `file_url` wajib URL publik bucket
@@ -455,9 +501,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export async function addPhoto(provider: ProviderContext, id: string, body: PhotoBody): Promise<ListingDto> {
   const prefix = storage.publicUrl(LISTING_PHOTO_BUCKET, `${provider.userId}/`);
-  if (!body.file_url.startsWith(prefix) || !UUID.test(body.file_url.slice(prefix.length))) {
+  const name = body.file_url.startsWith(prefix) ? PHOTO_NAME.exec(body.file_url.slice(prefix.length)) : null;
+  if (!name) {
     throw Errors.validation([{ path: 'file_url', message: 'file_url harus hasil POST /uploads/signed-url milik akun ini' }]);
   }
+  await assertUploadedPhoto(`${provider.userId}/${name[0]}`, name[1]);
 
   await prisma.$transaction(async (tx) => {
     await lockProviderProfile(tx, provider.id);
@@ -511,7 +559,7 @@ export async function reorderPhotos(provider: ProviderContext, id: string, body:
       new Set(body.photo_ids).size === body.photo_ids.length &&
       body.photo_ids.every((photoId) => current.has(photoId));
     if (!exact) {
-      throw Errors.validation([{ path: 'photo_ids', message: 'photo_ids harus memuat seluruh foto listing ini, masing-masing sekali' }]);
+      throw Errors.validation([{ path: 'photo_ids', message: 'photo_ids harus memuat seluruh foto jasa ini, masing-masing sekali' }]);
     }
     await writePhotoOrder(tx, body.photo_ids);
   });
@@ -545,7 +593,7 @@ export async function deletePhoto(provider: ProviderContext, id: string, photoId
 export async function setFaqs(provider: ProviderContext, id: string, body: FaqsBody): Promise<ListingDto> {
   const max = await getNumberSetting('listing_faq_max_items');
   if (body.faqs.length > max) {
-    throw Errors.validation([{ path: 'faqs', message: `Paling banyak ${max} butir FAQ per listing` }]);
+    throw Errors.validation([{ path: 'faqs', message: `Paling banyak ${max} butir FAQ per jasa` }]);
   }
 
   await prisma.$transaction(async (tx) => {

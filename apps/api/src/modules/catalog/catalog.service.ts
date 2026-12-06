@@ -322,7 +322,7 @@ async function flagListingsMissing(tx: Tx, def: SubcategoryAttribute): Promise<v
 
 function assertDefinition(def: AttributeDefinition): void {
   const errors = checkAttributeDefinition(def);
-  if (errors.length > 0) throw Errors.validation(errors, 'Definisi atribut tidak sah');
+  if (errors.length > 0) throw Errors.validation(errors, 'Definisi isian tidak sah');
 }
 
 /**
@@ -400,7 +400,7 @@ async function lockAttribute(tx: Tx, attributeId: string): Promise<void> {
 
 async function findAttribute(tx: Tx, subcategoryId: string, attributeId: string) {
   const row = await tx.subcategoryAttribute.findFirst({ where: { id: attributeId, subcategoryId } });
-  if (!row) throw Errors.notFound('Atribut tidak ditemukan');
+  if (!row) throw Errors.notFound('Isian tidak ditemukan');
   return row;
 }
 
@@ -483,17 +483,17 @@ export async function appendAttributeOptionTx(
     throw Errors.validation([detail]);
   };
   if (current.dataType !== 'SELECT' && current.dataType !== 'MULTISELECT') {
-    fail({ path: 'attribute_key', message: 'Atribut ini tidak punya daftar option' });
+    fail({ path: 'attribute_key', message: 'Isian ini tidak punya daftar pilihan' });
   }
   if (options.some((option) => option.value === value)) {
-    fail({ path: 'option_value', message: `Option ${value} sudah ada di atribut ini` });
+    fail({ path: 'option_value', message: `Pilihan ${value} sudah ada di isian ini` });
   }
   const timed = isTimed({ options });
   if (timed && durationMinutes == null) {
-    fail({ path: 'duration_minutes', message: 'Atribut ini berdurasi, duration_minutes wajib diisi admin (D100)' });
+    fail({ path: 'duration_minutes', message: 'Isian ini berdurasi, duration_minutes wajib diisi admin (D100)' });
   }
   if (!timed && durationMinutes != null) {
-    fail({ path: 'duration_minutes', message: 'Atribut ini tidak berdurasi, duration_minutes tidak boleh diisi' });
+    fail({ path: 'duration_minutes', message: 'Isian ini tidak berdurasi, duration_minutes tidak boleh diisi' });
   }
 
   const added = timed ? { value, is_active: true, duration_minutes: durationMinutes } : { value, is_active: true };

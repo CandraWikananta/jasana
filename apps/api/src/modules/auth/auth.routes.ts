@@ -35,7 +35,12 @@ export function createAuthRouter(): Router {
   const router = Router();
 
   // --- Publik ---
-  router.post('/register', validate({ body: registerSchema }), controller.register);
+  router.post(
+    '/register',
+    limitPerIp(RATE_LIMITS.register),
+    validate({ body: registerSchema }),
+    controller.register,
+  );
   router.post(
     '/login',
     limitPerIp(RATE_LIMITS.login),

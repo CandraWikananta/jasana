@@ -16,6 +16,7 @@ import { emit, leaveRoom } from '../../realtime/socket';
 import { actorFrom, type OrderAccess } from '../access/access.service';
 import { dispatchNotifications } from '../notifications/email-outbox';
 import { getNumberSetting } from '../settings/settings.service';
+import { notAvailable } from './not-available';
 import { expireUnanswered } from './order-expiry.service';
 import { notifyUsers, parties } from './order-notify';
 import { createRefund } from '../refunds/refunds.service';
@@ -36,6 +37,12 @@ import type { OrderDto } from './orders.mapper';
 type Tx = Prisma.TransactionClient;
 
 const MINUTE = 60_000;
+
+/** Alasan bebas dari pengguna diberi titik penutup, kecuali sudah diakhiri tanda baca (usulan D381). */
+const withPeriod = (text: string): string => {
+  const trimmed = text.trim();
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+};
 
 const slotOf = (order: Order): Slot => ({
   start: order.scheduledAt!,
@@ -60,7 +67,7 @@ async function assertAssignable(tx: Tx, order: Order, workerId: string) {
     throw new AppError('WORKER_NOT_ASSIGNABLE', 'Pekerja tidak aktif atau tidak bersedia ditugaskan');
   }
   if (worker.listings.length === 0) {
-    throw new AppError('WORKER_NOT_MAPPED_TO_LISTING', 'Pekerja tidak terpetakan ke listing ini');
+    throw new AppError('WORKER_NOT_MAPPED_TO_LISTING', 'Pekerja tidak terpetakan ke jasa ini');
   }
   return worker;
 }
@@ -69,7 +76,7 @@ async function assertAssignable(tx: Tx, order: Order, workerId: string) {
 async function assertCrew(tx: Tx, order: Order, crewIds: string[], assigneeId: string): Promise<void> {
   if (crewIds.length === 0) return;
   if (order.bookingMode !== 'SCHEDULED') {
-    throw new AppError('CREW_NOT_ALLOWED_FOR_MODE', 'Pendamping hanya tersedia pada mode Scheduled');
+    throw new AppError('CREW_NOT_ALLOWED_FOR_MODE', 'Pendamping hanya tersedia pada pesanan Terjadwal');
   }
   if (crewIds.includes(assigneeId)) {
     throw new AppError('WORKER_NOT_ASSIGNABLE', 'Penanggung jawab tidak bisa sekaligus jadi pendamping');
@@ -84,7 +91,7 @@ async function assertCrew(tx: Tx, order: Order, crewIds: string[], assigneeId: s
 /** Operasi non-transisi (Bagian 4) hanya sebelum ON_THE_WAY, dan order sudah punya penanggung jawab. */
 function assertBeforeDeparture(order: Order): void {
   if (order.status !== 'ACCEPTED' && order.status !== 'PAID') {
-    throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', `Tidak bisa diubah saat order berstatus ${order.status}`);
+    throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', `Tidak bisa diubah saat pesanan berstatus ${order.status}`);
   }
 }
 
@@ -100,8 +107,8 @@ type AfterCommit = (task: AfterCommitTask) => void;
 async function notifyNewCrew(tx: Tx, afterCommit: AfterCommit, order: Order, workerIds: string[]) {
   if (workerIds.length === 0) return;
   const workers = await tx.providerWorker.findMany({ where: { id: { in: workerIds } }, select: { userId: true } });
-  const outgoing = await notifyUsers(tx, workers.map((w) => w.userId), order, 'Anda ditambahkan sebagai pendamping',
-    `Anda menjadi pendamping untuk order ini, terjadwal ${order.scheduledAt ? formatWita(order.scheduledAt) : '-'}.`, 'ORDER_STATUS', { email: false, role: 'WORKER' });
+  const outgoing = await notifyUsers(tx, workers.map((w) => w.userId), order, 'Kamu ditambahkan sebagai pendamping',
+    `Kamu menjadi pendamping untuk pesanan ini, terjadwal ${order.scheduledAt ? formatWita(order.scheduledAt) : '-'}.`, 'ORDER_STATUS', { email: false, role: 'WORKER' });
   afterCommit(() => void dispatchNotifications(outgoing));
 }
 
@@ -109,8 +116,8 @@ async function applyAcceptance(tx: Tx, afterCommit: AfterCommit, order: Order, a
   await tx.order.update({ where: { id: order.id }, data: { snapshotAssigneeName: assignee.displayName } });
   const payment = await createPendingPayment(tx, order, paymentDeadlineAt);
   const who = await parties(tx, order.id);
-  const emails = await notifyUsers(tx, [order.clientId, who.providerProfile.userId, assignee.userId], order, 'Order diterima',
-    `Order diterima dan ditangani ${assignee.displayName}. Selesaikan pembayaran sebelum ${formatWita(paymentDeadlineAt)}.`);
+  const emails = await notifyUsers(tx, [order.clientId, who.providerProfile.userId, assignee.userId], order, 'Pesanan diterima',
+    `Pesanan diterima dan ditangani ${assignee.displayName}. Selesaikan pembayaran sebelum ${formatWita(paymentDeadlineAt)}.`);
   afterCommit(() => void dispatchNotifications(emails));
   // Usulan D104: gagal di sini tidak membatalkan T1, invoice_url tetap null.
   afterCommit(() => issueInvoice(payment.id));
@@ -143,10 +150,10 @@ async function acceptScheduled(access: OrderAccess, orderId: string, body: Accep
       data: { assignedWorkerId, acceptedBy: access.userId, paymentDeadlineAt },
       guard: async (tx, order) => {
         if (!order.responseDeadlineAt || order.responseDeadlineAt <= new Date()) {
-          throw new AppError('RESPONSE_DEADLINE_PASSED', 'Batas waktu menerima order sudah lewat');
+          throw new AppError('RESPONSE_DEADLINE_PASSED', 'Batas waktu menerima pesanan sudah lewat');
         }
         const listing = await tx.listing.count({ where: { id: order.listingId, status: 'ACTIVE', deletedAt: null } });
-        if (!listing) throw new AppError('LISTING_NOT_AVAILABLE', 'Listing tidak lagi aktif');
+        if (!listing) throw notAvailable('Jasa tidak lagi aktif', 'LISTING_INACTIVE');
 
         await lockWorkers(tx, [assignedWorkerId, ...body.crew_worker_ids]);
         assignee = await assertAssignable(tx, order, assignedWorkerId);
@@ -177,7 +184,7 @@ async function acceptScheduled(access: OrderAccess, orderId: string, body: Accep
  */
 async function claimAvailableNow(access: OrderAccess, orderId: string, body: AcceptOrderBody, paymentDeadlineAt: Date) {
   if (body.crew_worker_ids.length > 0) {
-    throw new AppError('CREW_NOT_ALLOWED_FOR_MODE', 'Pendamping hanya tersedia pada mode Scheduled');
+    throw new AppError('CREW_NOT_ALLOWED_FOR_MODE', 'Pendamping hanya tersedia pada pesanan Terjadwal');
   }
   const byOwner = body.assigned_worker_id !== undefined;
   const actor = actorFrom(access, byOwner ? ['PROVIDER'] : ['OFFERED']);
@@ -191,8 +198,8 @@ async function claimAvailableNow(access: OrderAccess, orderId: string, body: Acc
       const offer = await tx.orderOffer.findUnique({ where: { orderId_workerId: { orderId, workerId } } });
       if (!offer || offer.declinedAt) {
         throw byOwner
-          ? new AppError('WORKER_NOT_ASSIGNABLE', 'Pekerja itu bukan penerima tawaran order ini, atau sudah menolak')
-          : new AppError('FORBIDDEN_ACTOR', 'Tawaran ini sudah Anda tolak');
+          ? new AppError('WORKER_NOT_ASSIGNABLE', 'Pekerja itu bukan penerima tawaran pesanan ini, atau sudah menolak')
+          : new AppError('FORBIDDEN_ACTOR', 'Tawaran ini sudah kamu tolak');
       }
     };
     await assertOffered();
@@ -209,16 +216,16 @@ async function claimAvailableNow(access: OrderAccess, orderId: string, body: Acc
     if (claimed.length === 0) {
       const { status } = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true } });
       throw status === 'ACCEPTED'
-        ? new AppError('ORDER_ALREADY_CLAIMED', 'Order sudah diambil pihak lain')
-        : new AppError('ORDER_TRANSITION_NOT_ALLOWED', `Order sudah berstatus ${status}`);
+        ? new AppError('ORDER_ALREADY_CLAIMED', 'Pesanan sudah diambil pihak lain')
+        : new AppError('ORDER_TRANSITION_NOT_ALLOWED', `Pesanan sudah berstatus ${status}`);
     }
 
     const order = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
     if (!order.responseDeadlineAt || order.responseDeadlineAt <= new Date()) {
-      throw new AppError('RESPONSE_DEADLINE_PASSED', 'Batas waktu menerima order sudah lewat');
+      throw new AppError('RESPONSE_DEADLINE_PASSED', 'Batas waktu menerima pesanan sudah lewat');
     }
     const listing = await tx.listing.count({ where: { id: order.listingId, status: 'ACTIVE', deletedAt: null } });
-    if (!listing) throw new AppError('LISTING_NOT_AVAILABLE', 'Listing tidak lagi aktif');
+    if (!listing) throw notAvailable('Jasa tidak lagi aktif', 'LISTING_INACTIVE');
     await assertOffered();
     // H41: keadaan bisa berubah sejak tawaran dikirim.
     const assignee = await assertAssignable(tx, order, workerId);
@@ -260,8 +267,8 @@ export async function declineOffer(access: OrderAccess, orderId: string) {
     const order = await lockOrder(tx, orderId);
     if (order.status !== 'PENDING_ACCEPTANCE') {
       throw order.status === 'ACCEPTED'
-        ? new AppError('ORDER_ALREADY_CLAIMED', 'Order sudah diambil pihak lain')
-        : new AppError('ORDER_TRANSITION_NOT_ALLOWED', `Order sudah berstatus ${order.status}`);
+        ? new AppError('ORDER_ALREADY_CLAIMED', 'Pesanan sudah diambil pihak lain')
+        : new AppError('ORDER_TRANSITION_NOT_ALLOWED', `Pesanan sudah berstatus ${order.status}`);
     }
     // Usulan D115: menolak setelah deadline tidak menghapus SLA miss (D102 no. 4).
     if (!order.responseDeadlineAt || order.responseDeadlineAt <= new Date()) {
@@ -271,7 +278,7 @@ export async function declineOffer(access: OrderAccess, orderId: string) {
       where: { orderId, workerId, declinedAt: null },
       data: { declinedAt: new Date() },
     });
-    if (declined.count === 0) throw new AppError('FORBIDDEN_ACTOR', 'Tawaran ini sudah Anda tolak');
+    if (declined.count === 0) throw new AppError('FORBIDDEN_ACTOR', 'Tawaran ini sudah kamu tolak');
 
     const open = await tx.orderOffer.count({ where: { orderId, declinedAt: null } });
     if (open === 0) await expireUnanswered(tx, afterCommit, orderId, 'ALL_DECLINED');
@@ -292,12 +299,12 @@ export async function rejectOrder(access: OrderAccess, orderId: string, body: Re
       data: { cancellationReason: body.reason ?? null },
       guard: async (_tx, order) => {
         if (!order.responseDeadlineAt || order.responseDeadlineAt <= new Date()) {
-          throw new AppError('RESPONSE_DEADLINE_PASSED', 'Batas waktu menanggapi order sudah lewat');
+          throw new AppError('RESPONSE_DEADLINE_PASSED', 'Batas waktu menanggapi pesanan sudah lewat');
         }
       },
       effects: async (tx, order) => {
-        const emails = await notifyUsers(tx, [order.clientId, access.userId], order, 'Order ditolak',
-          `Order ditolak penyedia.${body.reason ? ` Alasan: ${body.reason}` : ''}`);
+        const emails = await notifyUsers(tx, [order.clientId, access.userId], order, 'Pesanan ditolak',
+          `Pesanan ditolak penyedia.${body.reason ? ` Alasan: ${body.reason}` : ''}`);
         afterCommit(() => void dispatchNotifications(emails));
       },
     });
@@ -333,28 +340,28 @@ export async function cancelOrder(access: OrderAccess, orderId: string, body: Re
         const [locked] = await tx.$queryRaw<{ id: string }[]>`
           SELECT id FROM payments WHERE order_id = ${orderId}::uuid AND status = 'PAID' FOR UPDATE
         `;
-        if (!afterPayment && locked) throw new AppError('ORDER_ALREADY_PAID', 'Order sudah dibayar');
-        if (afterPayment && !locked) throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', 'Order ini tidak punya pembayaran lunas');
+        if (!afterPayment && locked) throw new AppError('ORDER_ALREADY_PAID', 'Pesanan sudah dibayar');
+        if (afterPayment && !locked) throw new AppError('ORDER_TRANSITION_NOT_ALLOWED', 'Pesanan ini tidak punya pembayaran lunas');
         paid = locked ? await tx.payment.findUniqueOrThrow({ where: { id: locked.id } }) : null;
       },
       effects: async (tx, order) => {
         const who = await parties(tx, orderId);
         // Usulan D106 no. 3: pihak lawan diberi tahu.
         const recipients = actor === 'CLIENT' ? [who.providerProfile.userId] : actor === 'PROVIDER' ? [order.clientId] : [order.clientId, who.providerProfile.userId];
-        const by = actor === 'CLIENT' ? 'client' : actor === 'PROVIDER' ? 'penyedia' : 'admin';
+        const by = actor === 'CLIENT' ? 'pelanggan' : actor === 'PROVIDER' ? 'penyedia' : 'admin';
         let refundNote = '';
         if (paid) {
           // T9, T11. D131: platform fee ikut dikembalikan. Status order tidak disentuh di sini.
           await tx.order.update({ where: { id: orderId }, data: { platformFeeRefunded: order.platformFee } });
           await writeEscrow(tx, order, 'REFUND_DEDUCTION');
           await createRefund(tx, afterCommit, { orderId, payment: paid, initiatedBy: access.userId, reason: body.reason ?? 'Pembatalan setelah pembayaran' });
-          refundNote = ' Pembayaran dikembalikan penuh ke client.';
+          refundNote = ' Pembayaran dikembalikan penuh ke pelanggan.';
         } else {
           const invoiceIds = await expirePendingPayments(tx, orderId);
           if (invoiceIds.length > 0) afterCommit(() => expireInvoices(invoiceIds));
         }
-        const emails = await notifyUsers(tx, [...recipients, who.assignedWorker?.userId], order, 'Order dibatalkan',
-          `Order dibatalkan oleh ${by}.${body.reason ? ` Alasan: ${body.reason}` : ''}${refundNote}`);
+        const emails = await notifyUsers(tx, [...recipients, who.assignedWorker?.userId], order, 'Pesanan dibatalkan',
+          `Pesanan dibatalkan oleh ${by}.${body.reason ? ` Alasan: ${withPeriod(body.reason)}` : ''}${refundNote}`);
         afterCommit(() => void dispatchNotifications(emails));
       },
     });
@@ -373,10 +380,10 @@ export async function changeAssignment(access: OrderAccess, orderId: string, wor
     const order = await lockOrder(tx, orderId);
     assertBeforeDeparture(order);
     if (workerId === order.assignedWorkerId) {
-      throw new AppError('WORKER_NOT_ASSIGNABLE', 'Pekerja itu sudah menjadi penanggung jawab order ini');
+      throw new AppError('WORKER_NOT_ASSIGNABLE', 'Pekerja itu sudah menjadi penanggung jawab pesanan ini');
     }
     if (await tx.orderCrew.count({ where: { orderId, workerId } })) {
-      throw new AppError('WORKER_NOT_ASSIGNABLE', 'Pekerja itu pendamping order ini, keluarkan dulu dari daftar pendamping');
+      throw new AppError('WORKER_NOT_ASSIGNABLE', 'Pekerja itu pendamping pesanan ini, keluarkan dulu dari daftar pendamping');
     }
     await lockWorkers(tx, [workerId]);
     const assignee = await assertAssignable(tx, order, workerId);
@@ -397,7 +404,7 @@ export async function changeAssignment(access: OrderAccess, orderId: string, wor
       },
     });
     const emails = await notifyUsers(tx, [order.clientId, before.assignedWorker?.userId, assignee.userId], order,
-      'Penanggung jawab diganti', `Penanggung jawab order sekarang ${assignee.displayName}.`);
+      'Penanggung jawab diganti', `Penanggung jawab pesanan sekarang ${assignee.displayName}.`);
     afterCommit(() => void dispatchNotifications(emails));
     afterCommit(() => {
       emit(`order:${orderId}`, 'order:assignment_changed', {
@@ -419,7 +426,7 @@ export async function setCrew(access: OrderAccess, orderId: string, crewIds: str
   await withOrderTransaction(async (tx, afterCommit) => {
     const order = await lockOrder(tx, orderId);
     if (order.bookingMode !== 'SCHEDULED') {
-      throw new AppError('CREW_NOT_ALLOWED_FOR_MODE', 'Pendamping hanya tersedia pada mode Scheduled');
+      throw new AppError('CREW_NOT_ALLOWED_FOR_MODE', 'Pendamping hanya tersedia pada pesanan Terjadwal');
     }
     assertBeforeDeparture(order);
     await lockWorkers(tx, crewIds);

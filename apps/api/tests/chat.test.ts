@@ -401,7 +401,9 @@ describe.skipIf(!hasTestDatabase)('chatbot 9b', () => {
     const json = JSON.stringify(res.body);
     for (const secret of [ownerRow.phone, ownerRow.email, ownerRow.id, ownerRow.fullName]) expect(json).not.toContain(secret);
     const card = res.body.data.recommendations[0];
-    expect(Object.keys(card.provider).sort()).toEqual(['business_name', 'id', 'rating_average', 'rating_count']);
+    // display_name (usulan D382) sama dengan yang tampil di halaman jasa publik; Gemini tidak menerima kartu (D152).
+    expect(Object.keys(card.provider).sort()).toEqual(['business_name', 'display_name', 'id', 'rating_average', 'rating_count']);
+    expect(card.provider.display_name).toBe(card.provider.business_name);
     expect(card.provider.id).toBe(provider.id);
     for (const key of ['phone', 'email', 'address', 'user_id', 'base_latitude', 'base_longitude']) {
       expect(json).not.toContain(`"${key}"`);

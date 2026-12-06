@@ -41,8 +41,24 @@ export function toPaymentDto(payment: Prisma.PaymentGetPayload<{ select: typeof 
   };
 }
 
-/** `reviewWindowDays` dari platform_settings `review_window_days`, dibaca sekali per request oleh pemanggil (H131). */
-export function toOrderDto(row: OrderRow, reviewWindowDays: number) {
+/** Nilai platform_settings yang dibutuhkan DTO, dibaca sekali per request oleh pemanggil (H131). */
+export interface OrderDtoSettings {
+  reviewWindowDays: number;
+  verificationMaxAttempts: number;
+}
+
+/**
+ * Sisa percobaan kode verifikasi (usulan D385, H194), hanya saat AWAITING_VERIFICATION.
+ * Rumusnya sama dengan verifyCode: selama terkunci 0, setelah kunci lewat hitungan
+ * mulai dari nol lagi (D110).
+ */
+function verificationAttemptsLeft(row: OrderRow, maxAttempts: number, now: Date): number | null {
+  if (row.status !== 'AWAITING_VERIFICATION') return null;
+  if (row.verificationAttempts < maxAttempts) return maxAttempts - row.verificationAttempts;
+  return row.verificationLockedUntil && row.verificationLockedUntil > now ? 0 : maxAttempts;
+}
+
+export function toOrderDto(row: OrderRow, { reviewWindowDays, verificationMaxAttempts }: OrderDtoSettings) {
   const payment = row.payments[0];
   // initiated_by null hanya refund pembayaran telat D119 (usulan D141), sisanya pembatalan atau putusan komplain.
   const refund = row.refunds.find((r) => r.initiatedBy !== null);
@@ -89,6 +105,7 @@ export function toOrderDto(row: OrderRow, reviewWindowDays: number) {
     settlement_due_at: iso(row.settlementDueAt),
     verification_expires_at: iso(row.verificationExpiresAt),
     verification_locked_until: iso(row.verificationLockedUntil),
+    verification_attempts_left: verificationAttemptsLeft(row, verificationMaxAttempts, new Date()),
     dispute: row.dispute ? { id: row.dispute.id, status: row.dispute.status } : null,
     refund: refund ? { amount: rupiah(refund.amount), status: refund.status } : null,
     late_payment: lateRefund ? { amount: rupiah(lateRefund.amount), refund_status: lateRefund.status } : null,

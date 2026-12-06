@@ -137,6 +137,22 @@ describe.skipIf(!hasTestDatabase)('alur akun', () => {
       expect(response.status).toBe(422);
       expect(response.body.error.details[0].path).toBe('password');
     });
+
+    // Usulan D376 (H143): 30 per jam per IP, semua permintaan dihitung
+    // (termasuk yang ditolak validasi, karena itu juga bisa dipakai menebak).
+    it('rate limit daftar 30 per jam per IP, IP lain tidak terdampak', async () => {
+      const proxied = appBehindProxy(1);
+      const attempt = (ip: string) =>
+        request(proxied).post('/api/v1/auth/register').set('X-Forwarded-For', ip).send(newUserInput({ password: 'pendek' }));
+
+      for (let i = 0; i < 30; i += 1) expect((await attempt('203.0.113.7')).status).toBe(422);
+      const blocked = await attempt('203.0.113.7');
+      expect(blocked.status).toBe(429);
+      expect(blocked.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+      expect(blocked.body.error.message).toBe('Terlalu banyak pendaftaran dari jaringan ini, coba lagi dalam satu jam');
+
+      expect((await attempt('198.51.100.9')).status).toBe(422);
+    });
   });
 
   // -------------------------------------------------------------------------
@@ -191,6 +207,37 @@ describe.skipIf(!hasTestDatabase)('alur akun', () => {
       const blocked = await attempt();
       expect(blocked.status).toBe(429);
       expect(blocked.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+      expect(blocked.body.error.message).toBe('Terlalu banyak percobaan masuk yang gagal, coba lagi dalam 15 menit');
+    });
+
+    // Usulan D376 (H231): login sukses tidak memakan jatah, jadi masuk otomatis
+    // setelah daftar dan 30 responden UAT dari satu NAT tidak saling memblokir.
+    it('login sukses tidak ikut dihitung, hanya yang gagal', async () => {
+      const user = await registerUser(app);
+      for (let i = 0; i < 15; i += 1) {
+        const ok = await request(app).post('/api/v1/auth/login').send({ email: user.email, password: user.password });
+        expect(ok.status).toBe(200);
+      }
+
+      const wrong = () =>
+        request(app).post('/api/v1/auth/login').send({ email: user.email, password: 'bukan-sandinya' });
+      for (let i = 0; i < 10; i += 1) expect((await wrong()).status).toBe(401);
+      expect((await wrong()).status).toBe(429);
+    });
+
+    describe('profil uji beban (usulan D380)', () => {
+      const profile = env.RATE_LIMIT_PROFILE;
+      afterEach(() => {
+        env.RATE_LIMIT_PROFILE = profile;
+      });
+
+      it('load-test mengalikan batas per IP, standard tidak', async () => {
+        env.RATE_LIMIT_PROFILE = 'load-test';
+        const loadTestApp = createApp();
+        const attempt = () =>
+          request(loadTestApp).post('/api/v1/auth/login').send({ email: 'tebak@jasana.test', password: 'tebakan' });
+        for (let i = 0; i < 12; i += 1) expect((await attempt()).status).toBe(401);
+      });
     });
 
     describe('trust proxy (D117)', () => {

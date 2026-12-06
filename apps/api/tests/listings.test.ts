@@ -27,8 +27,10 @@ import {
   approvedProvider,
   auth,
   createListing,
+  FILES,
   mockStorage,
   runVerificationQuery,
+  submitProviderApplication,
   verifiedActor,
   type Actor,
   type ApprovedProvider,
@@ -451,6 +453,87 @@ describe.skipIf(!hasTestDatabase)('listing dan pemetaan', () => {
       expect((await call(individual.owner, 'delete', `/${id}/photos/${photoId}`)).status).toBe(404);
     });
 
+    // Usulan D379 (H224).
+    it('signed-url hanya untuk penyedia VERIFIED, content_type menentukan ekstensi', async () => {
+      vi.spyOn(storage, 'createSignedUploadUrl').mockImplementation(
+        async (bucket, path) => `https://storage.test/upload/${bucket}/${path}?token=t`,
+      );
+      const signed = (actor: Actor, body?: object) => {
+        const req = request(app).post('/api/v1/uploads/signed-url').set(...auth(actor));
+        return body ? req.send(body) : req;
+      };
+
+      const plain = await verifiedActor(app);
+      const pending = await verifiedActor(app);
+      await submitProviderApplication(app, pending);
+      for (const actor of [plain, pending]) {
+        const rejected = await signed(actor);
+        expect(rejected.status).toBe(403);
+        expect(rejected.body.error.code).toBe('FORBIDDEN_ACTOR');
+      }
+
+      const jpeg = await signed(individual.owner, { content_type: 'image/jpeg' });
+      expect(jpeg.status).toBe(201);
+      expect(jpeg.body.data.file_url).toMatch(new RegExp(`/${individual.owner.id}/[0-9a-f-]{36}\\.jpg$`));
+      expect(jpeg.body.data.upload_url).toMatch(/\.jpg\?token=t$/);
+      expect((await signed(individual.owner, { content_type: 'image/webp' })).body.data.file_url).toMatch(/\.webp$/);
+
+      // Bentuk lama tanpa body tetap sah (frontend lama, H241).
+      const legacy = await signed(individual.owner);
+      expect(legacy.status).toBe(201);
+      expect(legacy.body.data.file_url).toMatch(/\/[0-9a-f-]{36}$/);
+
+      const svg = await signed(individual.owner, { content_type: 'image/svg+xml' });
+      expect(svg.status).toBe(422);
+      expect(svg.body.error.details).toMatchObject([{ path: 'content_type' }]);
+    });
+
+    it('pencatatan foto memeriksa berkas di Storage sebelum menulis baris', async () => {
+      const id = await created(individual.owner);
+      const readHead = vi.spyOn(storage, 'readObjectHead');
+      const url = (ext = '') => storage.publicUrl(LISTING_PHOTO_BUCKET, `${individual.owner.id}/${randomUUID()}${ext}`);
+      const head = (bytes: Buffer, size: number | null = 600) => ({ bytes: new Uint8Array(bytes.subarray(0, 16)), size });
+      const add = (fileUrl: string) => call(individual.owner, 'post', `/${id}/photos`).send({ file_url: fileUrl });
+      const webp = Buffer.from([...Buffer.from('RIFF'), 0x24, 0, 0, 0, ...Buffer.from('WEBPVP8 ')]);
+
+      const cases: [string, Parameters<typeof readHead.mockResolvedValueOnce>[0] | Error, number, string][] = [
+        ['belum diunggah', null, 422, 'VALIDATION_ERROR'],
+        ['isi executable', head(FILES.exe), 422, 'UNSUPPORTED_FILE_TYPE'],
+        ['PDF', head(FILES.pdf), 422, 'UNSUPPORTED_FILE_TYPE'],
+        ['lebih dari 5 MiB', head(FILES.jpeg, 5 * 1024 * 1024 + 1), 413, 'PAYLOAD_TOO_LARGE'],
+        ['ukuran tidak diketahui', head(FILES.jpeg, null), 502, 'STORAGE_UPLOAD_FAILED'],
+        ['Storage gagal', new Error('putus'), 502, 'STORAGE_UPLOAD_FAILED'],
+      ];
+      for (const [label, result, status, code] of cases) {
+        if (result instanceof Error) readHead.mockRejectedValueOnce(result);
+        else readHead.mockResolvedValueOnce(result);
+        const res = await add(url('.jpg'));
+        expect(res.status, label).toBe(status);
+        expect(res.body.error.code, label).toBe(code);
+      }
+
+      // Ekstensi path harus cocok dengan isi berkas.
+      readHead.mockResolvedValueOnce(head(FILES.jpeg));
+      expect((await add(url('.png'))).body.error.code).toBe('UNSUPPORTED_FILE_TYPE');
+      // Ekstensi di luar daftar ditolak sebelum Storage dihubungi.
+      const calls = readHead.mock.calls.length;
+      expect((await add(url('.gif'))).status).toBe(422);
+      expect(readHead.mock.calls.length).toBe(calls);
+      expect(await prisma.listingPhoto.count({ where: { listingId: id } })).toBe(0);
+
+      // Yang sah: tepat 5 MiB, WebP, PNG, dan path lama tanpa ekstensi.
+      readHead.mockResolvedValueOnce(head(FILES.jpeg, 5 * 1024 * 1024));
+      expect((await add(url('.jpg'))).status).toBe(201);
+      readHead.mockResolvedValueOnce(head(webp));
+      expect((await add(url('.webp'))).status).toBe(201);
+      readHead.mockResolvedValueOnce(head(FILES.png));
+      expect((await add(url('.png'))).status).toBe(201);
+      readHead.mockResolvedValueOnce(head(FILES.png));
+      expect((await add(url())).status).toBe(201);
+      expect(readHead).toHaveBeenLastCalledWith(LISTING_PHOTO_BUCKET, expect.stringMatching(new RegExp(`^${individual.owner.id}/`)), 16);
+      expect(await prisma.listingPhoto.count({ where: { listingId: id } })).toBe(4);
+    });
+
     /** Tiga foto lewat jalur sungguhan (POST photos), file_url di folder pemiliknya. */
     async function threePhotos(owner: Actor, id: string): Promise<[string, string, string]> {
       const ids: string[] = [];
@@ -558,6 +641,25 @@ describe.skipIf(!hasTestDatabase)('listing dan pemetaan', () => {
       expect(pub.body.data).not.toHaveProperty('workers');
       expect((await call(individual.owner, 'get', `/${id}`)).body.data.option_prices).toHaveLength(2);
       expect((await request(app).get(`/api/v1/listings/${id}/faqs`)).body.data).toMatchObject([{ question: 'Bawa air?' }]);
+    });
+
+    // Usulan D382 (H124).
+    it('provider.display_name di detail dan kartu pencarian: nama usaha, selain itu nama pemilik', async () => {
+      const ownerName = (await prisma.user.findUniqueOrThrow({ where: { id: individual.owner.id } })).fullName;
+      const id = await created(individual.owner);
+      await offerSedan(individual.owner, id);
+      expect((await activate(individual.owner, id)).status).toBe(200);
+
+      const detail = await request(app).get(`/api/v1/listings/${id}`);
+      expect(detail.body.data.provider).toMatchObject({ business_name: null, display_name: ownerName });
+
+      const search = await request(app).get('/api/v1/listings').query({ subcategory_id: subcategoryId });
+      expect(search.status, JSON.stringify(search.body)).toBe(200);
+      expect(search.body.data.find((c: { id: string }) => c.id === id).provider).toMatchObject({ business_name: null, display_name: ownerName });
+
+      const bizId = await activeBusinessListing([business.ownerWorkerId]);
+      const bizName = (await prisma.providerProfile.findUniqueOrThrow({ where: { id: business.providerId } })).businessName;
+      expect((await request(app).get(`/api/v1/listings/${bizId}`)).body.data.provider.display_name).toBe(bizName);
     });
 
     it('detail, FAQ, dan ulasan publik menolak sub-kategori atau kategori nonaktif, sama dengan pencarian (H223)', async () => {

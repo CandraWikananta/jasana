@@ -45,6 +45,8 @@ export interface StorageMocks {
   upload: MockInstance;
   remove: MockInstance;
   sign: MockInstance;
+  /** Usulan D379: pemeriksaan foto jasa saat dicatat. Bawaannya JPEG 600 byte. */
+  readHead: MockInstance;
 }
 
 export function mockStorage(): StorageMocks {
@@ -54,6 +56,9 @@ export function mockStorage(): StorageMocks {
     sign: vi
       .spyOn(storage, 'createSignedUrl')
       .mockImplementation(async (bucket, path) => `https://storage.test/sign/${bucket}/${path}?token=t`),
+    readHead: vi
+      .spyOn(storage, 'readObjectHead')
+      .mockResolvedValue({ bytes: new Uint8Array(FILES.jpeg.subarray(0, 16)), size: 600 }),
   };
 }
 

@@ -89,14 +89,14 @@ export async function assertNoActiveMembership(
 
   const messages: Record<typeof context, string> = {
     APPLY_PROVIDER:
-      `Anda masih pekerja aktif ${where}. Satu orang hanya boleh punya satu keanggotaan aktif, ` +
-      'jadi mengundurkan diri lebih dulu sebelum membuka usaha sendiri.',
+      `Kamu masih pekerja aktif ${where}. Satu orang hanya boleh punya satu keanggotaan aktif, ` +
+      'jadi mengundurkan diri dulu sebelum membuka usaha sendiri.',
     APPROVE_PROVIDER:
       `Pemohon masih pekerja aktif ${where}. Satu orang hanya boleh punya satu keanggotaan aktif, ` +
       'dan pemilik usaha otomatis menjadi pekerja di usahanya sendiri.',
     APPLY_WORKER: active.isOwner
       ? 'Pemilik usaha tidak bisa sekaligus menjadi pekerja di usaha lain.'
-      : `Anda sudah menjadi pekerja aktif ${where}. Satu orang hanya boleh punya satu keanggotaan aktif.`,
+      : `Kamu sudah menjadi pekerja aktif ${where}. Satu orang hanya boleh punya satu keanggotaan aktif.`,
     APPROVE_WORKER:
       'Pelamar ini sudah bergabung ke usaha lain. Satu orang hanya boleh punya satu keanggotaan aktif.',
   };
@@ -171,7 +171,7 @@ export async function assertListingsOwnedBy(
     throw Errors.validation(
       invalid.map((id) => ({
         path: 'listing_ids',
-        message: `Listing ${id} bukan listing ${activeOnly ? 'aktif ' : ''}milik usaha ini`,
+        message: `Jasa ${id} bukan jasa ${activeOnly ? 'aktif ' : ''}milik usaha ini`,
       })),
     );
   }
@@ -209,7 +209,7 @@ export async function assertNoStrandedListings(
   if (stranded.length > 0) {
     throw new AppError(
       'LISTING_HAS_NO_WORKER',
-      'Pekerja ini satu-satunya yang terpetakan ke listing yang sedang tayang. Petakan pekerja lain lebih dulu.',
+      'Pekerja ini satu-satunya yang terpetakan ke jasa yang sedang tayang. Petakan pekerja lain lebih dulu.',
       {
         details: stranded.map((listing) => ({
           path: 'listing_id',

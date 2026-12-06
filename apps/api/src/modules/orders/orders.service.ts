@@ -26,13 +26,13 @@ import { getNumberSetting } from '../settings/settings.service';
 import { notifyUsers } from './order-notify';
 import { orderAmounts, priceOptions } from './order-pricing';
 import { withOrderTransaction } from './order-transition.service';
-import { ORDER_INCLUDE, redactForCrew, toHistoryDto, toOrderDto, type OrderDto } from './orders.mapper';
+import { ORDER_INCLUDE, redactForCrew, toHistoryDto, toOrderDto, type OrderDto, type OrderDtoSettings } from './orders.mapper';
+import { notAvailable } from './not-available';
 import type { CreateOrderBody, ListOrdersQuery } from './orders.schema';
 
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
 
-const notAvailable = (message: string) => new AppError('LISTING_NOT_AVAILABLE', message);
 /** Order baru belum punya id, jadi tidak ada order yang dikecualikan dari pemeriksaan bentrok. */
 const NO_ORDER = '00000000-0000-0000-0000-000000000000';
 
@@ -130,21 +130,24 @@ export async function createOrder(userId: string, body: CreateOrderBody): Promis
       optionPrices: { select: { attributeKey: true, optionValue: true, priceDelta: true, isOffered: true } },
     },
   });
-  if (!listing) throw Errors.notFound('Listing tidak ditemukan');
+  if (!listing) throw Errors.notFound('Jasa tidak ditemukan');
   // H223 (W4b): syarat yang sama dengan detail publik (ACTIVE_TAXONOMY_WHERE), dijawab 409 seperti sebab
   // "tidak tersedia" lain (D278, H164), karena jasanya masih ada dan bisa aktif lagi.
-  if (!taxonomyActive(listing.subcategory)) throw notAvailable('Jenis jasa ini sedang dinonaktifkan admin');
+  if (!taxonomyActive(listing.subcategory)) throw notAvailable('Jenis jasa ini sedang dinonaktifkan admin', 'TAXONOMY_INACTIVE');
 
   // D106 no. 1: pemilik dan pekerja usaha itu tidak memesan jasa usahanya sendiri.
   const insider = await prisma.providerWorker.findFirst({
     where: { userId, providerProfileId: listing.providerProfileId, membershipStatus: 'ACTIVE' },
     select: { id: true },
   });
-  if (insider) throw new AppError('FORBIDDEN_ACTOR', 'Tidak bisa memesan jasa usaha tempat Anda terdaftar');
+  if (insider) throw new AppError('FORBIDDEN_ACTOR', 'Tidak bisa memesan jasa usaha tempatmu terdaftar');
 
   const scheduled = body.booking_mode === 'SCHEDULED';
   if (scheduled ? !listing.supportsScheduled : !listing.supportsAvailableNow) {
-    throw notAvailable(scheduled ? 'Listing ini tidak menerima pemesanan terjadwal' : 'Listing ini tidak menerima pemesanan mendadak');
+    throw notAvailable(
+      scheduled ? 'Jasa ini tidak menerima pesanan Terjadwal' : 'Jasa ini tidak menerima pesanan Sekarang',
+      'MODE_NOT_SUPPORTED',
+    );
   }
 
   const location = await serviceLocation(userId, body);
@@ -155,7 +158,7 @@ export async function createOrder(userId: string, body: CreateOrderBody): Promis
     (!baseLatitude || !baseLongitude || !serviceRadiusKm ||
       haversineKm(location.lat, location.lng, baseLatitude.toNumber(), baseLongitude.toNumber()) > serviceRadiusKm.toNumber())
   ) {
-    throw notAvailable('Lokasi layanan di luar jangkauan penyedia ini');
+    throw notAvailable('Lokasi layanan di luar jangkauan penyedia ini', 'OUT_OF_RADIUS');
   }
 
   const [approvalHours, paymentWindow, feePercentage, availableNowMinutes, offerLimit] = await Promise.all([
@@ -185,7 +188,7 @@ export async function createOrder(userId: string, body: CreateOrderBody): Promis
   const defs = listing.subcategory.attributes.map((row) => ({ ...toDefinition(row), label: row.label }));
   const priced = priceOptions(defs, listing.optionPrices, body.selected_options);
   const durationMinutes = priced.optionDurationMinutes ?? listing.estimatedDurationMinutes;
-  if (!durationMinutes) throw notAvailable('Listing belum punya durasi pekerjaan');
+  if (!durationMinutes) throw notAvailable('Jasa belum punya durasi pekerjaan', 'NO_DURATION');
   const amounts = orderAmounts(listing.price, priced.optionsAmount, feePercentage);
 
   const orderId = await withOrderTransaction(async (tx, afterCommit) => {
@@ -198,7 +201,7 @@ export async function createOrder(userId: string, body: CreateOrderBody): Promis
           durationMinutes,
           offerLimit,
         );
-    if (!scheduled && recipients.length === 0) throw notAvailable('Tidak ada pekerja yang bisa datang sekarang');
+    if (!scheduled && recipients.length === 0) throw notAvailable('Tidak ada pekerja yang bisa datang sekarang', 'NO_WORKER_AVAILABLE');
 
     const order = await tx.order.create({
       data: {
@@ -227,8 +230,8 @@ export async function createOrder(userId: string, body: CreateOrderBody): Promis
     });
 
     if (scheduled) {
-      const emails = await notifyUsers(tx, [listing.providerProfile.userId], order, 'Order baru masuk',
-        `Ada order terjadwal baru untuk "${listing.title}". Terima atau tolak sebelum ${formatWita(responseDeadlineAt)}.`);
+      const emails = await notifyUsers(tx, [listing.providerProfile.userId], order, 'Pesanan baru masuk',
+        `Ada pesanan Terjadwal baru untuk "${listing.title}". Terima atau tolak sebelum ${formatWita(responseDeadlineAt)}.`);
       // H186: dashboard usaha ikut diperbarui realtime, pola order:offer ke room provider. Ringkasan saja,
       // klien tetap mengambil ulang daftar lewat REST (Socket.IO hanya pemicu).
       afterCommit(() =>
@@ -250,8 +253,8 @@ export async function createOrder(userId: string, body: CreateOrderBody): Promis
       data: recipients.map((w) => ({ orderId: order.id, workerId: w.id, distanceMeters: Math.round(w.km * 1000) })),
     });
     // D59: Socket.IO kanal utama, email pelengkap.
-    const emails = await notifyUsers(tx, recipients.map((w) => w.userId), order, 'Tawaran order sekarang',
-      `Ada order mendadak untuk "${listing.title}". Ambil sebelum ${formatWita(responseDeadlineAt)}.`, 'ORDER_STATUS',
+    const emails = await notifyUsers(tx, recipients.map((w) => w.userId), order, 'Tawaran pesanan Sekarang',
+      `Ada pesanan Sekarang untuk "${listing.title}". Ambil sebelum ${formatWita(responseDeadlineAt)}.`, 'ORDER_STATUS',
       // Usulan D369: dipaksa, termasuk pemilik-pekerja yang ditawari, karena tawaran diambil dari beranda pekerja.
       { role: 'OFFERED_WORKER' });
     const summary = {
@@ -273,12 +276,21 @@ export async function createOrder(userId: string, body: CreateOrderBody): Promis
   return getOrder(orderId);
 }
 
-export async function getOrder(orderId: string, crewOnly = false): Promise<OrderDto> {
-  const [row, reviewWindowDays] = await Promise.all([
-    prisma.order.findUniqueOrThrow({ where: { id: orderId }, include: ORDER_INCLUDE }),
+/** Dua findUnique setting di tick yang sama digabung Prisma menjadi satu kueri IN. */
+async function orderDtoSettings(): Promise<OrderDtoSettings> {
+  const [reviewWindowDays, verificationMaxAttempts] = await Promise.all([
     getNumberSetting('review_window_days'),
+    getNumberSetting('verification_max_attempts'),
   ]);
-  const dto = toOrderDto(row, reviewWindowDays);
+  return { reviewWindowDays, verificationMaxAttempts };
+}
+
+export async function getOrder(orderId: string, crewOnly = false): Promise<OrderDto> {
+  const [row, settings] = await Promise.all([
+    prisma.order.findUniqueOrThrow({ where: { id: orderId }, include: ORDER_INCLUDE }),
+    orderDtoSettings(),
+  ]);
+  const dto = toOrderDto(row, settings);
   return crewOnly ? redactForCrew(dto) : dto;
 }
 
@@ -324,15 +336,15 @@ export async function listOrders(userId: string, query: ListOrdersQuery): Promis
   }
   if (query.status) where = { AND: [where, { status: { in: query.status } }] };
 
-  const [[rows, total], reviewWindowDays] = await Promise.all([
+  const [[rows, total], settings] = await Promise.all([
     prisma.$transaction([
       prisma.order.findMany({ where, include: ORDER_INCLUDE, orderBy: { createdAt: 'desc' }, ...skipTake(query) }),
       prisma.order.count({ where }),
     ]),
-    getNumberSetting('review_window_days'),
+    orderDtoSettings(),
   ]);
   const items = rows.map((row) => {
-    const dto = toOrderDto(row, reviewWindowDays);
+    const dto = toOrderDto(row, settings);
     return crewOnly(row) ? redactForCrew(dto) : dto;
   });
   return { items, meta: pageMeta(query, total) };

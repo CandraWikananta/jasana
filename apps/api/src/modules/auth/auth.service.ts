@@ -340,7 +340,7 @@ export async function assertEmailVerified(userId: string): Promise<void> {
   if (!user.emailVerifiedAt) {
     throw new AppError(
       'EMAIL_NOT_VERIFIED',
-      'Verifikasi alamat email Anda terlebih dahulu untuk melanjutkan',
+      'Verifikasi alamat emailmu dulu untuk melanjutkan',
     );
   }
 }

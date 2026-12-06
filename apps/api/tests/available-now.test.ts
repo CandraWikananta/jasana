@@ -102,9 +102,9 @@ describe.skipIf(!hasTestDatabase)('order Available Now (6d)', () => {
       const deadline = new Date(order.response_deadline_at).getTime() - Date.now();
       expect(deadline).toBeGreaterThan(4 * MINUTE);
       expect(deadline).toBeLessThanOrEqual(5 * MINUTE);
-      expect(await prisma.notification.count({ where: { channel: 'EMAIL', referenceId: order.id, title: { startsWith: 'Tawaran order sekarang' } } })).toBe(3);
+      expect(await prisma.notification.count({ where: { channel: 'EMAIL', referenceId: order.id, title: { startsWith: 'Tawaran pesanan Sekarang' } } })).toBe(3);
       // Sandbox 10a: batas waktu di isi tawaran ditulis WITA.
-      const offer = await prisma.notification.findFirstOrThrow({ where: { channel: 'IN_APP', referenceId: order.id, title: { startsWith: 'Tawaran order sekarang' } } });
+      const offer = await prisma.notification.findFirstOrThrow({ where: { channel: 'IN_APP', referenceId: order.id, title: { startsWith: 'Tawaran pesanan Sekarang' } } });
       expect(offer.body).toContain(`Ambil sebelum ${formatWita(new Date(order.response_deadline_at))}.`);
     });
 

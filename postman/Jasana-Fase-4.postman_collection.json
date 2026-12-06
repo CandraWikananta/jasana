@@ -2162,16 +2162,15 @@
           "response": []
         },
         {
-          "name": "Signed URL di folder pemanggil",
+          "name": "Signed URL oleh akun bukan penyedia -> 403 (usulan D379)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 502) console.warn('Bucket listing-photos belum ada di Supabase Storage. Buat bucket publik itu di dashboard.');",
-                  "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
-                  "pm.environment.set('l4_file_url', pm.response.json().data.file_url);"
+                  "pm.test('Status 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('FORBIDDEN_ACTOR', function () { pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN_ACTOR'); });"
                 ]
               }
             }
@@ -2194,10 +2193,67 @@
               "bearer": [
                 {
                   "key": "token",
+                  "value": "{{lklien_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Signed URL di folder pemanggil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 502) console.warn('Bucket listing-photos belum ada di Supabase Storage. Buat bucket publik itu di dashboard.');",
+                  "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+                  "const signedData = pm.response.json().data;",
+                  "pm.test('Path berekstensi .jpg (usulan D379)', function () { pm.expect(signedData.file_url).to.match(/\\.jpg$/); });",
+                  "pm.environment.set('l4_file_url', signedData.file_url);",
+                  "pm.environment.set('l4_upload_url', signedData.upload_url);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/uploads/signed-url",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "uploads",
+                "signed-url"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
                   "value": "{{lbiz_token}}",
                   "type": "string"
                 }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content_type\": \"image/jpeg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []
@@ -2257,6 +2313,100 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Catat foto sebelum diunggah -> 422 (usulan D379)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/providers/me/listings/{{l4_biz_listing_id}}/photos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "providers",
+                "me",
+                "listings",
+                "{{l4_biz_listing_id}}",
+                "photos"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{lbiz_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file_url\": \"{{l4_file_url}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Unggah berkas ke signed URL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/jpeg"
+              },
+              {
+                "key": "x-upsert",
+                "value": "false"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": "files/ktp.jpg"
+              }
+            },
+            "url": {
+              "raw": "{{l4_upload_url}}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
         },
         {
           "name": "Catat foto dari signed URL",

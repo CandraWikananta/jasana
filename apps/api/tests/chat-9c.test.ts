@@ -211,16 +211,27 @@ describe.skipIf(!hasTestDatabase)('chatbot 9c', () => {
       expect((await prisma.chatSession.findUniqueOrThrow({ where: { id: s.id } })).userId).toBeNull();
     });
 
-    it('sudah diklaim 409 CHAT_SESSION_ALREADY_CLAIMED, termasuk oleh akun yang sama', async () => {
+    // Usulan D383 (H158): klaim ulang oleh pemiliknya idempoten, akun lain 409.
+    it('klaim ulang oleh akun yang sama 200 tanpa menulis ulang, akun lain 409 CHAT_SESSION_ALREADY_CLAIMED', async () => {
       const s = await guestSession();
       const [first, second] = [await newUser(), await newUser()];
-      expect((await claim(s, first)).status).toBe(200);
-      for (const user of [first, second]) {
-        const res = await claim(s, user);
-        expect(res.status).toBe(409);
-        expect(res.body.error.code).toBe('CHAT_SESSION_ALREADY_CLAIMED');
+      const claimed = await claim(s, first);
+      expect(claimed.status).toBe(200);
+      const before = await prisma.chatSession.findUniqueOrThrow({ where: { id: s.id } });
+
+      for (let i = 0; i < 2; i += 1) {
+        const again = await claim(s, first);
+        expect(again.status).toBe(200);
+        expect(again.body.data).toEqual(claimed.body.data);
       }
-      expect((await prisma.chatSession.findUniqueOrThrow({ where: { id: s.id } })).userId).toBe(first.id);
+      const after = await prisma.chatSession.findUniqueOrThrow({ where: { id: s.id } });
+      expect(after.claimedAt).toEqual(before.claimedAt);
+      expect(after.personalizationSnapshot).toEqual(before.personalizationSnapshot);
+
+      const res = await claim(s, second);
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('CHAT_SESSION_ALREADY_CLAIMED');
+      expect(after.userId).toBe(first.id);
     });
 
     it('sesi ENDED atau kedaluwarsa 409 CHAT_SESSION_ENDED, sesi tidak berubah', async () => {
@@ -277,6 +288,22 @@ describe.skipIf(!hasTestDatabase)('chatbot 9c', () => {
       const row = await prisma.chatSession.findUniqueOrThrow({ where: { id: s.id } });
       expect(row.claimedAt).toEqual(new Date(winner.body.data.claimed_at));
       expect([a.id, b.id]).toContain(row.userId);
+    });
+
+    // Usulan D383: dua tab akun yang sama mengklaim bersamaan, keduanya sukses.
+    it('dua klaim paralel oleh akun yang sama: keduanya 200 dengan sesi yang sama', async () => {
+      const s = await guestSession();
+      const user = await newUser();
+      let pending: Promise<request.Response[]> | undefined;
+      await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM chat_sessions WHERE id = ${s.id}::uuid FOR UPDATE`;
+        pending = Promise.all([claim(s, user), claim(s, user)]);
+        await waitForLockWaiters(2);
+      });
+      const results = await pending!;
+      expect(results.map((r) => r.status)).toEqual([200, 200]);
+      expect(results[0]!.body.data).toEqual(results[1]!.body.data);
+      expect((await prisma.chatSession.findUniqueOrThrow({ where: { id: s.id } })).userId).toBe(user.id);
     });
   });
 

@@ -20,7 +20,7 @@ function messageLimiter(): RequestHandler {
   const guest = limitPerIp({
     windowMs: 60 * 60 * 1000,
     limit: () => getNumberSetting('guest_chat_ip_hourly_limit'),
-    message: 'Terlalu banyak pesan chatbot dari jaringan ini, coba lagi nanti',
+    message: 'Terlalu banyak pesan ke Asisten Jasana dari jaringan ini, coba lagi nanti',
   });
   const registered = limitPerAccount(RATE_LIMITS.chatRegistered);
   return (req, res, next) => (req.user ? registered : guest)(req, res, next);

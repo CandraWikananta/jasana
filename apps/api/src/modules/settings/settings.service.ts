@@ -32,31 +32,31 @@ const spec = (value: number, min: number, max: number, description: string): Set
 
 /** Usulan D198. Seluruh nilai bilangan bulat. Urutan di sini = urutan GET /admin/settings. */
 export const SETTING_REGISTRY = {
-  platform_fee_percentage: spec(10, 0, 30, 'Komisi platform dari penyedia, persen. 0 berarti tanpa komisi'),
-  geolocation_radius_meters: spec(100, 10, 1000, 'Radius toleransi validasi kedatangan, meter'),
-  available_now_response_minutes: spec(5, 1, 60, 'SLA respons mode Available Now, menit'),
-  scheduled_approval_hours: spec(24, 1, 72, 'SLA respons mode Scheduled, jam'),
-  settlement_holding_hours: spec(24, 1, 168, 'Holding window escrow dan batas akhir membuka dispute, jam'),
-  payment_window_minutes: spec(10, 5, 120, 'Batas waktu bayar setelah order diterima, menit'),
+  platform_fee_percentage: spec(10, 0, 30, 'Komisi platform dari nilai pesanan, persen. 0 berarti tanpa komisi'),
+  geolocation_radius_meters: spec(100, 10, 1000, 'Jarak terjauh dari alamat pesanan saat pekerja menekan "Saya sudah sampai", meter'),
+  available_now_response_minutes: spec(5, 1, 60, 'Waktu pekerja untuk mengambil tawaran pesanan Sekarang, menit'),
+  scheduled_approval_hours: spec(24, 1, 72, 'Waktu usaha untuk menerima atau menolak pesanan Terjadwal, jam'),
+  settlement_holding_hours: spec(24, 1, 168, 'Masa dana ditahan setelah pesanan selesai, sekaligus batas mengajukan komplain, jam'),
+  payment_window_minutes: spec(10, 5, 120, 'Batas waktu bayar sejak pesanan diterima usaha, menit'),
   verification_max_attempts: spec(5, 3, 10, 'Batas percobaan kode verifikasi'),
-  verification_lockout_minutes: spec(15, 1, 1440, 'Durasi lockout setelah batas percobaan terlampaui, menit'),
-  available_now_offer_limit: spec(5, 1, 20, 'Jumlah pekerja yang ditawari satu order mendadak'),
-  worker_presence_timeout_minutes: spec(10, 1, 60, 'Toleransi putus sinyal sebelum pekerja dianggap offline, menit'),
-  schedule_conflict_buffer_minutes: spec(30, 0, 240, 'Jeda perjalanan antar order Scheduled, menit'),
-  email_retry_max_attempts: spec(3, 0, 10, 'Percobaan ulang cron untuk email gagal, di luar pengiriman pertama. 0 mematikan retry'),
-  guest_chat_message_limit: spec(20, 1, 200, 'Batas pesan per sesi chatbot tamu'),
-  guest_chat_ip_hourly_limit: spec(50, 1, 1000, 'Batas pesan chatbot per alamat IP per jam'),
-  guest_chat_daily_global_limit: spec(250, 1, 500, 'Rem darurat seluruh chatbot tamu per hari kalender WITA'),
-  guest_chat_session_hours: spec(24, 1, 168, 'Masa berlaku sesi chat tamu, jam'),
-  listing_faq_max_items: spec(10, 1, 30, 'Batas butir FAQ aktif per listing'),
-  order_message_max_length: spec(2000, 100, 2000, 'Batas panjang satu pesan dalam order, karakter. Maksimal mengikuti CHECK basis data'),
+  verification_lockout_minutes: spec(15, 1, 1440, 'Lama kode verifikasi dikunci setelah batas percobaan terlampaui, menit'),
+  available_now_offer_limit: spec(5, 1, 20, 'Banyaknya pekerja yang menerima tawaran untuk satu pesanan Sekarang'),
+  worker_presence_timeout_minutes: spec(10, 1, 60, 'Tanpa kabar selama ini, pekerja dianggap tidak siap terima pesanan, menit'),
+  schedule_conflict_buffer_minutes: spec(30, 0, 240, 'Jeda perjalanan satu pekerja di antara dua pesanan Terjadwal, menit'),
+  email_retry_max_attempts: spec(3, 0, 10, 'Kirim ulang email gagal di luar pengiriman pertama. 0 mematikan kirim ulang'),
+  guest_chat_message_limit: spec(20, 1, 200, 'Batas pertanyaan tamu ke Asisten Jasana per percakapan'),
+  guest_chat_ip_hourly_limit: spec(50, 1, 1000, 'Batas pertanyaan ke Asisten Jasana per alamat IP per jam'),
+  guest_chat_daily_global_limit: spec(250, 1, 500, 'Rem darurat seluruh tamu Asisten Jasana per hari kalender WITA'),
+  guest_chat_session_hours: spec(24, 1, 168, 'Masa berlaku percakapan tamu dengan Asisten Jasana, jam'),
+  listing_faq_max_items: spec(10, 1, 30, 'Batas FAQ aktif per jasa'),
+  order_message_max_length: spec(2000, 100, 2000, 'Batas panjang satu Pesan di dalam pesanan, karakter'),
   order_message_rate_per_minute: spec(20, 1, 120, 'Batas pesan per menit per pengirim'),
-  review_window_days: spec(14, 1, 90, 'Batas memberi review sejak completed_at, hari'),
-  kyc_document_max_size_mb: spec(5, 1, 10, 'Batas ukuran satu dokumen e-KYC, MB'),
-  dispute_evidence_max_size_mb: spec(5, 1, 10, 'Batas ukuran satu bukti dispute, MB'),
-  orphan_upload_cleanup_hours: spec(24, 3, 168, 'Umur berkas tanpa baris basis data sebelum dibersihkan cron, jam'),
-  withdrawal_min_amount: spec(50000, 10000, 10000000, 'Nominal minimum satu pengajuan withdrawal, rupiah'),
-  withdrawal_admin_fee: spec(6500, 0, 50000, 'Admin fee flat per pengajuan withdrawal, rupiah. Harus lebih kecil dari withdrawal_min_amount'),
+  review_window_days: spec(14, 1, 90, 'Batas memberi ulasan sejak pesanan selesai, hari'),
+  kyc_document_max_size_mb: spec(5, 1, 10, 'Batas ukuran satu berkas verifikasi identitas usaha, MB'),
+  dispute_evidence_max_size_mb: spec(5, 1, 10, 'Batas ukuran satu berkas bukti komplain, MB'),
+  orphan_upload_cleanup_hours: spec(24, 3, 168, 'Umur foto jasa yang diunggah tapi tidak pernah dicatat sebelum dihapus, jam'),
+  withdrawal_min_amount: spec(50000, 10000, 10000000, 'Nominal terkecil satu pengajuan pencairan, rupiah'),
+  withdrawal_admin_fee: spec(6500, 0, 50000, 'Biaya admin per pencairan, rupiah. Harus lebih kecil dari minimum pencairan'),
 } as const satisfies Record<string, SettingSpec>;
 
 export type NumericSettingKey = keyof typeof SETTING_REGISTRY;
@@ -202,7 +202,7 @@ export async function updateSettings(adminId: string, patch: SettingsPatch): Pro
         throw Errors.validation([
           {
             path,
-            message: `withdrawal_admin_fee (${after('withdrawal_admin_fee')}) harus lebih kecil dari withdrawal_min_amount (${after('withdrawal_min_amount')})`,
+            message: `Biaya admin pencairan (${after('withdrawal_admin_fee')}) harus lebih kecil dari minimum pencairan (${after('withdrawal_min_amount')})`,
           },
         ]);
       }
@@ -222,7 +222,7 @@ export async function updateSettings(adminId: string, patch: SettingsPatch): Pro
       if (faqLimit < most) {
         throw new AppError(
           'SETTING_CONFLICTS_WITH_DATA',
-          `listing_faq_max_items tidak boleh di bawah ${most}, jumlah FAQ aktif terbanyak pada satu listing saat ini`,
+          `Batas FAQ per jasa tidak boleh di bawah ${most}, jumlah FAQ aktif terbanyak pada satu jasa saat ini`,
           { details: [{ path: 'listing_faq_max_items', message: `Minimal ${most}` }] },
         );
       }

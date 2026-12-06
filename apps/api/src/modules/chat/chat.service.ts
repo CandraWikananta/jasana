@@ -223,11 +223,16 @@ export async function listMessages(id: string, identity: ChatIdentity, page: Pag
 
 const alreadyClaimed = () => new AppError('CHAT_SESSION_ALREADY_CLAIMED', 'Sesi chat ini sudah diklaim');
 
-/** POST /chat/sessions/:id/claim (H68, D155, usulan D170). */
+/**
+ * POST /chat/sessions/:id/claim (H68, D155, usulan D170). Klaim ulang oleh akun
+ * pemiliknya sendiri idempoten: 200 dengan sesi apa adanya, tanpa menulis ulang
+ * snapshot (usulan D383, H158). Akun lain tetap 409.
+ */
 export async function claimSession(id: string, userId: string, guestToken: string): Promise<ChatSessionDto> {
   const where = { id, guestToken: hashToken(guestToken) };
   const session = await prisma.chatSession.findFirst({ where });
   if (!session) throw Errors.notFound('Sesi chat tidak ditemukan');
+  if (session.userId === userId) return toSessionDto(session);
   if (session.userId !== null) throw alreadyClaimed();
   const now = new Date();
   if (session.status === 'ENDED' || (session.expiresAt !== null && session.expiresAt <= now)) throw ended();
@@ -240,7 +245,9 @@ export async function claimSession(id: string, userId: string, guestToken: strin
     data: { userId, claimedAt: now, expiresAt: null, personalizationSnapshot: snapshotJson(snapshot) },
   });
   if (count === 0) {
-    const current = await prisma.chatSession.findUniqueOrThrow({ where: { id }, select: { userId: true } });
+    const current = await prisma.chatSession.findUniqueOrThrow({ where: { id } });
+    // Kalah balapan dengan klaim akun yang sama (dua tab): tetap sukses.
+    if (current.userId === userId) return toSessionDto(current);
     throw current.userId !== null ? alreadyClaimed() : ended();
   }
   return toSessionDto(await prisma.chatSession.findUniqueOrThrow({ where: { id } }));

@@ -529,7 +529,7 @@ describe.skipIf(!hasTestDatabase)('sengketa (8d)', () => {
       const orderId = await orderAt('COMPLETED');
       await due(orderId);
       await prisma.dispute.create({ data: { orderId, raisedByUserId: w.client.id, raisedByRole: 'CLIENT', category: 'OTHER', description: 'langsung' } });
-      await expect(withOrderTransaction((tx, afterCommit) => settleOrder(tx, afterCommit, orderId))).rejects.toThrow('sedang dalam sengketa');
+      await expect(withOrderTransaction((tx, afterCommit) => settleOrder(tx, afterCommit, orderId))).rejects.toThrow('sedang dalam proses komplain');
       expect((await orderOf(orderId)).status).toBe('COMPLETED');
       expect((await ledger(orderId)).map((r) => r.type)).toEqual(['ESCROW_HOLD']);
     });

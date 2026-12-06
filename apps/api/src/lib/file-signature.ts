@@ -46,3 +46,30 @@ export function detectFileType(buffer: Uint8Array): DetectedFileType | null {
   }
   return null;
 }
+
+/** Jenis foto jasa yang diterima bucket `listing-photos` (D80, usulan D379). */
+export type ImageMimeType = 'image/jpeg' | 'image/png' | 'image/webp';
+
+export interface DetectedImageType {
+  mime: ImageMimeType;
+  extension: 'jpg' | 'png' | 'webp';
+}
+
+const RIFF = [0x52, 0x49, 0x46, 0x46];
+const WEBP = [0x57, 0x45, 0x42, 0x50];
+
+/**
+ * Pengenal foto jasa dari magic bytes. Terpisah dari `detectFileType`, karena
+ * KYC menerima PDF dan tidak menerima WebP, sedangkan foto jasa kebalikannya.
+ * Butuh 12 byte pertama.
+ */
+export function detectImageType(buffer: Uint8Array): DetectedImageType | null {
+  const detected = detectFileType(buffer);
+  if (detected?.mime === 'image/jpeg') return { mime: 'image/jpeg', extension: 'jpg' };
+  if (detected?.mime === 'image/png') return { mime: 'image/png', extension: 'png' };
+  // WebP: "RIFF" <4 byte ukuran> "WEBP".
+  if (buffer.length >= 12 && RIFF.every((b, i) => buffer[i] === b) && WEBP.every((b, i) => buffer[8 + i] === b)) {
+    return { mime: 'image/webp', extension: 'webp' };
+  }
+  return null;
+}
