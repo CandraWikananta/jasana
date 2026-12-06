@@ -366,6 +366,18 @@ enum NotificationType {
   @@map("notification_type")
 }
 
+/// Usulan D369 (W9a). Peran penerima saat notifikasi dibuat, untuk menentukan halaman tujuannya.
+/// OFFERED_WORKER: pekerja yang ditawari order Sekarang (tawaran dan toggle yang dimatikan).
+enum NotificationRecipientRole {
+  CLIENT
+  PROVIDER
+  WORKER
+  OFFERED_WORKER
+  ADMIN
+
+  @@map("notification_recipient_role")
+}
+
 /// D58. Email adalah kanal pelengkap. Untuk Available Now yang SLA-nya
 /// 5 menit, kanal utamanya tetap Socket.IO.
 enum NotificationChannel {
@@ -1813,6 +1825,8 @@ model Notification {
   body          String?
   referenceType String?              @map("reference_type") @db.VarChar(30)
   referenceId   String?              @map("reference_id") @db.Uuid
+  /// Usulan D369. Hanya baris IN_APP. Null untuk baris EMAIL dan baris sebelum W9a (tanpa backfill).
+  recipientRole NotificationRecipientRole? @map("recipient_role")
   isRead        Boolean              @default(false) @map("is_read")
   readAt        DateTime?            @map("read_at") @db.Timestamptz(6)
   /// Hanya untuk channel EMAIL.

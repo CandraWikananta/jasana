@@ -201,7 +201,9 @@ describe.skipIf(!hasTestDatabase)('withdrawal (8b)', () => {
 
     const notes = await prisma.notification.findMany({ where: { channel: 'EMAIL', referenceId: id } });
     expect(notes).toHaveLength(1);
-    expect(notes[0]).toMatchObject({ userId: w.owner.id, type: 'WITHDRAWAL', referenceType: 'withdrawal' });
+    expect(notes[0]).toMatchObject({ userId: w.owner.id, type: 'WITHDRAWAL', referenceType: 'withdrawal', recipientRole: null });
+    // Usulan D369: baris IN_APP pasangannya untuk pemilik usaha.
+    expect(await prisma.notification.findFirstOrThrow({ where: { channel: 'IN_APP', referenceId: id } })).toMatchObject({ userId: w.owner.id, recipientRole: 'PROVIDER' });
     expect(notes[0]!.body).toContain('Nama rekening tidak sesuai');
     expect(notes[0]!.body).toContain('sudah dikembalikan');
 

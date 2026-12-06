@@ -282,6 +282,7 @@ async function rejectPendingApplications(
         type: 'WORKER_APPLICATION',
         referenceType: 'provider_worker',
         referenceId: row.id,
+        recipientRole: 'WORKER',
         ...workerApplicationDecisionEmail(row.user.fullName, businessName ?? 'usaha tersebut', false, reason),
       })),
     );

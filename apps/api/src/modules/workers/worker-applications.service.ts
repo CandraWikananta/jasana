@@ -110,6 +110,7 @@ export async function applyAsWorker(
         type: 'WORKER_APPLICATION',
         referenceType: 'provider_worker',
         referenceId: created.id,
+        recipientRole: 'PROVIDER',
         ...workerApplicationReceivedEmail(provider.user.fullName, applicant.fullName),
       })),
     );
@@ -186,6 +187,7 @@ export async function approveApplication(
           type: 'WORKER_APPLICATION',
           referenceType: 'provider_worker',
           referenceId: workerId,
+          recipientRole: 'WORKER',
           ...workerApplicationDecisionEmail(
             worker.user.fullName,
             profile.businessName ?? 'usaha tersebut',
@@ -244,6 +246,7 @@ export async function rejectApplication(
         type: 'WORKER_APPLICATION',
         referenceType: 'provider_worker',
         referenceId: workerId,
+        recipientRole: 'WORKER',
         ...workerApplicationDecisionEmail(
           worker.user.fullName,
           worker.providerProfile.businessName ?? 'usaha tersebut',

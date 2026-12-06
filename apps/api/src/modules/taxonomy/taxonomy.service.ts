@@ -380,6 +380,7 @@ export async function decideRequest(
           type: 'TAXONOMY_REQUEST',
           referenceType: 'taxonomy_request',
           referenceId: requestId,
+          recipientRole: 'PROVIDER',
           ...content,
         })),
       );

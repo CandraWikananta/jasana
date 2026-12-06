@@ -107,8 +107,11 @@ export async function createReview(access: OrderAccess, body: CreateReviewBody):
       type: 'REVIEW',
       title: `Ulasan baru (${order.orderNumber})`,
       body: `Client memberi rating ${body.rating} untuk "${order.snapshotListingTitle}".`,
-      referenceType: 'review',
-      referenceId: review.id,
+      // Usulan D370: merujuk order (satu ulasan per order), karena frontend tidak bisa mencari order dari id
+      // ulasan. Aman untuk retry email: notifikasi ulasan hanya in-app.
+      referenceType: 'order',
+      referenceId: order.id,
+      recipientRole: 'PROVIDER',
     });
     afterCommit(() => void dispatchNotifications(outgoing));
     return toReviewDto(review);
@@ -132,7 +135,7 @@ export async function replyToReview(provider: ProviderContext, reviewId: string,
     // Milik penyedia lain dibalas 404 yang sama, supaya keberadaannya tidak bocor.
     const review = await tx.review.findFirst({
       where: { id: reviewId, providerProfileId: provider.id },
-      select: { clientId: true, order: { select: { orderNumber: true } } },
+      select: { clientId: true, order: { select: { id: true, orderNumber: true } } },
     });
     if (!review) throw Errors.notFound('Ulasan tidak ditemukan');
     const { count } = await tx.review.updateMany({
@@ -146,8 +149,9 @@ export async function replyToReview(provider: ProviderContext, reviewId: string,
       type: 'REVIEW',
       title: `Balasan ulasan (${review.order.orderNumber})`,
       body: 'Penyedia membalas ulasan Anda.',
-      referenceType: 'review',
-      referenceId: reviewId,
+      referenceType: 'order', // usulan D370
+      referenceId: review.order.id,
+      recipientRole: 'CLIENT',
     });
     afterCommit(() => void dispatchNotifications(outgoing));
     return toReviewDto(await tx.review.findUniqueOrThrow({ where: { id: reviewId }, select: OWN_SELECT }));

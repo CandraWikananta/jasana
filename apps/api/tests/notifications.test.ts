@@ -5,6 +5,7 @@
  *   tabel event: T1, T12 (email saja), pendamping (in-app saja), akun (email saja)
  *   GET /notifications, PATCH /:id/read, PATCH /read-all hanya untuk IN_APP milik pemanggil
  *   pemeriksa notifikasi pesan belum dibaca untuk 10b
+ *   peran penerima recipient_role (W9a, usulan D369)
  */
 
 import { randomUUID } from 'node:crypto';
@@ -15,8 +16,10 @@ import { createApp } from '../src/app';
 import { formatWita } from '../src/lib/wita';
 import { recordNotification } from '../src/modules/notifications/email-outbox';
 import { hasUnreadMessageNotification } from '../src/modules/notifications/notifications.service';
+import { recipientRoleFor } from '../src/modules/orders/order-notify';
+import { presence } from '../src/realtime/presence';
 import { captureEmails, hasTestDatabase, registerUser, resetDatabase } from './helpers/integration';
-import { RENON, acceptedScheduledOrder, auth, newUser, newWorld, paidScheduledOrder, type User, type World } from './helpers/orders';
+import { RENON, acceptedScheduledOrder, auth, completedOrder, newUser, newWorld, paidScheduledOrder, type User, type World } from './helpers/orders';
 
 const app = createApp();
 const inApp = (userId: string, extra: object = {}) => prisma.notification.count({ where: { channel: 'IN_APP', userId, ...extra } });
@@ -34,6 +37,7 @@ describe.skipIf(!hasTestDatabase)('notifikasi in-app (10a)', () => {
   describe('recordNotification', () => {
     const input = (userId: string) => ({
       userId, type: 'KYC' as NotificationType, title: 'Judul', body: 'Isi', referenceType: 'provider_profile', referenceId: randomUUID(),
+      recipientRole: 'PROVIDER' as const,
     });
 
     it('menulis IN_APP dan EMAIL di transaksi yang sama, rollback menghapus keduanya', async () => {
@@ -117,6 +121,97 @@ describe.skipIf(!hasTestDatabase)('notifikasi in-app (10a)', () => {
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       expect(await inApp(w.w3.id, crewNote)).toBe(1);
       expect(await inApp(w.owner.id, crewNote)).toBe(1);
+    });
+  });
+
+  describe('peran penerima (usulan D369)', () => {
+    let w: World;
+    beforeEach(async () => {
+      w = await newWorld();
+      presence.reset();
+    });
+
+    const roleOf = async (userId: string, orderId: string, title: string) =>
+      (await prisma.notification.findFirstOrThrow({ where: { channel: 'IN_APP', userId, referenceId: orderId, title: { startsWith: title } } })).recipientRole;
+
+    it('recordNotification menulis peran ke IN_APP dan payload socket, baris EMAIL tetap null', async () => {
+      const user = await newUser();
+      const out = await prisma.$transaction((tx) =>
+        recordNotification(tx, {
+          userId: user.id, type: 'KYC', title: 'Judul', body: 'Isi', referenceType: 'provider_profile', referenceId: randomUUID(),
+          recipientRole: 'PROVIDER', email: { to: 'a@uji.test', subject: 's', text: 't' },
+        }),
+      );
+      // Payload notification:new memakai DTO yang sama dengan GET /notifications.
+      expect(out.find((o) => 'dto' in o)).toMatchObject({ dto: { recipient_role: 'PROVIDER' } });
+      expect(await prisma.notification.findFirstOrThrow({ where: { userId: user.id, channel: 'EMAIL' } })).toMatchObject({ recipientRole: null });
+      const res = await request(app).get('/api/v1/notifications').set(...auth(user));
+      expect(res.body.data[0]).toMatchObject({ recipient_role: 'PROVIDER' });
+    });
+
+    it('T1: client CLIENT, pemilik PROVIDER, penanggung jawab WORKER, pendamping WORKER', async () => {
+      const { id } = await acceptedScheduledOrder(app, w, { crew: [w.w3] });
+      expect(await roleOf(w.client.id, id, 'Order diterima')).toBe('CLIENT');
+      expect(await roleOf(w.owner.id, id, 'Order diterima')).toBe('PROVIDER');
+      expect(await roleOf(w.w2.id, id, 'Order diterima')).toBe('WORKER');
+      expect(await roleOf(w.owner.id, id, 'Order baru masuk')).toBe('PROVIDER');
+      expect(await roleOf(w.w3.id, id, 'Anda ditambahkan sebagai pendamping')).toBe('WORKER');
+    });
+
+    it('pemilik yang juga penanggung jawab: satu baris, PROVIDER sebelum lapangan, WORKER saat PAID', async () => {
+      const { id } = await paidScheduledOrder(app, w, { assigned: w.owner });
+      const accepted = await prisma.notification.findMany({ where: { channel: 'IN_APP', userId: w.owner.id, referenceId: id, title: { startsWith: 'Order diterima' } } });
+      expect(accepted.map((n) => n.recipientRole)).toEqual(['PROVIDER']);
+      // Status dibaca SESUDAH transisi T5 (effects menerima baris lama): aksi lapangan hanya di area pekerja (D328).
+      expect(await roleOf(w.owner.id, id, 'Pembayaran berhasil')).toBe('WORKER');
+      expect(await roleOf(w.client.id, id, 'Pembayaran berhasil')).toBe('CLIENT');
+    });
+
+    it('tawaran Sekarang: OFFERED_WORKER untuk semua penerima, termasuk pemilik-pekerja', async () => {
+      for (const x of [w.owner, w.w2, w.w3]) presence.connect(x.workerId);
+      const res = await request(app).post('/api/v1/orders').set(...auth(w.client)).send({
+        listing_id: w.listingId, booking_mode: 'AVAILABLE_NOW', location_source: 'SAVED_ADDRESS', address_id: w.addressId,
+        selected_options: { durasi_liputan: '2 Jam' },
+      });
+      expect(res.status, JSON.stringify(res.body)).toBe(201);
+      const offers = await prisma.notification.findMany({
+        where: { channel: 'IN_APP', referenceId: res.body.data.id, title: { startsWith: 'Tawaran order sekarang' } },
+      });
+      expect(offers).toHaveLength(3);
+      expect(new Set(offers.map((n) => n.recipientRole))).toEqual(new Set(['OFFERED_WORKER']));
+    });
+
+    it('komplain dibuka: admin ADMIN, pihak lawan PROVIDER', async () => {
+      const admin = await newUser({ admin: true });
+      const { id } = await completedOrder(app, w);
+      const opened = await request(app).post(`/api/v1/orders/${id}/disputes`).set(...auth(w.client))
+        .send({ category: 'POOR_QUALITY', description: 'Hasil foto buram' });
+      expect(opened.status, JSON.stringify(opened.body)).toBe(201);
+      expect(await roleOf(admin.id, id, 'Komplain dibuka')).toBe('ADMIN');
+      expect(await roleOf(w.owner.id, id, 'Komplain dibuka')).toBe('PROVIDER');
+    });
+  });
+
+  describe('recipientRoleFor', () => {
+    const p = { status: 'ACCEPTED' as const, clientId: 'c', ownerUserId: 'o', assigneeUserId: 'a' };
+    const user = (id: string, role = 'CLIENT') => ({ id, role });
+
+    it('urutan client, pemilik, penanggung jawab, admin, lalu cadangan', () => {
+      expect(recipientRoleFor(user('c'), p, 'WORKER')).toBe('CLIENT');
+      expect(recipientRoleFor(user('o'), p, 'WORKER')).toBe('PROVIDER');
+      expect(recipientRoleFor(user('a'), p, 'WORKER')).toBe('WORKER');
+      expect(recipientRoleFor(user('x', 'ADMIN'), p, 'WORKER')).toBe('ADMIN');
+      expect(recipientRoleFor(user('x'), p, 'WORKER')).toBe('WORKER');
+      expect(recipientRoleFor(user('x'), { ...p, assigneeUserId: null }, 'OFFERED_WORKER')).toBe('OFFERED_WORKER');
+    });
+
+    it('pemilik yang juga penanggung jawab: WORKER hanya di status lapangan', () => {
+      const self = { ...p, assigneeUserId: 'o' };
+      const field = ['PAID', 'ON_THE_WAY', 'ARRIVED', 'IN_PROGRESS', 'AWAITING_VERIFICATION'] as const;
+      for (const status of field) expect(recipientRoleFor(user('o'), { ...self, status }, 'WORKER')).toBe('WORKER');
+      for (const status of ['PENDING_ACCEPTANCE', 'ACCEPTED', 'COMPLETED', 'SETTLED', 'CANCELLED', 'DISPUTED', 'REFUNDED'] as const) {
+        expect(recipientRoleFor(user('o'), { ...self, status }, 'WORKER')).toBe('PROVIDER');
+      }
     });
   });
 

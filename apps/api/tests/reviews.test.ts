@@ -75,7 +75,8 @@ describe.skipIf(!hasTestDatabase)('review (10b)', () => {
     expect(res.body.data).toMatchObject({ order_id: id, listing_id: w.listingId, rating: 4, comment: 'Rapi dan tepat waktu', is_visible: true, provider_reply: null });
     expect(await cache()).toEqual({ listing: [4, 1], provider: [4, 1] });
     const notes = await prisma.notification.findMany({ where: { type: 'REVIEW' } });
-    expect(notes).toEqual([expect.objectContaining({ userId: w.owner.id, channel: 'IN_APP', referenceType: 'review', referenceId: res.body.data.id })]);
+    // Usulan D370: merujuk order, bukan ulasan, supaya frontend bisa menautkannya. Usulan D369: peran PROVIDER.
+    expect(notes).toEqual([expect.objectContaining({ userId: w.owner.id, channel: 'IN_APP', referenceType: 'order', referenceId: id, recipientRole: 'PROVIDER' })]);
   });
 
   it('hanya client: pemilik dan penanggung jawab 403, orang luar 403', async () => {
@@ -166,7 +167,7 @@ describe.skipIf(!hasTestDatabase)('review (10b)', () => {
     expect(second.status).toBe(409);
     expect(second.body.error.code).toBe('REVIEW_ALREADY_REPLIED');
     expect((await prisma.review.findUniqueOrThrow({ where: { id: reviewId } })).providerReply).toBe('Terima kasih');
-    expect(await prisma.notification.count({ where: { userId: w.client.id, type: 'REVIEW', channel: 'IN_APP', referenceId: reviewId } })).toBe(1);
+    expect(await prisma.notification.count({ where: { userId: w.client.id, type: 'REVIEW', channel: 'IN_APP', referenceType: 'order', referenceId: id, recipientRole: 'CLIENT' } })).toBe(1);
     expect((await reply(reviewId, w.owner, 'x'.repeat(1001))).status).toBe(422);
   });
 

@@ -7,6 +7,8 @@ export interface NotificationDto {
   body: string | null;
   reference_type: string | null;
   reference_id: string | null;
+  /** Usulan D369: peran penerima saat notifikasi dibuat. Null untuk baris sebelum W9a. */
+  recipient_role: Notification['recipientRole'];
   is_read: boolean;
   read_at: string | null;
   created_at: string;
@@ -21,6 +23,7 @@ export function toNotificationDto(row: Notification): NotificationDto {
     body: row.body,
     reference_type: row.referenceType,
     reference_id: row.referenceId,
+    recipient_role: row.recipientRole,
     is_read: row.isRead,
     read_at: row.readAt?.toISOString() ?? null,
     created_at: row.createdAt.toISOString(),

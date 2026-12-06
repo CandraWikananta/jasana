@@ -101,7 +101,7 @@ async function notifyNewCrew(tx: Tx, afterCommit: AfterCommit, order: Order, wor
   if (workerIds.length === 0) return;
   const workers = await tx.providerWorker.findMany({ where: { id: { in: workerIds } }, select: { userId: true } });
   const outgoing = await notifyUsers(tx, workers.map((w) => w.userId), order, 'Anda ditambahkan sebagai pendamping',
-    `Anda menjadi pendamping untuk order ini, terjadwal ${order.scheduledAt ? formatWita(order.scheduledAt) : '-'}.`, 'ORDER_STATUS', { email: false });
+    `Anda menjadi pendamping untuk order ini, terjadwal ${order.scheduledAt ? formatWita(order.scheduledAt) : '-'}.`, 'ORDER_STATUS', { email: false, role: 'WORKER' });
   afterCommit(() => void dispatchNotifications(outgoing));
 }
 

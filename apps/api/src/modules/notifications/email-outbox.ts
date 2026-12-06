@@ -22,7 +22,7 @@
  * (resend-verification, forgot-password), yang membuat token baru.
  */
 
-import type { NotificationType, Prisma } from '@jasana/database';
+import type { NotificationRecipientRole, NotificationType, Prisma } from '@jasana/database';
 import { prisma } from '@jasana/database';
 import { mailer } from '../../lib/mailer';
 import { logger } from '../../lib/logger';
@@ -88,6 +88,12 @@ export interface RecordNotificationInput {
   body: string;
   referenceType: string;
   referenceId: string;
+  /**
+   * Usulan D369: peran penerima saat event terjadi, dipakai frontend untuk memilih halaman tujuan
+   * (pesanan pelanggan, pesanan usaha, tugas, tawaran, atau antrean admin). Wajib, supaya pemanggil
+   * baru terpaksa memutuskannya. Hanya ditulis ke baris IN_APP.
+   */
+  recipientRole: NotificationRecipientRole;
   /** Diisi kalau event ini juga dikirim lewat email (tabel event D178). */
   email?: { to: string; subject: string; text: string };
   /** `false` untuk event yang hanya email, misalnya T12 Pekerjaan dimulai. */
@@ -104,10 +110,10 @@ export async function recordNotification(
   input: RecordNotificationInput,
 ): Promise<Outgoing[]> {
   const out: Outgoing[] = [];
-  const { userId, type, title, body, referenceType, referenceId } = input;
+  const { userId, type, title, body, referenceType, referenceId, recipientRole } = input;
   if (input.inApp !== false) {
     const row = await tx.notification.create({
-      data: { userId, type, channel: 'IN_APP', title, body, referenceType, referenceId },
+      data: { userId, type, channel: 'IN_APP', title, body, referenceType, referenceId, recipientRole },
     });
     out.push({ userId, dto: toNotificationDto(row) });
   }
@@ -171,7 +177,12 @@ export async function settleDeliveries(): Promise<void> {
 /** Bentuk singkat untuk pemanggil yang sudah punya template email lengkap (title, body, subject, text). */
 export function recordNotificationWithEmail(
   tx: Prisma.TransactionClient,
-  input: RecordEmailInput & { type: NotificationType; referenceType: string; referenceId: string },
+  input: RecordEmailInput & {
+    type: NotificationType;
+    referenceType: string;
+    referenceId: string;
+    recipientRole: NotificationRecipientRole;
+  },
 ): Promise<Outgoing[]> {
   const { to, subject, text, ...rest } = input;
   return recordNotification(tx, { ...rest, email: { to, subject, text } });
