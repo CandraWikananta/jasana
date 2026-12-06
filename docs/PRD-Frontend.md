@@ -225,7 +225,7 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/kategori/[id]` | S | `GET /categories/:id/subcategories`, `GET /listings?category_id=` | |
 | `/cari` | K | `GET /listings`, `GET /subcategories/:id/attributes` | Butuh geolokasi browser, jadi Client Component |
 | `/listing/[id]` | S + K | `GET /listings/:id`, `GET /listings/:id/reviews`, `GET /listings/:id/faqs` | Metadata halaman dari judul listing |
-| `/penyedia/[id]` | S + K | `GET /providers/:id` | Tombol "Lamar jadi pekerja di sini" |
+| `/penyedia/[id]` | S + K | `GET /providers/:id`, `POST /providers/:id/worker-applications` | Tombol "Lamar jadi pekerja di sini" membuka Sheet lamaran, `?lamar=1` membukanya otomatis setelah masuk (D365) |
 | `/asisten` | K | `/chat/*` | Versi layar penuh dari widget Asisten |
 
 #### Autentikasi
@@ -262,9 +262,9 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/usaha/pesanan`, `/usaha/pesanan/[id]` | `GET /orders`, `POST /orders/:id/accept`, `/reject`, `PATCH /orders/:id/assignment`, `PUT /orders/:id/crew` | |
 | `/usaha/jasa` | `GET /providers/me/listings` | Termasuk DRAFT dan INACTIVE (D91) |
 | `/usaha/jasa/baru`, `/usaha/jasa/[id]` | `POST`, `GET`, `PATCH /providers/me/listings[/:id]`, `PUT .../option-prices`, `POST` dan `DELETE .../photos`, `PUT .../photos/order` (D356), `PUT .../faqs`, `PUT .../workers` | Editor bertahap dengan simpan per bagian (Bagian 5.9, D358) |
-| `/usaha/pekerja` | `GET /providers/me/workers` dan aksinya | Hanya BUSINESS. INDIVIDUAL melihat ajakan naik tipe (D47) |
+| `/usaha/pekerja` | `GET /providers/me/workers` dan aksinya | Hanya BUSINESS. INDIVIDUAL melihat ajakan naik tipe (D47). Tab Pelamar dan Aktif di `?tab=` (D366) |
 | `/usaha/saldo` | `GET /providers/me/wallet`, `/wallet/transactions`, `POST`/`GET /providers/me/withdrawals` | |
-| `/usaha/usulan` | `POST /taxonomy-requests`, `GET /taxonomy-requests/mine` | |
+| `/usaha/usulan` | `POST /taxonomy-requests`, `GET /taxonomy-requests/mine` | Formulir di Sheet dengan prefill `?jenis=&kategori=&sub=&isian=` dari editor jasa (D368) |
 | `/usaha/profil` | `GET /providers/me`, `PATCH /providers/me`, `POST /providers/me/type-upgrade`, `POST /providers/me/kyc-documents` (dokumen naik tipe) | Nama usaha, bio, alamat dan lokasi basis, radius layanan, naik tipe. PATCH dan naik tipe hanya untuk usaha VERIFIED |
 
 #### Pekerja
@@ -426,7 +426,7 @@ Kalau pilihan yang dibutuhkan tidak tersedia, tautan "Usulkan pilihan" membuka f
 
 ### 5.10 Kelola Pekerja (`/usaha/pekerja`)
 
-- Tab **Pelamar**: nama, pengalaman, dokumen, jasa yang dicentang pelamar. Pemilik boleh menambah atau mencoret centangan sebelum menyetujui (D52). Setujui atau Tolak
+- Tab **Pelamar**: nama, pengalaman, jasa yang dicentang pelamar (dokumen pelamar belum didukung backend, H227). Pemilik boleh menambah atau mencoret centangan sebelum menyetujui (D52). Setujui atau Tolak
 - Tab **Aktif**: pemetaan jasa (bisa diubah), toggle "Bisa ditugaskan" (`accepts_assignments`), tombol Keluarkan dengan konfirmasi
 - Mematikan "Bisa ditugaskan" untuk pekerja terakhir yang aktif ditolak server (`409 PROVIDER_HAS_NO_ACTIVE_WORKER`, H27). Tampilkan alasannya
 - Provider INDIVIDUAL melihat ajakan "Tambah pekerja" yang mengarah ke pengajuan naik tipe ke BUSINESS (D47)
@@ -698,7 +698,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W8 | **Selesai** (W8a halaman Asisten, W8b widget dan klaim sesi) | |
 | W6 | **Selesai**, saldo dan pencairan (register 4BH) | |
 | W7 | **Selesai** (W7a antrean keputusan, W7b pengelolaan platform; register 4BI dan 4BJ) | Antrean refund manual ditunda ke W9 (H202) |
-| W4 | W4a pendaftaran penyedia, profil usaha, dan naik tipe, serta W4b editor jasa **selesai** (register 4BK dan 4BL) | W4c kelola pekerja dan usulan |
+| W4 | **Selesai** (W4a pendaftaran penyedia, profil usaha, naik tipe; W4b editor jasa; W4c kelola pekerja, lamaran, usulan taksonomi; register 4BK sampai 4BM) | |
 | W9 | Belum | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).

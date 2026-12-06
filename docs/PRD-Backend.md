@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.39 |
+| Versi | 2.40 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -688,7 +688,7 @@ Kolom akses: **P** publik, **C** client (user login), **PR** provider terverifik
 
 | Method | Path | Akses | Fungsi |
 |---|---|---|---|
-| POST | `/providers/:id/worker-applications` | C | Melamar jadi pekerja, sekaligus mencentang listing yang sanggup dikerjakan |
+| POST | `/providers/:id/worker-applications` | C | Melamar jadi pekerja, sekaligus mencentang listing ACTIVE milik usaha itu (1 sampai 50). Wajib email terverifikasi (D62). Body juga memuat `experience_note` dan `display_name` opsional |
 | GET | `/providers/me/workers` | PR | Daftar pekerja dan pelamar |
 | POST | `/providers/me/workers/:id/approve` | PR | Setujui pelamar beserta pemetaan finalnya |
 | POST | `/providers/me/workers/:id/reject` | PR | Tolak pelamar |
@@ -699,7 +699,7 @@ Kolom akses: **P** publik, **C** client (user login), **PR** provider terverifik
 | GET | `/workers/me` | W | Profil keanggotaan sendiri |
 | PATCH | `/workers/me/availability` | W | Toggle `is_available`, **wajib menyertakan koordinat** |
 | PATCH | `/workers/me/location` | W | Perbarui posisi terkini |
-| GET | `/workers/me/orders` | W | Order yang ditugaskan, yang sedang ditawarkan, dan yang diikuti sebagai pendamping |
+| GET | `/workers/me/orders` | W | **Tidak diimplementasikan.** Fungsinya dipenuhi `GET /orders?as=worker` (penanggung jawab, tawaran terbuka, dan pendamping) |
 
 #### Katalog
 
@@ -1751,3 +1751,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.37 | 1 Desember 2026 | Baris `GET /admin/provider-applications/:id` yang sudah ada di kode (register v2.68) |
 | 2.38 | 2 Desember 2026 | `GET /admin/catalog` (D342), `review.is_visible` di `OrderDto` (D345), deskripsi antrean usulan disesuaikan dengan kode (register v2.69) |
 | 2.39 | 6 Desember 2026 | Urutan foto dan foto utama (D356), `listing_faq_max_items` publik (D357), penangguhan jasa hanya oleh admin (H222), detail publik dan pemesanan menolak jasa di jenis jasa nonaktif (H223), register v2.71 |
+| 2.40 | 6 Desember 2026 | Syarat email terverifikasi dan body lamaran pekerja, `GET /workers/me/orders` ditandai tidak diimplementasikan (register v2.72). Celah dari W4c dicatat sebagai hutang: kode galat `WORKER_MEMBERSHIP_CONFLICT`, `PROVIDER_STATE_CONFLICT`, `TAXONOMY_REQUEST_STATE_CONFLICT` belum ada di tabel galat, body `taxonomy-requests` belum dirinci, dan penolakan mengeluarkan pekerja yang memegang pesanan berjalan belum tertulis |
