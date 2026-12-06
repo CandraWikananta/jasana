@@ -248,7 +248,7 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/pesan/[listingId]` | `GET /listings/:id`, `GET /users/me/addresses`, `POST /orders` | Formulir pesan bertahap (Bagian 5.3) |
 | `/pesanan` | `GET /orders` | Tab: Berjalan, Selesai, Dibatalkan |
 | `/pesanan/[id]` | `GET /orders/:id`, `/history`, `/messages`, `/payment`, `/verification-code` | Mengikuti `Matriks-UI-Order.md` |
-| `/notifikasi` | `GET /notifications` | |
+| `/notifikasi` | `GET /notifications`, `PATCH /notifications/:id/read`, `/read-all` | Satu daftar per akun, juga dirender di `/usaha/notifikasi`, `/pekerja/notifikasi`, `/admin/notifikasi` (D372) |
 | `/akun` | `GET /auth/me`, `PATCH /users/me` | Profil |
 | `/akun/alamat` | CRUD `/users/me/addresses` | Dengan `MapPicker` |
 | `/akun/keamanan` | `POST /users/me/change-password`, `PATCH /users/me/email`, `DELETE /users/me/email-change`, `GET /auth/sessions`, `POST /auth/logout-all` | |
@@ -265,6 +265,7 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/usaha/pekerja` | `GET /providers/me/workers` dan aksinya | Hanya BUSINESS. INDIVIDUAL melihat ajakan naik tipe (D47). Tab Pelamar dan Aktif di `?tab=` (D366) |
 | `/usaha/saldo` | `GET /providers/me/wallet`, `/wallet/transactions`, `POST`/`GET /providers/me/withdrawals` | |
 | `/usaha/usulan` | `POST /taxonomy-requests`, `GET /taxonomy-requests/mine` | Formulir di Sheet dengan prefill `?jenis=&kategori=&sub=&isian=` dari editor jasa (D368) |
+| `/usaha/notifikasi` | `GET /notifications` | Daftar yang sama dengan `/notifikasi` dalam layout usaha, terbuka juga sebelum usaha terverifikasi (D372) |
 | `/usaha/profil` | `GET /providers/me`, `PATCH /providers/me`, `POST /providers/me/type-upgrade`, `POST /providers/me/kyc-documents` (dokumen naik tipe) | Nama usaha, bio, alamat dan lokasi basis, radius layanan, naik tipe. PATCH dan naik tipe hanya untuk usaha VERIFIED |
 
 #### Pekerja
@@ -275,6 +276,7 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/pekerja/tugas` | `GET /orders?as=worker` | Tab: Aktif, Terjadwal, Sebagai pendamping, Selesai |
 | `/pekerja/tugas/[id]` | `GET /orders/:id` dan endpoint transisi | Alur lapangan (Bagian 5.7) |
 | `/pekerja/profil` | `GET /workers/me` | Keanggotaan dan jasa yang dipetakan |
+| `/pekerja/notifikasi` | `GET /notifications` | Daftar yang sama dengan `/notifikasi` dalam layout pekerja (D372) |
 
 #### Admin
 
@@ -288,9 +290,11 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/admin/ulasan` | `GET /admin/reviews`, `PATCH /admin/reviews/:id/visibility` | Moderasi ulasan (D345) |
 | `/admin/usulan` | `GET /admin/taxonomy-requests`, `PATCH .../:id` |
 | `/admin/pencairan` | `GET /admin/withdrawals`, `/approve`, `/reject`, `/sync` (Periksa status, D337) |
+| `/admin/pengembalian-dana` | `GET /admin/refunds`, `/complete`, `/sync` (D375) |
 | `/admin/komplain`, `/admin/komplain/[id]` | `GET /admin/disputes`, `GET /disputes/:id`, `/review`, `/resolve`, `GET /orders/:id` dan `/history` |
 | `/admin/laporan` | `GET /admin/reports/transactions`, `/providers`, `/workers`, `/revenue` |
 | `/admin/pengaturan` | `GET`, `PATCH /admin/settings` |
+| `/admin/notifikasi` | `GET /notifications` (D372) |
 
 ### 4.3 Penjagaan Rute
 
@@ -472,6 +476,8 @@ Detail keputusan Fase 9 (D151 sampai D155) wajib dibaca di register terbaru sebe
 ### 5.16 Notifikasi
 
 Lonceng dengan angka belum dibaca di header. Daftar notifikasi dengan tautan ke pesanan atau halaman terkait, tandai dibaca satu per satu atau sekaligus. Pembaruan realtime dari `notification:new`.
+
+Rincian W9a: tautan ditentukan dari `recipient_role` (D369, D371), satu daftar dengan rute per area dan lonceng berangka "9+" (D372), interaksi daftar (D373), dan toast hanya untuk tawaran yang masuk saat pekerja di area lain (D374).
 
 ### 5.17 Area Admin
 
@@ -699,7 +705,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W6 | **Selesai**, saldo dan pencairan (register 4BH) | |
 | W7 | **Selesai** (W7a antrean keputusan, W7b pengelolaan platform; register 4BI dan 4BJ) | Antrean refund manual ditunda ke W9 (H202) |
 | W4 | **Selesai** (W4a pendaftaran penyedia, profil usaha, naik tipe; W4b editor jasa; W4c kelola pekerja, lamaran, usulan taksonomi; register 4BK sampai 4BM) | |
-| W9 | Belum | |
+| W9 | W9a selesai (pusat notifikasi, antrean pengembalian dana admin; register 4BN). Berikutnya W9b, W9c, W9d | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).
 

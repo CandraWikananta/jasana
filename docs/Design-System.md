@@ -2,7 +2,7 @@
 
 **Artefak frontend 2 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 2.22 (disetujui)**, 6 Desember 2026
+**Versi 2.23 (disetujui)**, 6 Desember 2026
 
 Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: warna, tipografi, jarak, komponen, label status, format angka dan waktu, serta glosarium. Tujuannya satu: **empat area (publik dan client, usaha, pekerja, admin) terlihat dan terbaca seperti satu produk**, walaupun dibangun dalam belasan sesi Claude Code yang terpisah.
 
@@ -982,3 +982,4 @@ Untuk sesi Claude Code yang memindahkan kode W0 dan W2 ke v2.1. Struktur kompone
 | 2.20 | 6 Desember 2026 | Dari W4a. Pratinjau gambar `FileDropzone` (D352) di 6.2 |
 | 2.21 | 6 Desember 2026 | Dari W4b. `AttributeFields` (D359) dan varian `signedUrl` `FileDropzone` (D364) di 6.2 |
 | 2.22 | 6 Desember 2026 | Dari W4c. Istilah "Lamaran", "Keanggotaan", dan "Bisa ditugaskan" di glosarium 9.2 |
+| 2.23 | 6 Desember 2026 | Dari W9a. `NotificationBell` dengan lencana angka 1 sampai 9 lalu "9+" (`bg-destructive`, `tabular-nums`), titik belum dibaca berwarna merek, label area kecil pada butir notifikasi (D372, D373), dan `StatusTabs` untuk tab status antrean admin yang selalu terlihat dan bisa digulir mendatar di HP (D375) |

@@ -5,7 +5,8 @@ Project jasana {
   yang Terintegrasi dengan Kecerdasan Buatan
   I Nyoman Gede Candra Wikananta - 2305551065
 
-  VERSI 2.15. 35 tabel, 35 enum. Versi 2.15 menyamakan index dengan schema.prisma setelah
+  VERSI 2.16. 35 tabel, 36 enum. Versi 2.16 (W9a) menambah enum notification_recipient_role
+  dan kolom notifications.recipient_role (D369). Versi 2.15 menyamakan index dengan schema.prisma setelah
   backend Fase 0 sampai 10 selesai: idx_provider_base_geo (Fase 5) dan empat index foreign key
   yang sudah ada di basis data tapi belum tertulis di sini. Tidak ada tabel atau kolom baru.
   Versi 2.14 (sesi 10a) menambah notifications.email_attempts
@@ -280,6 +281,14 @@ Enum notification_type {
   ACCOUNT
   SYSTEM
   ORDER_MESSAGE [note: 'D178, sesi 10a. Pesan dalam order (10b), dipakai aturan anti-spam']
+}
+
+Enum notification_recipient_role {
+  CLIENT
+  PROVIDER
+  WORKER
+  OFFERED_WORKER [note: 'Pekerja yang ditawari order Sekarang']
+  ADMIN
 }
 
 Enum notification_channel {
@@ -1336,6 +1345,7 @@ Table notifications {
   body            text                   [note: 'Isi notifikasi']
   reference_type  varchar(30)            [note: 'Menunjuk ke tabel mana. Polymorphic reference, bukan foreign key, karena satu kolom tidak bisa merujuk banyak tabel berbeda']
   reference_id    uuid                   [note: 'ID sumber daya yang dirujuk, supaya notifikasi bisa diklik. Tidak ada jaminan integritas referensial di sini, dan itu trade-off yang diterima']
+  recipient_role  notification_recipient_role [note: 'D369 (W9a). Peran penerima saat notifikasi dibuat, penentu halaman tujuan. Hanya IN_APP; null untuk EMAIL dan baris sebelum W9a']
   is_read         boolean                [not null, default: false, note: 'Status baca di aplikasi']
   read_at         timestamptz            [note: 'Kapan dibaca']
   email_status    email_delivery_status  [note: 'D58. Hanya untuk channel EMAIL']
