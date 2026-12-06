@@ -19,6 +19,7 @@ import { keepFieldFocus } from "@/features/auth/keep-field-focus"
 import { toSpecDraft, type SpecDraft } from "@/features/catalog/attribute-values"
 import { useCategories, useSubcategories } from "@/features/catalog/queries"
 import { useSubcategoryAttributes } from "@/features/orders/queries"
+import { proposalHref } from "@/features/taxonomy/schemas"
 import { amountOf, digitsOnly } from "@/features/wallet/withdrawal"
 import { PRICE_UNIT_SUFFIX } from "@/lib/enum-labels"
 import { formatAngka, formatRupiah } from "@/lib/format"
@@ -236,7 +237,9 @@ export function InfoSection(props: Props) {
                   </Select>
                   <FieldHint id={`${id}-subcategory-hint`}>
                     Tidak bisa diganti setelah jasa dibuat. Jenis jasamu tidak ada?{" "}
-                    <Link href="/usaha/usulan" className="font-medium text-brand-strong underline underline-offset-3 hover:text-brand-subtle-foreground">
+                    <Link
+                      href={proposalHref({ request_type: "NEW_SUBCATEGORY", category_id: categoryId || undefined })}
+                      className="font-medium text-brand-strong underline underline-offset-3 hover:text-brand-subtle-foreground">
                       Usulkan jenis jasa
                     </Link>
                   </FieldHint>

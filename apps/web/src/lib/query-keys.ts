@@ -28,6 +28,11 @@ export const qk = {
    * awalan itu ikut menyegarkan daftar ACTIVE di editor jasa dan dialog penugasan.
    */
   providerWorkersAll: ["provider", "workers", "all"] as const,
+  /** Usulan taksonomi milik usaha sendiri (/usaha/usulan, W4c). `taxonomyMine.all` awalan seluruh halaman. */
+  taxonomyMine: {
+    all: ["taxonomy", "mine"] as const,
+    page: (page: number) => ["taxonomy", "mine", page] as const,
+  },
   /** Detail komplain beserta signed URL bukti (10 menit), jadi tidak disimpan lama. */
   disputes: { detail: (id: string) => ["disputes", "detail", id] as const },
   worker: {

@@ -108,6 +108,34 @@ export interface TaxonomyRequest {
   created_at: string
 }
 
+/** Body POST /taxonomy-requests (taxonomy.schema.ts submitRequestSchema), bercabang per jenis (H56). */
+export type SubmitTaxonomyRequestBody =
+  | {
+      request_type: "NEW_SUBCATEGORY"
+      category_id: string
+      proposed_name: string
+      work_description: string
+      price_factors?: string
+      common_questions?: string
+      duration_min_minutes?: number
+      duration_max_minutes?: number
+      booking_mode_suggestion?: "SCHEDULED" | "AVAILABLE_NOW" | "BOTH"
+      market_price_min?: number
+      market_price_max?: number
+      reason?: string
+    }
+  | {
+      request_type: "NEW_ATTRIBUTE"
+      subcategory_id: string
+      proposed_name: string
+      reason: string
+      proposed_role?: AttributeRole
+      proposed_data_type?: AttributeDataType
+      affects_price?: boolean
+      proposed_options?: string
+    }
+  | { request_type: "NEW_ATTRIBUTE_OPTION"; subcategory_id: string; attribute_key: string; proposed_name: string; reason?: string }
+
 /** Body PATCH /admin/taxonomy-requests/:id. MERGED belum dipakai UI (W7b). */
 export type TaxonomyDecisionBody =
   | { decision: "APPROVED"; admin_note?: string; definition: Record<string, unknown> }

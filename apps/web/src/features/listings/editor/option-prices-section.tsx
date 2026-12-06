@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { FieldError } from "@/features/auth/components/field-error"
 import { FormAlert } from "@/features/auth/components/form-alert"
 import { OptionPicker } from "@/features/orders/components/option-picker"
+import { proposalHref } from "@/features/taxonomy/schemas"
 import { estimateOrderPrice, initialSelection, orderableOptions, type Selection } from "@/features/orders/order-form"
 import { amountOf, digitsOnly } from "@/features/wallet/withdrawal"
 import { ApiError } from "@/lib/api-error"
@@ -116,7 +117,13 @@ export function OptionPricesSection({
           </FormAlert>
         )}
         {groups.map((group, gi) => (
-          <PriceGroup key={group.def.attribute_key} group={group} errors={errors} onChange={(ri, change) => update(gi, ri, change)} />
+          <PriceGroup
+            key={group.def.attribute_key}
+            group={group}
+            subcategoryId={listing.subcategory.id}
+            errors={errors}
+            onChange={(ri, change) => update(gi, ri, change)}
+          />
         ))}
         {initial.retired.length > 0 && (
           <p className="text-sm text-muted-foreground">
@@ -124,12 +131,6 @@ export function OptionPricesSection({
             ditawarkan lagi dan tidak bisa diubah.
           </p>
         )}
-        <p className="text-sm text-muted-foreground">
-          Nilai yang kamu layani tidak ada di daftar?{" "}
-          <Link href="/usaha/usulan" className="font-medium text-brand-strong underline underline-offset-3 hover:text-brand-subtle-foreground">
-            Usulkan pilihan
-          </Link>
-        </p>
         <div className="flex flex-col sm:flex-row">
           <Button type="submit" size="lg" loading={saving}>
             {saving ? "Menyimpan…" : "Simpan harga Pilihan"}
@@ -157,10 +158,12 @@ function serverErrors(error: ApiError, groups: PriceGroupDraft[]): Record<string
 
 function PriceGroup({
   group: { def, rows },
+  subcategoryId,
   errors,
   onChange,
 }: {
   group: PriceGroupDraft
+  subcategoryId: string
   errors: Record<string, string>
   onChange: (rowIndex: number, change: Partial<PriceRowDraft>) => void
 }) {
@@ -186,6 +189,18 @@ function PriceGroup({
         ))}
       </ChoiceList>
       {groupError && <FieldError id={`${id}-error`} message={groupError} />}
+      {!single && (
+        // PRD Frontend 5.9: tautan per isian, jadi sub-kategori dan isiannya sudah terisi di formulir usulan (usulan D368).
+        <p className="text-sm text-muted-foreground">
+          Nilai yang kamu layani belum ada?{" "}
+          <Link
+            href={proposalHref({ request_type: "NEW_ATTRIBUTE_OPTION", subcategory_id: subcategoryId, attribute_key: def.attribute_key })}
+            className="font-medium text-brand-strong underline underline-offset-3 hover:text-brand-subtle-foreground"
+          >
+            Usulkan pilihan<span className="sr-only"> untuk {def.label}</span>
+          </Link>
+        </p>
+      )}
     </fieldset>
   )
 }
