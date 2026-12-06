@@ -72,7 +72,7 @@ export async function expireUnanswered(
           : 'Tidak ada pekerja yang bisa mengambil order ini. Silakan pesan ulang.');
       // Usulan D116: pekerja tahu kenapa tawaran berhenti masuk.
       emails.push(...(await notifyUsers(tx, missed.map((m) => m.worker.userId), order, 'Toggle Available Now dimatikan',
-        'Anda tidak merespons tawaran order ini sebelum batas waktu, jadi toggle Available Now Anda dimatikan. Nyalakan lagi saat siap menerima order.')));
+        'Anda tidak merespons tawaran order ini sebelum batas waktu, jadi toggle Available Now Anda dimatikan. Nyalakan lagi saat siap menerima order.', 'ORDER_STATUS', { role: 'OFFERED_WORKER' })));
       afterCommit(() => void dispatchNotifications(emails));
       afterCommit(() =>
         emit([...missed.map((m) => `user:${m.worker.userId}`), `provider:${order.providerProfileId}`], 'order:offer_closed', {

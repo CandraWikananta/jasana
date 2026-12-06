@@ -91,6 +91,12 @@ describe.skipIf(!hasTestDatabase)('tenaga kerja', () => {
       expect(approved.body.data.membership_status).toBe('ACTIVE');
       expect(approved.body.data.listings.map((l: { id: string }) => l.id)).toEqual([second]);
 
+      // Usulan D369: lamaran baru untuk pemilik, keputusan untuk pelamar.
+      const note = (userId: string) =>
+        prisma.notification.findFirstOrThrow({ where: { channel: 'IN_APP', userId, referenceType: 'provider_worker', referenceId: applied.body.data.id } });
+      expect((await note(business.owner.id)).recipientRole).toBe('PROVIDER');
+      expect((await note(applicant.id)).recipientRole).toBe('WORKER');
+
       // Sekarang pelamar lolos requireWorker.
       const me = await request(app).get('/api/v1/workers/me').set(...auth(applicant));
       expect(me.status).toBe(200);

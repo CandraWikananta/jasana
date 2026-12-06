@@ -108,6 +108,7 @@ async function notifyOwner(tx: Tx, afterCommit: AfterCommit, w: Withdrawal, titl
     text: `Halo ${user.fullName},\n\n${detail}\n\nId withdrawal: ${w.id}`,
     referenceType: 'withdrawal',
     referenceId: w.id,
+    recipientRole: 'PROVIDER',
   });
   afterCommit(() => void dispatchNotifications(outgoing));
 }

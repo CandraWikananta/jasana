@@ -257,7 +257,7 @@ describe.skipIf(!hasTestDatabase)('Socket.IO', () => {
 
     const row = await prisma.notification.findFirstOrThrow({ where: { userId: w.owner.id, channel: 'IN_APP' } });
     expect(ownerSeen).toEqual([
-      { id: row.id.toString(), type: 'ORDER_STATUS', title: expect.stringMatching(/^Order baru masuk/), body: row.body, reference_type: 'order', reference_id: res.body.data.id, is_read: false, read_at: null, created_at: row.createdAt.toISOString() },
+      { id: row.id.toString(), type: 'ORDER_STATUS', title: expect.stringMatching(/^Order baru masuk/), body: row.body, reference_type: 'order', reference_id: res.body.data.id, recipient_role: 'PROVIDER', is_read: false, read_at: null, created_at: row.createdAt.toISOString() },
     ]);
     expect(outsiderSeen).toEqual([]);
   });

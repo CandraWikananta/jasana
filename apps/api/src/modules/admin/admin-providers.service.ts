@@ -281,6 +281,7 @@ export async function approveApplication(adminId: string, id: string): Promise<A
           type: 'KYC',
           referenceType: 'provider_profile',
           referenceId: id,
+          recipientRole: 'PROVIDER',
           ...kycApprovedEmail(profile.user.fullName),
         })),
       );
@@ -344,6 +345,7 @@ export async function rejectApplication(id: string, reason: string): Promise<Pro
         type: 'KYC',
         referenceType: 'provider_profile',
         referenceId: id,
+        recipientRole: 'PROVIDER',
         ...kycRejectedEmail(profile.user.fullName, reason),
       })),
     );
@@ -475,6 +477,7 @@ export async function decideTypeUpgrade(
         type: 'KYC',
         referenceType: 'provider_profile',
         referenceId: id,
+        recipientRole: 'PROVIDER',
         ...typeUpgradeDecisionEmail(profile.user.fullName, approved, body.reason ?? null),
       })),
     );

@@ -14,6 +14,8 @@ export interface PaginationMeta {
   page: number;
   limit: number;
   total: number;
+  /** Hanya GET /notifications: seluruh notifikasi in-app belum dibaca, tidak ikut filter `is_read` (H142). */
+  unread_count?: number;
 }
 
 export interface SuccessEnvelope<TData> {

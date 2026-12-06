@@ -544,6 +544,13 @@ describe.skipIf(!hasTestDatabase)('order Scheduled (6c)', () => {
       for (const user of [w.client, w.w2, w.w3]) {
         expect(await prisma.notification.count({ where: { channel: 'EMAIL', userId: user.id, title: { startsWith: 'Penanggung jawab diganti' } } })).toBe(1);
       }
+      // Usulan D369: peran dihitung dari pihak order sesudah penggantian. Penanggung jawab lama bukan pihak
+      // lagi, jadi memakai cadangan WORKER (H239: tugasnya sudah bukan miliknya).
+      const roleOf = async (user: User) =>
+        (await prisma.notification.findFirstOrThrow({ where: { channel: 'IN_APP', userId: user.id, title: { startsWith: 'Penanggung jawab diganti' } } })).recipientRole;
+      expect(await roleOf(w.client)).toBe('CLIENT');
+      expect(await roleOf(w.w2)).toBe('WORKER');
+      expect(await roleOf(w.w3)).toBe('WORKER');
     });
 
     it('menolak pengganti yang tidak terpetakan, bentrok, atau sedang jadi pendamping', async () => {

@@ -251,7 +251,9 @@ export async function createOrder(userId: string, body: CreateOrderBody): Promis
     });
     // D59: Socket.IO kanal utama, email pelengkap.
     const emails = await notifyUsers(tx, recipients.map((w) => w.userId), order, 'Tawaran order sekarang',
-      `Ada order mendadak untuk "${listing.title}". Ambil sebelum ${formatWita(responseDeadlineAt)}.`);
+      `Ada order mendadak untuk "${listing.title}". Ambil sebelum ${formatWita(responseDeadlineAt)}.`, 'ORDER_STATUS',
+      // Usulan D369: dipaksa, termasuk pemilik-pekerja yang ditawari, karena tawaran diambil dari beranda pekerja.
+      { role: 'OFFERED_WORKER' });
     const summary = {
       order_id: order.id,
       order_number: order.orderNumber,
