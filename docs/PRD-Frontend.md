@@ -705,7 +705,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W6 | **Selesai**, saldo dan pencairan (register 4BH) | |
 | W7 | **Selesai** (W7a antrean keputusan, W7b pengelolaan platform; register 4BI dan 4BJ) | Antrean refund manual ditunda ke W9 (H202) |
 | W4 | **Selesai** (W4a pendaftaran penyedia, profil usaha, naik tipe; W4b editor jasa; W4c kelola pekerja, lamaran, usulan taksonomi; register 4BK sampai 4BM) | |
-| W9 | W9a selesai (pusat notifikasi, antrean pengembalian dana admin; register 4BN). Berikutnya W9b, W9c, W9d | |
+| W9 | W9a selesai (pusat notifikasi, antrean pengembalian dana admin; register 4BN). W9b selesai (pengamanan pra-UAT dan penyesuaian frontend; register 4BO). Berikutnya W9c, W9d | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).
 

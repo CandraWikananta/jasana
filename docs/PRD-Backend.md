@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.41 |
+| Versi | 2.42 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -849,7 +849,7 @@ Akses **P** pada endpoint chatbot berarti sesi tamu, yang diidentifikasi lewat h
 | GET | `/notifications` | C | Daftar notifikasi IN_APP milik pemanggil, filter `is_read`, terpaginasi. `meta` memuat `unread_count`. Tiap butir membawa `recipient_role` (D369) |
 | PATCH | `/notifications/:id/read` | C | Tandai dibaca. Idempoten. Milik orang lain dan baris EMAIL dibalas 404 |
 | PATCH | `/notifications/read-all` | C | Tandai semua IN_APP milik pemanggil dibaca, balasan `{ updated }` |
-| POST | `/uploads/signed-url` | C | Signed URL Supabase Storage untuk unggah langsung. **Hanya untuk foto listing** (D80) |
+| POST | `/uploads/signed-url` | PR | Signed URL Supabase Storage untuk unggah langsung. **Hanya untuk foto listing** (D80), hanya penyedia VERIFIED. Body opsional `content_type` (image/jpeg, image/png, image/webp) menentukan ekstensi berkas (D379) |
 | GET | `/admin/reports/transactions` | A | Laporan transaksi per hari WITA, `from` dan `to` wajib (Bagian 4.4) |
 | GET | `/admin/reports/providers` | A | Laporan performa penyedia termasuk SLA miss, terpaginasi |
 | GET | `/admin/reports/workers` | A | Laporan performa pekerja, akurasi check-in (V2), SLA miss, terpaginasi |
@@ -1302,7 +1302,10 @@ Pendamping di `order_crew` **tidak lolos** `requireAssignedWorker` maupun `requi
 
 | Endpoint | Batas | Alasan |
 |---|---|---|
-| `/auth/login` | 10 per 15 menit per IP | Mencegah penebakan password |
+| `/auth/login` | 10 per 15 menit per IP, **hanya percobaan gagal yang dihitung** (D376) | Mencegah penebakan password tanpa mengunci pengguna yang berbagi satu jaringan |
+| `/auth/register` | 30 per jam per IP (D376) | Mencegah pembuatan akun palsu massal |
+| `/users/me/change-password` | 5 per 15 menit per akun (D377) | Mencegah penebakan sandi lama dari sesi yang dicuri |
+| `order:location_update` (socket) | 1 per detik rata-rata, ledakan 3, per socket (D378) | Mencegah banjir room dan kueri basis data |
 | `/auth/forgot-password` | 3 per jam per IP, dan 3 per jam per alamat email tujuan (D118) | Mencegah banjir email. Kelebihan per email diabaikan diam-diam dengan balasan 200 yang sama, supaya tidak bisa dipakai menebak email terdaftar |
 | `/auth/resend-verification` | 1 per menit per akun | Setiap panggilan mengirim email sungguhan |
 | `/users/me/email` | 3 per hari per akun | Endpoint ini bisa dipakai membanjiri inbox orang lain |
@@ -1651,7 +1654,7 @@ Yang sudah ditutup di register keputusan versi 2.8:
 | `CREW_NOT_ALLOWED_FOR_MODE` | 422 | Pendamping hanya tersedia pada mode Scheduled |
 | `PROVIDER_HAS_NO_ACTIVE_WORKER` | 409 | Provider wajib punya minimal satu pekerja aktif yang bersedia ditugaskan |
 | `LISTING_HAS_NO_WORKER` | 409 | Listing tidak bisa diaktifkan tanpa pekerja terpetakan |
-| `LISTING_NOT_AVAILABLE` | 409 | Listing tidak aktif, tidak ada pekerja idle, atau lokasi layanan di luar radius usaha (D106) |
+| `LISTING_NOT_AVAILABLE` | 409 | Listing tidak aktif, tidak ada pekerja idle, atau lokasi layanan di luar radius usaha (D106). Sebabnya di `details[{ path: "reason" }].value` (D385) |
 | `LISTING_HAS_ACTIVE_ORDERS` | 409 | Listing masih punya order berstatus `PENDING_ACCEPTANCE` sampai `AWAITING_VERIFICATION`, jadi belum bisa dihapus (D105) |
 | `ORDER_ALREADY_PAID` | 409 | Order sudah punya pembayaran lunas |
 | `MESSAGE_WINDOW_CLOSED` | 409 | Di luar masa aktif pesan dalam order, termasuk saat DISPUTED |
@@ -1753,3 +1756,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.39 | 6 Desember 2026 | Urutan foto dan foto utama (D356), `listing_faq_max_items` publik (D357), penangguhan jasa hanya oleh admin (H222), detail publik dan pemesanan menolak jasa di jenis jasa nonaktif (H223), register v2.71 |
 | 2.40 | 6 Desember 2026 | Syarat email terverifikasi dan body lamaran pekerja, `GET /workers/me/orders` ditandai tidak diimplementasikan (register v2.72). Celah dari W4c dicatat sebagai hutang: kode galat `WORKER_MEMBERSHIP_CONFLICT`, `PROVIDER_STATE_CONFLICT`, `TAXONOMY_REQUEST_STATE_CONFLICT` belum ada di tabel galat, body `taxonomy-requests` belum dirinci, dan penolakan mengeluarkan pekerja yang memegang pesanan berjalan belum tertulis |
 | 2.41 | 6 Desember 2026 | `recipient_role` di butir notifikasi dan payload `notification:new`, notifikasi ulasan merujuk pesanan (D369, D370, register v2.73) |
+| 2.42 | 7 Desember 2026 | Pembatas baru di 5.5 (D376, D377, D378), signed URL foto khusus penyedia VERIFIED dengan `content_type` dan pemeriksaan isi berkas saat dicatat (D379), env `RATE_LIMIT_PROFILE` (D380), `details[].value` dan `verification_attempts_left` (D385), `display_name` penyedia di kartu dan detail jasa (D382), `attribute_label` di usulan (D384), klaim ulang Asisten 200 (D383). Register v2.74 |
