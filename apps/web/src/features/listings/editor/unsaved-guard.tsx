@@ -43,7 +43,7 @@ export function useReportDirty(section: EditorSection, dirty: boolean) {
   }, [report, section, dirty])
 }
 
-const ORDER: EditorSection[] = ["info", "pilihan", "pekerja"]
+const ORDER: EditorSection[] = ["info", "pilihan", "foto", "faq", "pekerja"]
 
 /** Klik yang TIDAK boleh dicegat: tab baru, unduh, klik tengah, tombol pengubah, dan tautan ke halaman ini sendiri. */
 export function interceptableHref(event: MouseEvent): string | null {

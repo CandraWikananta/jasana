@@ -16,6 +16,8 @@ export interface UploadItem {
   error?: string
   /** false untuk penolakan yang pasti berulang (jenis berkas salah): tanpa tombol Coba lagi. */
   retryable?: boolean
+  /** Label tombol ulang kalau bukan "Coba lagi", misalnya "Catat lagi" untuk foto yang sudah terunggah (usulan D364). */
+  retryLabel?: string
 }
 
 /**
@@ -177,7 +179,8 @@ function FileRow({
       <span className="flex shrink-0 items-center">
         {item.status === "error" && onRetry && item.retryable !== false && (
           <Button type="button" variant="outline" size="md" className="px-3" disabled={disabled} onClick={() => onRetry(item.key)}>
-            Coba lagi<span className="sr-only">{` ${item.file.name}`}</span>
+            {item.retryLabel ?? "Coba lagi"}
+            <span className="sr-only">{` ${item.file.name}`}</span>
           </Button>
         )}
         {(item.status === "idle" || item.status === "error") && (

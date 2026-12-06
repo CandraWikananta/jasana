@@ -59,4 +59,6 @@ export interface PublicSettings {
   order_message_max_length: number
   dispute_evidence_max_size_mb: number
   kyc_document_max_size_mb: number
+  /** Batas butir FAQ aktif per jasa (usulan D357). */
+  listing_faq_max_items: number
 }

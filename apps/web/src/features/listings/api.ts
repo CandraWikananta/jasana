@@ -1,12 +1,15 @@
 import { cache } from "react"
 import { apiFetch } from "@/lib/api-client"
+import { ApiError } from "@/lib/api-error"
 import type {
   CreateListingBody,
+  FaqInput,
   ListingCard,
   ListingDetail,
   MyListingsParams,
   OptionPriceInput,
   OwnerListing,
+  PhotoUploadUrl,
   SearchListingsParams,
   UpdateListingBody,
 } from "@/types/api/listing"
@@ -49,4 +52,44 @@ export async function putOptionPrices(id: string, options: OptionPriceInput[]): 
 /** Pemetaan dari sisi jasa (D93): hanya mengganti pemetaan pekerja ACTIVE, centang pelamar tetap. */
 export async function putListingWorkers(id: string, workerIds: string[]): Promise<OwnerListing> {
   return (await apiFetch<OwnerListing>(mine(id, "/workers"), { method: "PUT", body: JSON.stringify({ worker_ids: workerIds }) })).data
+}
+
+// Foto (D80, usulan D356, D364): signed URL, PUT ke Storage, lalu WAJIB dicatat lewat POST photos.
+
+export async function createPhotoUploadUrl(): Promise<PhotoUploadUrl> {
+  return (await apiFetch<PhotoUploadUrl>("/uploads/signed-url", { method: "POST" })).data
+}
+
+/**
+ * PUT berkas mentah ke signed URL Supabase Storage. Bukan API Express, jadi tidak lewat apiFetch dan tanpa
+ * token akun: izinnya ada di token signed URL itu sendiri. `Content-Type` menentukan jenis berkas yang
+ * disimpan; bucket menolak jenis selain JPEG, PNG, dan WebP serta berkas di atas 5 MB (D80).
+ */
+export async function putPhotoToStorage(uploadUrl: string, file: File): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": file.type, "x-upsert": "false" }, body: file })
+  } catch {
+    throw new ApiError(0, null)
+  }
+  if (!response.ok) throw new ApiError(response.status, "STORAGE_UPLOAD_FAILED", [], null, null)
+}
+
+export async function addListingPhoto(id: string, fileUrl: string): Promise<OwnerListing> {
+  return (await apiFetch<OwnerListing>(mine(id, "/photos"), { method: "POST", body: JSON.stringify({ file_url: fileUrl }) })).data
+}
+
+/** Usulan D356: urutan baru seluruh foto; yang pertama menjadi foto utama. */
+export async function reorderListingPhotos(id: string, photoIds: string[]): Promise<OwnerListing> {
+  return (await apiFetch<OwnerListing>(mine(id, "/photos/order"), { method: "PUT", body: JSON.stringify({ photo_ids: photoIds }) })).data
+}
+
+/** Barisnya dihapus, sisanya dinomori ulang dan foto utama pindah ke urutan pertama (usulan D356). */
+export async function deleteListingPhoto(id: string, photoId: string): Promise<OwnerListing> {
+  return (await apiFetch<OwnerListing>(mine(id, `/photos/${encodeURIComponent(photoId)}`), { method: "DELETE" })).data
+}
+
+/** Menulis ulang seluruh FAQ (D78). Batasnya `listing_faq_max_items` (usulan D357), tetap dijaga server. */
+export async function putListingFaqs(id: string, faqs: FaqInput[]): Promise<OwnerListing> {
+  return (await apiFetch<OwnerListing>(mine(id, "/faqs"), { method: "PUT", body: JSON.stringify({ faqs }) })).data
 }

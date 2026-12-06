@@ -18,8 +18,10 @@ import { getErrorMessage } from "@/lib/error-messages"
 import type { Attribute } from "@/types/api/catalog"
 import type { OwnerListing } from "@/types/api/listing"
 import { useApplyListing, useMyListing } from "../queries"
+import { FaqSection } from "./faq-section"
 import { InfoSection } from "./info-section"
 import { OptionPricesSection } from "./option-prices-section"
+import { PhotosSection } from "./photos-section"
 import { SECTION_ANCHOR, SECTION_LABEL, type EditorSection } from "./publish-rules"
 import { StatusCard } from "./status-card"
 import { UnsavedGuard, useEditorDirty } from "./unsaved-guard"
@@ -28,7 +30,7 @@ import { WorkersSection } from "./workers-section"
 /**
  * /usaha/jasa/[id] (PRD Frontend 5.9, usulan D358). Setiap bagian punya formulir dan tombol Simpan sendiri karena
  * endpoint-nya terpisah. Formulir dibuang saat halaman ditinggal (D263, D284); perubahan yang belum disimpan
- * diperingatkan (usulan D362). Foto dan FAQ menyusul di tahap 2 W4b.
+ * diperingatkan (usulan D362).
  */
 export function ListingEditorPage({ id }: { id: string }) {
   return (
@@ -191,6 +193,12 @@ function Loaded({ listing, defs, providerType }: { listing: OwnerListing; defs: 
             ) : (
               <p className="text-sm text-muted-foreground">Jenis jasa ini sedang dinonaktifkan admin, jadi harga Pilihan tidak bisa diubah.</p>
             )}
+          </EditorSection>
+          <EditorSection section="foto" description="Foto hasil kerja atau alat yang kamu pakai. Pelanggan melihatnya di hasil pencarian dan halaman jasa.">
+            <PhotosSection listing={listing} onSaved={apply} />
+          </EditorSection>
+          <EditorSection section="faq" description="Jawab di muka yang sering ditanyakan, supaya pelanggan tidak ragu memesan.">
+            <FaqSection key={JSON.stringify(listing.faqs)} listing={listing} onSaved={apply} />
           </EditorSection>
           {providerType === "BUSINESS" && (
             <EditorSection section="pekerja" description="Pekerja aktif yang boleh ditugaskan ke pesanan jasa ini. Jasa baru bisa tayang kalau ada minimal satu.">

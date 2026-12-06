@@ -9,17 +9,21 @@ import { optionDefs } from "./option-price-rows"
 // PATCH status dipetakan kembali ke daftar ini.
 
 /** Id bagian editor, juga id elemen tujuan tautan dari daftar syarat. */
-export type EditorSection = "info" | "pilihan" | "pekerja"
+export type EditorSection = "info" | "pilihan" | "foto" | "faq" | "pekerja"
 
 export const SECTION_ANCHOR: Record<EditorSection, string> = {
   info: "bagian-info",
   pilihan: "bagian-pilihan",
+  foto: "bagian-foto",
+  faq: "bagian-faq",
   pekerja: "bagian-pekerja",
 }
 
 export const SECTION_LABEL: Record<EditorSection, string> = {
   info: "Info jasa",
   pilihan: "Pilihan dan harga",
+  foto: "Foto",
+  faq: "FAQ",
   pekerja: "Pekerja",
 }
 

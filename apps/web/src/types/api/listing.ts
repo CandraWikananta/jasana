@@ -154,3 +154,15 @@ export interface MyListingsParams {
   page?: number
   limit?: number
 }
+
+/** POST /uploads/signed-url (D80): unggah langsung ke Storage, lalu file_url WAJIB dicatat lewat POST photos. */
+export interface PhotoUploadUrl {
+  upload_url: string
+  file_url: string
+}
+
+/** Satu butir PUT faqs; seluruh daftar ditulis ulang, urutannya urutan larik. */
+export interface FaqInput {
+  question: string
+  answer: string
+}
