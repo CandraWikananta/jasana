@@ -30,8 +30,11 @@ export interface NavItem {
   label: string
   icon: LucideIcon
   exact?: boolean
-  /** Lencana angka di ikon (usulan D372): jumlah notifikasi belum dibaca. */
-  badge?: "notifications"
+  /**
+   * Lencana angka: jumlah notifikasi belum dibaca di ikon navigasi bawah (usulan D372), atau jumlah pelamar
+   * sebaris di menu sidebar usaha (usulan D396).
+   */
+  badge?: "notifications" | "applicants"
 }
 
 export function isActive(item: NavItem, pathname: string): boolean {
@@ -78,7 +81,7 @@ export const USAHA_NAV: NavItem[] = [
   { href: "/usaha", label: "Beranda", icon: LayoutDashboard, exact: true },
   { href: "/usaha/pesanan", label: "Pesanan", icon: ClipboardList },
   { href: "/usaha/jasa", label: "Jasa saya", icon: Briefcase },
-  { href: "/usaha/pekerja", label: "Pekerja", icon: Users },
+  { href: "/usaha/pekerja", label: "Pekerja", icon: Users, badge: "applicants" },
   { href: "/usaha/saldo", label: "Saldo", icon: Wallet },
   { href: "/usaha/usulan", label: "Usulan", icon: Lightbulb },
   { href: "/usaha/profil", label: "Profil usaha", icon: Store },

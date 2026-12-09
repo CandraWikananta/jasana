@@ -117,6 +117,19 @@ export async function cancelOrder(id: string): Promise<OrderDetail> {
 }
 
 /** POST /orders/:id/review (D179). Body hanya rating dan komentar; sekali per order, tidak bisa diubah. */
+/**
+ * POST /providers/me/reviews/:id/reply (usulan D400, H236): balasan pemilik, sekali per ulasan. Respons ReviewDto
+ * memuat seluruh field OrderReview.
+ */
+export async function replyToReview(reviewId: string, reply: string): Promise<OrderReview> {
+  return (
+    await apiFetch<OrderReview>(`/providers/me/reviews/${encodeURIComponent(reviewId)}/reply`, {
+      method: "POST",
+      body: JSON.stringify({ reply }),
+    })
+  ).data
+}
+
 export async function createReview(id: string, body: { rating: number; comment?: string }): Promise<OrderReview> {
   // ReviewDto milik sendiri memuat seluruh field OrderReview (reviews.service.ts toReviewDto).
   return (await apiFetch<OrderReview>(path(id, "/review"), { method: "POST", body: JSON.stringify(body) })).data

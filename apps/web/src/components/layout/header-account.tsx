@@ -1,10 +1,11 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
-import { Briefcase, HardHat, LogOut, ShieldCheck, ShoppingBag, Store, UserRound, type LucideIcon } from "lucide-react"
+import { Briefcase, HardHat, LogOut, RefreshCw, ShieldCheck, ShoppingBag, Store, UserRound, type LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { Suspense, useState } from "react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -17,10 +18,12 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { getCapabilities, type Area } from "@/features/auth/capabilities"
 import { useMe } from "@/features/auth/queries"
+import { getErrorMessage } from "@/lib/error-messages"
 import { loginHref } from "@/lib/safe-next"
-import { logout } from "@/lib/session"
+import { isSessionSuspended, logout, refreshSession } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { useSessionStatus } from "@/lib/use-session-status"
+import { headerAccountView } from "./header-account-state"
 import { NotificationBell } from "./notification-bell"
 
 /** Dua huruf pertama dari dua kata pertama nama, untuk avatar tanpa foto (Design System 5). */
@@ -66,8 +69,10 @@ function HeaderAccountInner({ customerLinks = false, size = "md", notificationsH
   const status = useSessionStatus()
   const pathname = usePathname()
 
-  if (status === "unknown") return <AccountSkeleton />
-  if (status === "guest") {
+  const view = headerAccountView(status, status === "guest" && isSessionSuspended())
+  if (view === "skeleton") return <AccountSkeleton />
+  if (view === "retry") return <ResumeButton />
+  if (view === "login") {
     return (
       <Button asChild variant="outline" className="ml-auto">
         <Link href={pathname === "/" ? "/masuk" : loginHref(pathname)}>Masuk</Link>
@@ -80,6 +85,29 @@ function HeaderAccountInner({ customerLinks = false, size = "md", notificationsH
       {notificationsHref && <NotificationBell href={notificationsHref} active={pathname === notificationsHref} />}
       <AccountMenu size={size} />
     </div>
+  )
+}
+
+/**
+ * Sesi tertunda (usulan D389): API sempat tidak terjangkau saat refresh. Berhasil = menu akun tampil lagi;
+ * ditolak 401 = penanda dihapus dan header jadi Masuk; masih gagal = toast, tombol tetap.
+ */
+function ResumeButton() {
+  const [pending, setPending] = useState(false)
+  const resume = () => {
+    setPending(true)
+    refreshSession()
+      .catch(() => {
+        toast.error(getErrorMessage("SERVICE_UNAVAILABLE"))
+      })
+      .finally(() => setPending(false))
+  }
+  return (
+    <Button variant="outline" className="ml-auto" loading={pending} onClick={resume}>
+      {!pending && <RefreshCw aria-hidden />}
+      <span className="sr-only">Layanan sedang tidak tersedia. </span>
+      {pending ? "Menyambungkan…" : "Coba lagi"}
+    </Button>
   )
 }
 

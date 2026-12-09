@@ -3,11 +3,32 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { qk } from "@/lib/query-keys"
 import type { ProviderWorker } from "@/types/api/provider"
-import { approveWorker, listAllWorkers, putWorkerListings, rejectWorker, removeWorker, setWorkerAssignments } from "./api"
+import { getCapabilities } from "@/features/auth/capabilities"
+import { useMe } from "@/features/auth/queries"
+import { approveWorker, listAllWorkers, listPendingWorkers, putWorkerListings, rejectWorker, removeWorker, setWorkerAssignments } from "./api"
 
 /** Seluruh pekerja dan pelamar usaha sendiri. Selalu diambil ulang saat dibuka: lamaran bisa masuk kapan saja. */
 export function useAllWorkers(enabled = true) {
   return useQuery({ queryKey: qk.providerWorkersAll, queryFn: listAllWorkers, enabled, staleTime: 0 })
+}
+
+/**
+ * Jumlah pelamar untuk lencana menu Pekerja di sidebar usaha (usulan D396, H229). Hanya usaha BUSINESS yang
+ * terverifikasi bisa menerima lamaran (D53), jadi akun lain tidak meminta apa pun. Segar paling lama 60 detik,
+ * lebih cepat lewat notifikasi WORKER_APPLICATION (socket-events) dan setelah terima atau tolak (awalan sama).
+ */
+export function usePendingApplicantCount(): number {
+  const { data: me } = useMe()
+  const caps = getCapabilities(me)
+  const enabled = caps.isVerifiedProvider && caps.providerType === "BUSINESS"
+  const { data } = useQuery({
+    queryKey: qk.providerWorkersPending,
+    queryFn: listPendingWorkers,
+    enabled,
+    staleTime: 60_000,
+    select: (rows) => rows.length,
+  })
+  return enabled ? (data ?? 0) : 0
 }
 
 /**

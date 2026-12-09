@@ -104,9 +104,15 @@ export function invalidationsFor(event: string, payload: unknown): QueryKey[] {
       // baru, penambahan sebagai pendamping, dan toggle yang dimatikan karena tidak merespons tawaran (D116)
       // hanya terlihat lewat notifikasi, jadi daftar tugas dan keanggotaan ikut diambil ulang.
       // Keputusan admin atas pencairan (W7) hanya sampai lewat notifikasi WITHDRAWAL; saldo bisa kembali (D134).
-      return (payload as Partial<NotificationPayload> | null)?.type === "WITHDRAWAL"
-        ? [qk.notifications, qk.worker.orders, qk.worker.me, qk.wallet]
-        : [qk.notifications, qk.worker.orders, qk.worker.me]
+      // Lamaran baru hanya sampai ke pemilik lewat notifikasi WORKER_APPLICATION: lencana Pekerja ikut segar (D396).
+      switch ((payload as Partial<NotificationPayload> | null)?.type) {
+        case "WITHDRAWAL":
+          return [qk.notifications, qk.worker.orders, qk.worker.me, qk.wallet]
+        case "WORKER_APPLICATION":
+          return [qk.notifications, qk.worker.orders, qk.worker.me, qk.providerWorkersPending]
+        default:
+          return [qk.notifications, qk.worker.orders, qk.worker.me]
+      }
     // order:location_update menggerakkan penanda peta lewat onSocketEvent, tanpa invalidasi.
     default:
       return []

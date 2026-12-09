@@ -18,6 +18,7 @@ import { useCategories } from "@/features/catalog/queries"
 import { ApiError } from "@/lib/api-client"
 import { getCategoryIcon } from "@/lib/category-icons"
 import { getErrorMessage } from "@/lib/error-messages"
+import { useClampPage } from "@/lib/use-clamp-page"
 import { SORT_LABEL } from "@/lib/enum-labels"
 import { BOOKING_MODE_META } from "@/lib/order-status"
 import type { SearchListingsParams, SearchSort } from "@/types/api/listing"
@@ -73,6 +74,15 @@ export function SearchPage() {
   const total = search.data?.meta?.total ?? 0
   const page = params.page ?? 1
   const pageCount = Math.max(1, Math.ceil(total / SEARCH_PAGE_SIZE))
+  // Usulan D391: ?page= di atas jumlah halaman dialihkan ke halaman terakhir, bukan "Tidak ada jasa yang cocok".
+  // Hanya setelah hasil ada dan total di atas nol; total 0 tetap EmptyState biasa.
+  useClampPage(page, search.data && total > 0 ? pageCount : null, (target) => {
+    const next = new URLSearchParams(searchParams)
+    if (target > 1) next.set("page", String(target))
+    else next.delete("page")
+    const qs = next.toString()
+    return qs ? `${pathname}?${qs}` : pathname
+  })
   // Hanya isi panel filter; urutan ada di baris judul.
   const activeCount = [params.category_id, params.booking_mode, params.available_now, params.lat].filter(
     (v) => v !== undefined,

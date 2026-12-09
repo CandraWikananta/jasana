@@ -118,3 +118,36 @@ test("tanpa perubahan tidak ada dialog", async ({ page }) => {
   await page.waitForURL((url) => url.pathname === "/usaha/jasa")
   await expect(page.getByRole("alertdialog")).toHaveCount(0)
 })
+
+// Usulan D390 (H221): tombol Back browser dicegat lewat satu entri riwayat sentinel.
+async function fromList(page: Page) {
+  await page.goto("/usaha/jasa", { waitUntil: "load" })
+  await page.waitForTimeout(1000)
+  await typeTitle(page)
+}
+
+test("Back browser dicegat: Tetap di sini menjaga isian, Back lagi tetap dicegat, Tinggalkan kembali ke halaman sebelumnya", async ({ page }) => {
+  await fromList(page)
+  const dialog = page.getByRole("alertdialog", { name: "Tinggalkan halaman ini?" })
+
+  await page.goBack()
+  await expect(dialog).toContainText("Info jasa")
+  expect(new URL(page.url()).pathname).toBe(`/usaha/jasa/${ID}`)
+  await dialog.getByRole("button", { name: "Tetap di sini" }).click()
+  await expect(page.getByRole("textbox", { name: "Judul" })).toHaveValue(TYPED)
+
+  await page.goBack()
+  await expect(dialog).toBeVisible()
+  expect(new URL(page.url()).pathname).toBe(`/usaha/jasa/${ID}`)
+  await dialog.getByRole("button", { name: "Tinggalkan" }).click()
+  await page.waitForURL((url) => url.pathname === "/usaha/jasa")
+})
+
+test("perubahan dikembalikan: sentinel dilepas, satu Back langsung keluar tanpa dialog", async ({ page }) => {
+  await fromList(page)
+  await page.getByRole("textbox", { name: "Judul" }).fill(LISTING.title)
+  await page.waitForTimeout(800)
+  await page.goBack()
+  await page.waitForURL((url) => url.pathname === "/usaha/jasa")
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
+})

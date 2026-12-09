@@ -97,7 +97,8 @@ function MyProposals({ page, pageHref, onCreate }: { page: number; pageHref: (pa
 
   if (isPending) return <ListSkeleton />
   if (!data) return errorView(error, () => void refetch())
-  if (rows.length === 0) {
+  // Kosong dari total, bukan dari butir halaman ini: halaman di atas jumlah halaman dikoreksi Pagination (D391).
+  if ((data.meta?.total ?? rows.length) === 0) {
     return (
       <EmptyState
         icon={Lightbulb}

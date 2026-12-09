@@ -33,6 +33,7 @@ import { MapDemo } from "./map-demo"
 import { ChipsDemo, ErrorStateDemo, NavMarkersDemo } from "./markers-demo"
 import { OrderActionsDemo } from "./order-actions-demo"
 import { OrderFormDemo } from "./order-form-demo"
+import { CountdownDemo, OrderActionBarDemo, OrderTimelineBellDemo, StatusBannerDemo, StatusTabsDemo } from "./order-shared-demo"
 
 export const metadata: Metadata = { title: "Galeri komponen" }
 
@@ -73,7 +74,7 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 }
 
 // Galeri komponen (Design System 6.3, v2.6). Hanya komponen yang sudah menjadi bagian aplikasi; peraga
-// yang belum dibangun (PriceBreakdown, Countdown, OfferCard) tetap di /dev/ds. Hanya hidup di development.
+// lain (PriceBreakdown, OfferCard, hitung mundur berbasis detik) tetap di /dev/ds. Hanya hidup di development.
 export default function DevUiPage() {
   if (process.env.NODE_ENV === "production") notFound()
 
@@ -237,6 +238,26 @@ export default function DevUiPage() {
 
       <Section title="Aksi pesanan (getOrderActions)">
         <OrderActionsDemo />
+      </Section>
+
+      <Section title="Banner status" note="StatusBanner bersama, lima nada termasuk neutral untuk status akhir yang tidak berhasil (D281).">
+        <StatusBannerDemo />
+      </Section>
+
+      <Section title="Hitung mundur" note="Countdown dari timestamp server. Angka aria-hidden, ambang 5 menit, 1 menit, dan habis diumumkan banner.">
+        <CountdownDemo />
+      </Section>
+
+      <Section title="Bar aksi pesanan" note="OrderActionBar merender hasil getOrderActions (aturan web 3). Di bawah lg menempel di bawah, aksi tambahan di Lainnya (D306).">
+        <OrderActionBarDemo />
+      </Section>
+
+      <Section title="Riwayat pesanan dan lonceng notifikasi" note="OrderTimeline terbaru di atas; NotificationBell dengan lencana 9+ (D372). Data contoh tanpa API.">
+        <OrderTimelineBellDemo />
+      </Section>
+
+      <Section title="Tab status" note="StatusTabs antrean admin, dengan tab Semua di akhir.">
+        <StatusTabsDemo />
       </Section>
 
       <Section title="Pilihan dan rincian harga" note="Usulan D276: OptionPicker baris dalam satu panel, terpilih pucat bergaris 2 px. PriceBreakdown estimate berlabel Perkiraan.">

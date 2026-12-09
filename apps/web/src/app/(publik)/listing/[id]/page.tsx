@@ -20,8 +20,9 @@ import { formatDelta, formatDurasi, formatNilaiAtribut, formatRating } from "@/l
 import { formatTanggal } from "@/lib/time"
 import type { ListingDetail, OptionPrice } from "@/types/api/listing"
 
-// FE2: Server Component. loading.tsx memberi Suspense untuk params dan fetch, jadi notFound()
-// terjadi setelah streaming mulai: statusnya 200 + noindex, bukan 404 (diterima, dicatat di laporan W2).
+// FE2: Server Component. loading.tsx memberi Suspense untuk params dan fetch, jadi notFound() di sini terjadi
+// setelah streaming mulai: statusnya 200 + noindex. 404 sungguhan untuk dokumen penuh ditetapkan proxy.ts
+// (usulan D388); notFound() di sini tinggal cadangan untuk navigasi klien, prefetch, dan API yang gagal di proxy.
 
 async function loadListing(id: string): Promise<ListingDetail> {
   // Di luar try: API runtime Next (headers) tidak boleh ditelan catch.

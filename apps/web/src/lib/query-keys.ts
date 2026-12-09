@@ -28,6 +28,8 @@ export const qk = {
    * awalan itu ikut menyegarkan daftar ACTIVE di editor jasa dan dialog penugasan.
    */
   providerWorkersAll: ["provider", "workers", "all"] as const,
+  /** Pelamar (PENDING) untuk lencana menu Pekerja (usulan D396). Berawalan `providerWorkers`, ikut segar setelah terima atau tolak. */
+  providerWorkersPending: ["provider", "workers", "pending"] as const,
   /** Usulan taksonomi milik usaha sendiri (/usaha/usulan, W4c). `taxonomyMine.all` awalan seluruh halaman. */
   taxonomyMine: {
     all: ["taxonomy", "mine"] as const,
@@ -80,7 +82,7 @@ export const qk = {
     /** Pohon katalog lengkap termasuk yang nonaktif (W7b). */
     catalog: ["admin", "catalog"] as const,
     taxonomy: (status: string | null, type: string | null, page: number) => ["admin", "taxonomy", status, type, page] as const,
-    reviews: (visible: boolean | null, page: number) => ["admin", "reviews", visible, page] as const,
+    reviews: (visible: boolean | null, listingId: string | null, page: number) => ["admin", "reviews", visible, listingId, page] as const,
     /** Laporan per jenis dan periode WITA; ringkasan /admin memakai kunci yang sama untuk bulan berjalan. */
     report: (kind: string, from: string, to: string, page: number) => ["admin", "report", kind, from, to, page] as const,
     settings: ["admin", "settings"] as const,

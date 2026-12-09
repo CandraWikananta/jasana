@@ -36,17 +36,20 @@ import { BANK_LABEL } from "@/lib/enum-labels";
 import { formatRupiah } from "@/lib/format";
 import { qk } from "@/lib/query-keys";
 import type { Withdrawal } from "@/types/api/wallet";
-import { useRequestWithdrawal } from "../queries";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useRequestWithdrawal, useWithdrawals } from "../queries";
 import {
   amountOf,
   BANK_CODES,
   breakdown,
   digitsOnly,
+  lastAccount,
   mapWithdrawalError,
   maskedAccount,
   minimumAmount,
   toRequest,
   withdrawalFormSchema,
+  type AccountPrefill,
   type WithdrawalFormValues,
   type WithdrawalLimits,
 } from "../withdrawal";
@@ -54,20 +57,46 @@ import { Breakdown } from "./breakdown";
 
 const FIELD_ORDER = ["amount", "bank_code", "bank_account_number", "bank_account_name"] as const
 
+interface WithdrawalFormProps {
+  limits: WithdrawalLimits;
+  onDone: (w: Withdrawal) => void;
+  onCancel: () => void;
+}
+
+/**
+ * Usulan D397 (H198): rekening diisi dari pencairan terakhir yang tidak bermasalah. Halaman pertama riwayat
+ * memakai kunci yang sama dengan tabel Pencairan, jadi biasanya sudah ada di cache. Formulir baru dipasang
+ * setelah riwayat datang, supaya nilai awalnya tidak berganti di tengah pengisian. Riwayat gagal dimuat:
+ * formulir kosong seperti sebelumnya.
+ */
+export function WithdrawalForm(props: WithdrawalFormProps) {
+  const history = useWithdrawals(1);
+  if (history.isPending) {
+    return (
+      <div aria-busy="true" aria-label="Memuat formulir" className="flex flex-col gap-5 lg:w-3/5">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex flex-col gap-1.5">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-11 w-full" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return <WithdrawalFormFields {...props} previous={lastAccount(history.data?.data ?? [])} />;
+}
+
 /**
  * Formulir Tarik saldo, dibuka di tempat (D263: lebih dari satu isian). "Tinjau pencairan" memeriksa isian lalu
  * membuka AlertDialog berisi rincian; baru Ajukan pencairan yang mengirim. Galat isian dari server menutup
  * dialog dan kembali ke isiannya, galat lain tampil di dialog.
  */
-export function WithdrawalForm({
+function WithdrawalFormFields({
   limits,
   onDone,
   onCancel,
-}: {
-  limits: WithdrawalLimits;
-  onDone: (w: Withdrawal) => void;
-  onCancel: () => void;
-}) {
+  previous,
+}: WithdrawalFormProps & { previous: AccountPrefill | null }) {
   const client = useQueryClient();
   const submit = useRequestWithdrawal();
   const schema = useMemo(() => withdrawalFormSchema(limits), [limits]);
@@ -93,8 +122,9 @@ export function WithdrawalForm({
     shouldFocusError: false,
     defaultValues: {
       amount: "",
-      bank_account_number: "",
-      bank_account_name: "",
+      bank_code: previous?.bank_code,
+      bank_account_number: previous?.bank_account_number ?? "",
+      bank_account_name: previous?.bank_account_name ?? "",
     },
   });
   const amount = amountOf(useWatch({ control, name: "amount" }) ?? "");
@@ -213,6 +243,7 @@ export function WithdrawalForm({
           />
           <TextField
             label="Nomor rekening"
+            hint={previous ? "Diisi dari pencairan terakhir. Ubah kalau perlu." : undefined}
             inputMode="numeric"
             autoComplete="off"
             spellCheck={false}

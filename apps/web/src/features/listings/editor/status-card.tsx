@@ -203,7 +203,7 @@ function DeleteListing({ listing, onSaved }: { listing: OwnerListing; onSaved: (
     setFailure(null)
     try {
       await remove.mutateAsync()
-      release()
+      await release()
       toast.success("Jasa dihapus.")
       router.replace("/usaha/jasa")
     } catch (error) {

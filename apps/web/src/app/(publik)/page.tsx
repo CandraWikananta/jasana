@@ -139,11 +139,29 @@ async function HeroTitle() {
   )
 }
 
+/**
+ * H160: tinggi skeleton sama dengan judul empat kategori (data simulasi, diukur di 360 sampai 1280 px): 4 baris
+ * × 36 px di bawah md dan 3 baris × 48 px mulai md, sama-sama 144 px. Satu slot per baris setinggi line-height
+ * text-display, batangnya lebih tipis seperti huruf, jadi tidak ada geseran saat judul masuk. Judul cadangan
+ * tanpa kategori lebih pendek; itu hanya terjadi saat katalog kosong.
+ */
 function HeroTitleSkeleton() {
+  const line = "flex h-9 items-center md:h-12"
+  const bar = "h-7 md:h-9"
   return (
-    <div className="flex max-w-3xl flex-col gap-2">
-      <Skeleton className="h-9 w-full md:h-12" />
-      <Skeleton className="h-9 w-2/3 md:h-12" />
+    <div className="flex max-w-3xl flex-col" aria-hidden>
+      <div className={line}>
+        <Skeleton className={`${bar} w-full`} />
+      </div>
+      <div className={line}>
+        <Skeleton className={`${bar} w-full`} />
+      </div>
+      <div className={line}>
+        <Skeleton className={`${bar} w-full md:w-2/3`} />
+      </div>
+      <div className={`${line} md:hidden`}>
+        <Skeleton className={`${bar} w-1/2`} />
+      </div>
     </div>
   )
 }

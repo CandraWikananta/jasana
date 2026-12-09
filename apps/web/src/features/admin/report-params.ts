@@ -1,3 +1,5 @@
+import { mapFormError } from "@/features/auth/schemas"
+import { ApiError } from "@/lib/api-error"
 import { pilihanBulanWita, type BulanWita } from "@/lib/time"
 import type { ReportKind } from "./api"
 
@@ -53,6 +55,24 @@ export function rangeErrors(dari: string, sampai: string): RangeErrors {
   if (days < 1) errors.sampai = "Tanggal akhir tidak boleh sebelum tanggal awal"
   else if (days > REPORT_MAX_DAYS) errors.sampai = `Rentang paling panjang ${REPORT_MAX_DAYS} hari`
   return errors
+}
+
+const RANGE_FIELD = { from: "dari", to: "sampai" } as const
+
+/**
+ * H215: 422 laporan dengan `details.path` from/to dikembalikan sebagai galat isian tanggal, bukan galat umum.
+ * Kalimat server memakai nama kolom ("to tidak boleh sebelum from"), jadi pesannya ditulis ulang di sini dari
+ * jenis galatnya. Selain VALIDATION_ERROR pada from/to = null, tetap ErrorState biasa.
+ */
+export function serverRangeErrors(error: unknown): RangeErrors | null {
+  if (!(error instanceof ApiError) || error.code !== "VALIDATION_ERROR") return null
+  const { fields } = mapFormError(error, RANGE_FIELD, (field, message) => {
+    if (field === "dari") return "Tanggal awal tidak sah"
+    if (/paling panjang/i.test(message)) return `Rentang paling panjang ${REPORT_MAX_DAYS} hari`
+    if (/sebelum/i.test(message)) return "Tanggal akhir tidak boleh sebelum tanggal awal"
+    return "Tanggal akhir tidak sah"
+  })
+  return fields.dari || fields.sampai ? fields : null
 }
 
 export interface ReportState {

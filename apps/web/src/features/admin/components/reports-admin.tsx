@@ -2,7 +2,7 @@
 
 import { ChartColumn } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useId, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { EmptyState } from "@/components/shared/empty-state"
 import { MoneyText } from "@/components/shared/money-text"
 import { Button } from "@/components/ui/button"
@@ -29,7 +29,17 @@ import type {
 } from "@/types/api/admin"
 import type { ReportKind } from "../api"
 import { useReport } from "../queries"
-import { CUSTOM, parseReportParams, rangeErrors, REPORT_TABS, reportHref, type PeriodQuery, type RangeErrors, type ReportState } from "../report-params"
+import {
+  CUSTOM,
+  parseReportParams,
+  rangeErrors,
+  REPORT_TABS,
+  reportHref,
+  serverRangeErrors,
+  type PeriodQuery,
+  type RangeErrors,
+  type ReportState,
+} from "../report-params"
 
 /**
  * /admin/laporan (PRD Frontend 5.17, W7b). Tab, periode, dan halaman di URL (DS 10). Tabel saja, tanpa grafik:
@@ -44,6 +54,11 @@ export function ReportsAdmin() {
   const state = parseReportParams(params, now)
   const currentMonth = state.bulan[0]!.kunci
   const go = (href: string) => router.replace(href, { scroll: false })
+  // Kunci query sama dengan isi tab (DailyReport halaman 1, PagedReport halaman URL), jadi tanpa request tambahan.
+  // Hanya untuk membaca 422 rentang khusus dan mengarahkannya ke isian tanggal (H215).
+  const paged = state.kind === "providers" || state.kind === "workers"
+  const { error: reportError } = useReport(state.kind, state.period, paged ? state.page : 1)
+  const rangeFromServer = state.pilihan === CUSTOM ? serverRangeErrors(reportError) : null
   const periodOf = (s: ReportState) =>
     s.pilihan === CUSTOM ? { dari: s.dari, sampai: s.sampai } : { bulan: s.pilihan, currentMonth }
 
@@ -57,6 +72,7 @@ export function ReportsAdmin() {
         // Dipasang ulang setiap periode di URL berubah, supaya isian rentang khusus mengikuti URL.
         key={`${state.pilihan}|${state.dari}|${state.sampai}`}
         state={state}
+        serverErrors={rangeFromServer}
         onMonth={(bulan) => go(reportHref(pathname, { tab: state.tab, bulan, currentMonth }))}
         onRange={(dari, sampai) => go(reportHref(pathname, { tab: state.tab, dari, sampai }))}
       />
@@ -75,7 +91,7 @@ export function ReportsAdmin() {
           ))}
         </TabsList>
         <TabsContent value={state.tab} className="flex flex-col gap-4 pt-2">
-          {state.period === null ? (
+          {state.period === null || rangeFromServer ? (
             <p className="text-sm text-muted-foreground">Perbaiki rentang tanggal di atas untuk menampilkan laporan.</p>
           ) : (
             <ReportBody
@@ -93,10 +109,13 @@ export function ReportsAdmin() {
 
 function PeriodControls({
   state,
+  serverErrors,
   onMonth,
   onRange,
 }: {
   state: ReportState
+  /** 422 dari server untuk rentang di URL (H215). Isian baru yang diterapkan menggantikannya. */
+  serverErrors: RangeErrors | null
   onMonth: (kunci: string) => void
   onRange: (dari: string, sampai: string) => void
 }) {
@@ -106,10 +125,19 @@ function PeriodControls({
   const [sampai, setSampai] = useState(state.pilihan === CUSTOM ? state.sampai : "")
   // Galat dari URL yang dibuka langsung tampil sejak awal; galat isian baru tampil setelah Terapkan.
   const [errors, setErrors] = useState<RangeErrors>(state.errors)
+  const [edited, setEdited] = useState(false)
+  const shown = !edited && serverErrors ? serverErrors : errors
+
+  // Galat server datang setelah laporan diminta: fokus ke isian yang salah (DS 10), sekali per galat.
+  const focusTarget = serverErrors ? (serverErrors.dari ? "dari" : "sampai") : null
+  useEffect(() => {
+    if (focusTarget) document.getElementById(`${selectId}-${focusTarget}`)?.focus()
+  }, [focusTarget, selectId])
 
   function apply(e: React.FormEvent) {
     e.preventDefault()
     const next = rangeErrors(dari, sampai)
+    setEdited(true)
     setErrors(next)
     if (next.dari) document.getElementById(`${selectId}-dari`)?.focus()
     else if (next.sampai) document.getElementById(`${selectId}-sampai`)?.focus()
@@ -146,8 +174,8 @@ function PeriodControls({
       </div>
       {custom && (
         <form onSubmit={apply} noValidate className="flex flex-col gap-4 sm:flex-row sm:items-start">
-          <DateField id={`${selectId}-dari`} name="dari" label="Dari tanggal" value={dari} onChange={setDari} error={errors.dari} />
-          <DateField id={`${selectId}-sampai`} name="sampai" label="Sampai tanggal" value={sampai} onChange={setSampai} error={errors.sampai} />
+          <DateField id={`${selectId}-dari`} name="dari" label="Dari tanggal" value={dari} onChange={setDari} error={shown.dari} />
+          <DateField id={`${selectId}-sampai`} name="sampai" label="Sampai tanggal" value={sampai} onChange={setSampai} error={shown.sampai} />
           {/* Label kosong setinggi label isian, supaya tombol sejajar dengan input di layar lebar. */}
           <div className="flex flex-col gap-2">
             <span aria-hidden className="hidden h-5 sm:block" />

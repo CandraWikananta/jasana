@@ -61,6 +61,9 @@ function SheetContent({
       <SheetOverlay />
       <SheetPrimitive.Content
         data-slot="sheet-content"
+        // Sheet bawah dan sheet kanan (selebar layar di HP) punya tombol di bagian bawah: selama terbuka toast
+        // pindah ke atas (usulan D393). Laci navigasi kiri dan sheet atas tidak perlu.
+        data-toast-top={side === "bottom" || side === "right" ? "" : undefined}
         className={cn(
           "fixed z-50 flex flex-col gap-4 bg-card shadow-lg transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:duration-200",
           side === "right" &&

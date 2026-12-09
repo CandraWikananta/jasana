@@ -12,10 +12,12 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { FormAlert } from "@/features/auth/components/form-alert"
+import { ApiError } from "@/lib/api-error"
+import { getErrorMessage, UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { formatAngka } from "@/lib/format"
 import { formatTanggal } from "@/lib/time"
 import type { OrderReview } from "@/types/api/order"
-import { useCreateReview } from "../queries"
+import { useCreateReview, useReplyReview } from "../queries"
 
 /** Cermin REVIEW_TEXT_MAX_LENGTH backend (reviews.schema.ts), konstanta bukan setting. */
 const COMMENT_MAX = 1000
@@ -145,12 +147,40 @@ export function ReviewForm({
 export function OwnReviewCard({ review }: { review: OrderReview }) {
   return (
     <section aria-labelledby="judul-ulasanmu" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 md:p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="judul-ulasanmu" className="text-h3 font-semibold">
-          Ulasanmu
-        </h2>
-        <span className="text-sm text-muted-foreground">{formatTanggal(review.created_at)}</span>
-      </div>
+      <ReviewHeading id="judul-ulasanmu" title="Ulasanmu" createdAt={review.created_at} />
+      <ReviewBody review={review} replyLabel="Balasan penyedia" />
+    </section>
+  )
+}
+
+/**
+ * Ulasan pelanggan di detail pesanan usaha (usulan D400, H236): pemilik membaca ulasannya dan membalas sekali
+ * lewat POST /providers/me/reviews/:id/reply. Tautan notifikasi "Ulasan baru" sudah membuka halaman ini.
+ */
+export function CustomerReviewCard({ orderId, review }: { orderId: string; review: OrderReview }) {
+  return (
+    <section aria-labelledby="judul-ulasan-pelanggan" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 md:p-5">
+      <ReviewHeading id="judul-ulasan-pelanggan" title="Ulasan pelanggan" createdAt={review.created_at} />
+      <ReviewBody review={review} replyLabel="Balasanmu" />
+      {!review.provider_reply && <ReplyForm orderId={orderId} reviewId={review.id} />}
+    </section>
+  )
+}
+
+function ReviewHeading({ id, title, createdAt }: { id: string; title: string; createdAt: string }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <h2 id={id} className="text-h3 font-semibold">
+        {title}
+      </h2>
+      <span className="text-sm text-muted-foreground">{formatTanggal(createdAt)}</span>
+    </div>
+  )
+}
+
+function ReviewBody({ review, replyLabel }: { review: OrderReview; replyLabel: string }) {
+  return (
+    <>
       {review.is_visible === false && (
         <p className="flex items-start gap-2 rounded-md bg-muted p-3 text-sm">
           <EyeOff aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -166,12 +196,85 @@ export function OwnReviewCard({ review }: { review: OrderReview }) {
       {review.provider_reply && (
         <div className="flex flex-col gap-1 rounded-md bg-muted p-3">
           <p className="text-sm font-semibold">
-            Balasan penyedia
+            {replyLabel}
             {review.provider_replied_at && <span className="font-normal text-muted-foreground">{` · ${formatTanggal(review.provider_replied_at)}`}</span>}
           </p>
           <p className="text-sm break-words whitespace-pre-line">{review.provider_reply}</p>
         </div>
       )}
-    </section>
+    </>
+  )
+}
+
+const replySchema = z.object({
+  reply: z
+    .string()
+    .trim()
+    .min(1, "Tulis balasanmu dulu")
+    .max(COMMENT_MAX, `Balasan paling panjang ${formatAngka(COMMENT_MAX)} karakter`),
+})
+type ReplyValues = z.infer<typeof replySchema>
+
+/** Balasan sekali (replyReviewSchema backend: 1 sampai 1000 karakter). Tidak bisa diubah setelah dikirim. */
+function ReplyForm({ orderId, reviewId }: { orderId: string; reviewId: string }) {
+  const reply = useReplyReview(orderId)
+  const [failure, setFailure] = useState<string | null>(null)
+  const fieldId = useId()
+  const counterId = useId()
+  const errorId = useId()
+  const { control, register, handleSubmit, setError, formState } = useForm<ReplyValues>({
+    defaultValues: { reply: "" },
+    resolver: zodResolver(replySchema),
+  })
+  const text = useWatch({ control, name: "reply" })
+
+  const submit = handleSubmit(async (values) => {
+    setFailure(null)
+    try {
+      await reply.mutateAsync({ reviewId, reply: values.reply })
+      toast.success("Balasan terkirim")
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "VALIDATION_ERROR") {
+        setError("reply", { message: "Periksa lagi balasanmu" }, { shouldFocus: true })
+        return
+      }
+      // REVIEW_ALREADY_REPLIED: sudah dibalas dari tab lain; detail diambil ulang dan formulir hilang sendiri.
+      setFailure(err instanceof ApiError ? getErrorMessage(err.code) : UNKNOWN_ERROR_MESSAGE)
+    }
+  })
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3 border-t border-border pt-4">
+      {failure && <FormAlert tone="destructive">{failure}</FormAlert>}
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={fieldId}>Balas ulasan</Label>
+        <Textarea
+          id={fieldId}
+          rows={3}
+          autoComplete="off"
+          maxLength={COMMENT_MAX}
+          disabled={reply.isPending}
+          aria-invalid={formState.errors.reply ? true : undefined}
+          aria-describedby={[text.length >= COUNTER_FROM ? counterId : null, formState.errors.reply ? errorId : null].filter(Boolean).join(" ") || undefined}
+          {...register("reply")}
+        />
+        {text.length >= COUNTER_FROM && (
+          <p id={counterId} className="text-xs text-muted-foreground tabular-nums">
+            {formatAngka(text.length)}/{formatAngka(COMMENT_MAX)}
+          </p>
+        )}
+        {formState.errors.reply && (
+          <p id={errorId} className="text-sm font-medium text-destructive">
+            {formState.errors.reply.message}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted-foreground">Balasan tampil di halaman jasa dan tidak bisa diubah.</p>
+        <Button type="submit" variant="outline" loading={reply.isPending} className="sm:self-end">
+          {reply.isPending ? "Mengirim…" : "Kirim balasan"}
+        </Button>
+      </div>
+    </form>
   )
 }

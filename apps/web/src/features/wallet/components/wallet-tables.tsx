@@ -29,8 +29,7 @@ export function When({ iso }: { iso: string }) {
   )
 }
 
-// shortcut: ?halaman= di atas jumlah halaman menampilkan tabel tanpa baris dan tautan Sebelumnya, tanpa koreksi
-// otomatis. Cukup selama halaman hanya dibuat oleh Pagination sendiri; tambahkan pengalihan kalau tautan dibagikan.
+// ?halaman= di atas jumlah halaman dialihkan ke halaman terakhir oleh Pagination (usulan D391, H199).
 export const pagesOf = (total: number | undefined) => Math.max(1, Math.ceil((total ?? 0) / WALLET_PAGE_SIZE))
 
 /** Perubahan saldo bertanda; nol tidak ditulis "Rp0" supaya kolom yang berubah mudah dibaca. */

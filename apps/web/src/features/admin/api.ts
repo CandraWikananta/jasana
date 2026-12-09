@@ -96,8 +96,10 @@ export const decideTaxonomyRequest = (requestId: string, body: TaxonomyDecisionB
   send<TaxonomyRequest>("PATCH", `/admin/taxonomy-requests/${id(requestId)}`, body)
 
 // W7b tahap 2: ulasan. Filter is_visible kosong = semua ulasan.
-export const listReviews = (isVisible: boolean | null, page: number) =>
-  apiFetch<AdminReview[]>("/admin/reviews", { query: { is_visible: isVisible === null ? null : String(isVisible), page, limit: ADMIN_PAGE_SIZE } })
+export const listReviews = (isVisible: boolean | null, listingId: string | null, page: number) =>
+  apiFetch<AdminReview[]>("/admin/reviews", {
+    query: { is_visible: isVisible === null ? null : String(isVisible), listing_id: listingId, page, limit: ADMIN_PAGE_SIZE },
+  })
 export const setReviewVisibility = (reviewId: string, isVisible: boolean) =>
   send<AdminReview>("PATCH", `/admin/reviews/${id(reviewId)}/visibility`, { is_visible: isVisible })
 

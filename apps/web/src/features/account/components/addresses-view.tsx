@@ -243,8 +243,7 @@ function DeleteDialog({
       open={open}
       onOpenChange={(next) => {
         if (pending) return
-        // Di HP toast dari aksi sebelumnya menutupi tombol konfirmasi di dialog bawah.
-        if (next) toast.dismiss()
+        // Toast tidak lagi menutupi dialog bawah di HP: Toaster memindahkannya ke atas (usulan D393).
         setFailure(null)
         setOpen(next)
       }}

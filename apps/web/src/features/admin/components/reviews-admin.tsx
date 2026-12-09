@@ -1,8 +1,10 @@
 "use client"
 
 import { Star } from "lucide-react"
-import { useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useId, useState } from "react"
 import { toast } from "sonner"
+import { ActiveFilters } from "@/components/shared/active-filters"
 import { EmptyState } from "@/components/shared/empty-state"
 import { RatingStars } from "@/components/shared/rating-stars"
 import { ResetOnLeave } from "@/components/shared/reset-on-leave"
@@ -27,6 +29,30 @@ const OPTIONS = [
   { value: "DISEMBUNYIKAN", label: REVIEW_VISIBILITY_META.HIDDEN.label },
 ] as const satisfies readonly { value: VisibilityFilter; label: string }[]
 
+// token-check-ignore: regex UUID, bukan kelas Tailwind
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Usulan D398 (H216): filter per jasa lewat `?jasa=<listing_id>` dari rincian ulasan, karena admin tidak punya
+ * pencarian jasa (pencarian publik tidak menemukan jasa draf atau nonaktif). Nilai yang bukan UUID diabaikan.
+ */
+function useListingFilter() {
+  const router = useRouter()
+  const pathname = usePathname()
+  const params = useSearchParams()
+  const raw = params.get("jasa")
+  const listingId = raw && UUID.test(raw) ? raw : null
+  const go = (next: string | null) => {
+    const query = new URLSearchParams(params)
+    query.delete("halaman")
+    if (next) query.set("jasa", next)
+    else query.delete("jasa")
+    const qs = query.toString()
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+  }
+  return { listingId, setListing: go }
+}
+
 const visibilityOf = (r: AdminReview) => REVIEW_VISIBILITY_META[r.is_visible ? "VISIBLE" : "HIDDEN"]
 
 /** /admin/ulasan (W7b, PRD Backend 4.3 admin reviews). Sheet dan dialog di dalam ResetOnLeave (D263, D284). */
@@ -40,18 +66,29 @@ export function ReviewsAdmin() {
 
 function ReviewsView() {
   const { status, page, href, setStatus } = useQueueParams(STATUSES, null)
+  const { listingId, setListing } = useListingFilter()
   const visible = status === null ? null : status === "TAMPIL"
-  const { data, error, isPending, refetch } = useAdminReviews(visible, page)
+  const { data, error, isPending, refetch } = useAdminReviews(visible, listingId, page)
+  const headingId = useId()
+  // Judul jasa dari baris yang tampil; semuanya milik jasa yang sama saat filter aktif.
+  const listingTitle = listingId ? (data?.data.find((r) => r.listing_id === listingId)?.listing_title ?? null) : null
   // Salinan baris terpilih: setelah disembunyikan, baris keluar dari filter Tampil, tapi Sheet tetap menampilkan hasilnya.
   const [selected, setSelected] = useState<AdminReview | null>(null)
 
   return (
     <div className="flex w-full flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-h1 font-bold text-balance">Ulasan</h1>
+        <h1 id={headingId} tabIndex={-1} className="text-h1 font-bold text-balance outline-none">
+          Ulasan
+        </h1>
         <p className="text-sm text-muted-foreground">Ulasan pelanggan di seluruh jasa. Ulasan yang disembunyikan tidak dihitung di rating.</p>
       </div>
       <StatusFilter value={status} options={OPTIONS} onChange={setStatus} />
+      {/* Tetap terpasang walau kosong: setelah chip terakhir dihapus, fokus pindah ke judul (DS 10). */}
+      <ActiveFilters
+        fallbackFocusId={headingId}
+        items={listingId ? [{ key: "jasa", label: listingTitle ? `Jasa: ${listingTitle}` : "Jasa terpilih", onRemove: () => setListing(null) }] : []}
+      />
       {isPending ? (
         <TableSkeleton label="Memuat ulasan" columns={6} />
       ) : !data ? (
@@ -59,7 +96,7 @@ function ReviewsView() {
       ) : (data.meta?.total ?? data.data.length) === 0 ? (
         <EmptyState
           icon={Star}
-          title={status === "DISEMBUNYIKAN" ? "Tidak ada ulasan yang disembunyikan" : "Belum ada ulasan"}
+          title={status === "DISEMBUNYIKAN" ? "Tidak ada ulasan yang disembunyikan" : listingId ? "Belum ada ulasan untuk jasa ini" : "Belum ada ulasan"}
           description={status === "DISEMBUNYIKAN" ? "Ulasan yang kamu sembunyikan tampil di sini." : "Ulasan dari pelanggan tampil di sini setelah pesanan selesai."}
           className="rounded-lg border border-dashed border-border"
         />
@@ -112,12 +149,31 @@ function ReviewsView() {
           <Pagination page={page} totalPages={pagesOf(data.meta?.total)} href={(p) => href({ page: p })} />
         </div>
       )}
-      <ReviewSheet review={selected} onChange={setSelected} />
+      <ReviewSheet
+        review={selected}
+        onChange={setSelected}
+        filtered={selected !== null && selected.listing_id === listingId}
+        onFilterListing={(id) => {
+          setSelected(null)
+          setListing(id)
+        }}
+      />
     </div>
   )
 }
 
-function ReviewSheet({ review: r, onChange }: { review: AdminReview | null; onChange: (r: AdminReview | null) => void }) {
+function ReviewSheet({
+  review: r,
+  onChange,
+  filtered,
+  onFilterListing,
+}: {
+  review: AdminReview | null
+  onChange: (r: AdminReview | null) => void
+  /** Daftar sudah disaring ke jasa ulasan ini: tombol filter tidak perlu tampil. */
+  filtered: boolean
+  onFilterListing: (listingId: string) => void
+}) {
   const setVisibility = useSetReviewVisibility()
   const [decision, setDecision] = useState<PendingDecision | null>(null)
 
@@ -187,6 +243,11 @@ function ReviewSheet({ review: r, onChange }: { review: AdminReview | null; onCh
               </DetailRow>
               <DetailRow label="Dikirim">{formatTanggalJam(r.created_at)}</DetailRow>
             </dl>
+            {!filtered && (
+              <Button variant="outline" size="sm" className="mt-4" disabled={busy} onClick={() => onFilterListing(r.listing_id)}>
+                Hanya ulasan jasa ini
+              </Button>
+            )}
             <section aria-labelledby="balasan-penyedia" className="mt-6 flex flex-col gap-1 rounded-md bg-muted p-3">
               <h3 id="balasan-penyedia" className="text-sm font-semibold">
                 Balasan penyedia

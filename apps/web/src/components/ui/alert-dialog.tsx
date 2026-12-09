@@ -27,6 +27,8 @@ function AlertDialogContent({ className, children, ...props }: React.ComponentPr
       />
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
+        // Di HP menempel di bawah: selama terbuka toast pindah ke atas supaya tidak menutupi tombolnya (usulan D393).
+        data-toast-top=""
         className={cn(
           "fixed inset-x-0 bottom-0 z-50 max-h-dvh overflow-y-auto overscroll-contain rounded-t-xl border-t border-border bg-card px-safe pb-safe shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:ease-in data-[state=open]:animate-in data-[state=open]:ease-out max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:slide-in-from-bottom",
           "sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:data-[state=closed]:fade-out-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:fade-in-0 sm:data-[state=open]:zoom-in-95",

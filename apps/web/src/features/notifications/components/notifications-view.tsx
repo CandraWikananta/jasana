@@ -119,7 +119,8 @@ function View() {
         <ListSkeleton />
       ) : error && !data ? (
         errorView(error, () => void refetch())
-      ) : !data || data.items.length === 0 ? (
+      ) : !data || data.total === 0 ? (
+        // Kosong dari total, bukan dari butir halaman ini: halaman di atas jumlah halaman dikoreksi Pagination (D391).
         filter === "belum" ? (
           <EmptyState
             icon={CheckCheck}

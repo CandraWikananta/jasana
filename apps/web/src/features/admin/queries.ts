@@ -118,8 +118,8 @@ export const useDecideTaxonomyRequest = () =>
   useAdminMutation((id: string, body: TaxonomyDecisionBody) => decideTaxonomyRequest(id, body), CATALOG_KEYS)
 
 // W7b tahap 2: ulasan. Rating jasa dan penyedia dihitung ulang server, jadi cache jasa publik ikut disegarkan.
-export const useAdminReviews = (visible: boolean | null, p: number) =>
-  useQuery({ queryKey: qk.admin.reviews(visible, p), queryFn: () => listReviews(visible, p), ...page })
+export const useAdminReviews = (visible: boolean | null, listingId: string | null, p: number) =>
+  useQuery({ queryKey: qk.admin.reviews(visible, listingId, p), queryFn: () => listReviews(visible, listingId, p), ...page })
 export const useSetReviewVisibility = () =>
   useAdminMutation((id: string, isVisible: boolean) => setReviewVisibility(id, isVisible), [qk.listings.all])
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
+import type { Withdrawal } from "@/types/api/wallet"
 import { ApiError } from "@/lib/api-error"
-import { breakdown, canWithdraw, digitsOnly, mapWithdrawalError, maskedAccount, minimumAmount, toRequest, withdrawalFormSchema } from "./withdrawal"
+import { breakdown, canWithdraw, digitsOnly, mapWithdrawalError, maskedAccount, minimumAmount, toRequest, withdrawalFormSchema, lastAccount } from "./withdrawal"
 
 // Angka di sini data uji, bukan nilai produksi: produksi membacanya dari GET /settings.
 const limits = { withdrawal_min_amount: 50_000, withdrawal_admin_fee: 6_500, balance_available: 252_000 }
@@ -57,5 +58,36 @@ describe("formulir Tarik saldo", () => {
     expect(mapWithdrawalError(new ApiError(422, "VALIDATION_ERROR", [{ path: "bank_account_number", message: "x" }])).fields).toEqual({
       bank_account_number: "Periksa lagi nomor rekening.",
     })
+  })
+})
+
+describe("lastAccount (H198)", () => {
+  const row = (status: Withdrawal["status"], number: string): Withdrawal => ({
+    id: number,
+    amount: 100000,
+    admin_fee: 2500,
+    net_amount: 97500,
+    bank_code: "ID_BCA",
+    bank_account_number: number,
+    bank_account_name: "Ni Made",
+    status,
+    failure_code: null,
+    rejection_reason: null,
+    reviewed_at: null,
+    completed_at: null,
+    reversed_at: null,
+    created_at: "2026-12-01T00:00:00.000Z",
+  })
+  it("mengambil pencairan terbaru yang rekeningnya tidak bermasalah", () => {
+    expect(lastAccount([row("FAILED", "111"), row("COMPLETED", "222"), row("REQUESTED", "333")])).toEqual({
+      bank_code: "ID_BCA",
+      bank_account_number: "222",
+      bank_account_name: "Ni Made",
+    })
+    expect(lastAccount([row("DISBURSING", "444"), row("COMPLETED", "222")])?.bank_account_number).toBe("444")
+  })
+  it("tanpa riwayat atau semuanya bermasalah: kosong", () => {
+    expect(lastAccount([])).toBeNull()
+    expect(lastAccount([row("REJECTED", "1"), row("REVERSED", "2"), row("FAILED", "3")])).toBeNull()
   })
 })

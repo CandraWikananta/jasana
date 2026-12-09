@@ -73,6 +73,7 @@ function Loaded({ provider }: { provider: ProviderDetail }) {
           key={formKey(provider)}
           ariaLabel="Data usaha"
           chooseType={false}
+          submitOnlyWhenDirty
           defaultValues={toBusinessFormValues(provider)}
           submitLabel="Simpan perubahan"
           pendingLabel="Menyimpan…"

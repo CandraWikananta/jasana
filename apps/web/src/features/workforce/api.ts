@@ -11,6 +11,11 @@ export async function listAllWorkers(): Promise<ProviderWorker[]> {
   return (await apiFetch<ProviderWorker[]>("/providers/me/workers")).data
 }
 
+/** Pelamar saja (`?membership_status=PENDING`). Endpoint yang sama tanpa paginasi, jadi panjang array = jumlahnya. */
+export async function listPendingWorkers(): Promise<ProviderWorker[]> {
+  return (await apiFetch<ProviderWorker[]>("/providers/me/workers?membership_status=PENDING")).data
+}
+
 /** POST .../approve. `listing_ids` pemetaan final (D52); boleh kosong. */
 export async function approveWorker(id: string, listingIds: string[]): Promise<ProviderWorker> {
   return (await apiFetch<ProviderWorker>(`${workerPath(id)}/approve`, { method: "POST", body: JSON.stringify({ listing_ids: listingIds }) })).data

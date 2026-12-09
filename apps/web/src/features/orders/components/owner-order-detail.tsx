@@ -26,6 +26,7 @@ import { useOrderNow } from "../use-order-now"
 import { useWorkerPosition } from "../use-worker-position"
 import { DISPUTE_CARD_ID, DisputeForm, DisputeSummary, useEvidenceQueue } from "./dispute-card"
 import { OrderDetail, OrderDetailSkeleton } from "./order-detail"
+import { CustomerReviewCard } from "./review-card"
 import { useOwnerActions } from "./use-owner-actions"
 
 /**
@@ -177,6 +178,7 @@ function Loaded({ order, me }: { order: Order; me: NonNullable<ReturnType<typeof
                 <DisputeForm orderId={order.id} side="PROVIDER" queue={queue} onCancel={() => setDisputeFormFor(null)} onError={disputeError} />
               )
             )}
+            {order.review && <CustomerReviewCard orderId={order.id} review={order.review} />}
           </>
         }
         workerPosition={position}

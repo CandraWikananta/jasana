@@ -23,32 +23,45 @@ export function AttributeFields<T extends FieldValues>({
   control,
   defs,
   stale = {},
+  after,
 }: {
   control: Control<T>
   defs: Attribute[]
   /** Nilai lama yang sudah dinonaktifkan admin per key (toSpecDraft). */
   stale?: Record<string, string[]>
+  /** Tambahan di bawah satu isian, misalnya tautan "Usulkan pilihan" di editor jasa (usulan D399). */
+  after?: (def: Attribute) => React.ReactNode
 }) {
   return (
     <div className="flex flex-col gap-6">
-      {specDefs(defs).map((def) => (
-        <Controller
-          key={def.attribute_key}
-          control={control}
-          name={`attributes.${def.attribute_key}` as Path<T>}
-          render={({ field, fieldState }) => (
-            <SpecField
-              def={def}
-              value={field.value as SpecInput | undefined}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              inputRef={field.ref}
-              error={fieldState.error?.message}
-              stale={stale[def.attribute_key]}
-            />
-          )}
-        />
-      ))}
+      {specDefs(defs).map((def) => {
+        const input = (
+          <Controller
+            key={def.attribute_key}
+            control={control}
+            name={`attributes.${def.attribute_key}` as Path<T>}
+            render={({ field, fieldState }) => (
+              <SpecField
+                def={def}
+                value={field.value as SpecInput | undefined}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                inputRef={field.ref}
+                error={fieldState.error?.message}
+                stale={stale[def.attribute_key]}
+              />
+            )}
+          />
+        )
+        const extra = after?.(def)
+        if (!extra) return input
+        return (
+          <div key={def.attribute_key} className="flex flex-col gap-2">
+            {input}
+            {extra}
+          </div>
+        )
+      })}
     </div>
   )
 }

@@ -27,6 +27,7 @@ import {
   renewPayment,
   renewVerificationCode,
   sendMessage,
+  replyToReview,
 } from "./api"
 import { nextPage, PROVIDER_ORDER_LIST, tabOf, type OrderListConfig } from "./order-list"
 
@@ -218,6 +219,16 @@ export function useCreateReview(id: string) {
     mutationKey: qk.orders.action(id),
     mutationFn: (body: { rating: number; comment?: string }) => createReview(id, body),
     onSuccess: () => refreshOrder(client, id),
+  })
+}
+
+/** Balasan pemilik atas ulasan pesanan ini (usulan D400). Detail pesanan diambil ulang supaya balasannya tampil. */
+export function useReplyReview(orderId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationKey: qk.orders.action(orderId),
+    mutationFn: ({ reviewId, reply }: { reviewId: string; reply: string }) => replyToReview(reviewId, reply),
+    onSettled: () => refreshOrder(client, orderId),
   })
 }
 

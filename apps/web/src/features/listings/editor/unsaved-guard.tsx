@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -16,14 +16,17 @@ import { SECTION_LABEL, type EditorSection } from "./publish-rules"
 
 // Peringatan perubahan belum disimpan, KHUSUS editor jasa (usulan D362), tidak dipasang global. Dua lapis:
 // `beforeunload` untuk muat ulang dan tutup tab, lalu cegatan klik tautan internal (sidebar, tautan kembali)
-// yang membuka dialog. Tombol Back browser tidak tercegat (H221). Isi formulir tetap dibuang saat halaman
-// ditinggal (ResetOnLeave, D263, D284).
+// yang membuka dialog. Tombol Back browser dicegat lewat satu entri riwayat sentinel (usulan D390, H221). Isi
+// formulir tetap dibuang saat halaman ditinggal (ResetOnLeave, D263, D284).
 
 interface DirtyContext {
   dirty: EditorSection[]
   report: (section: EditorSection, dirty: boolean) => void
-  /** Dipanggil sebelum navigasi yang disengaja (jasa baru tersimpan, jasa dihapus). */
-  release: () => void
+  /**
+   * Dipanggil dan DITUNGGU sebelum navigasi yang disengaja (jasa baru tersimpan, jasa dihapus): melepas entri
+   * sentinel dulu, supaya riwayat tidak menyisakan langkah Back yang kembali ke editor.
+   */
+  release: () => Promise<void>
 }
 
 const Ctx = createContext<DirtyContext | null>(null)
@@ -59,22 +62,100 @@ export function interceptableHref(event: MouseEvent): string | null {
   return `${url.pathname}${url.search}${url.hash}`
 }
 
+/** Tujuan dialog untuk tombol Back browser, dibedakan dari href tautan. */
+const BACK = Symbol("back")
+type PendingLeave = string | typeof BACK
+
+/**
+ * Penanda entri riwayat halaman editor di bawah sentinel. popstate juga datang dari tautan bagian (#…) di halaman
+ * yang sama; hanya popstate yang mendarat di entri bertanda ini yang berarti Back melewati sentinel.
+ */
+const GUARD_KEY = "__jasanaUnsavedGuard"
+const isGuardBase = (state: unknown) => typeof state === "object" && state !== null && (state as Record<string, unknown>)[GUARD_KEY] === "base"
+
+/** Cadangan kalau popstate dari history.back() tidak datang. */
+const POP_TIMEOUT_MS = 600
+
 export function UnsavedGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const [dirtyMap, setDirtyMap] = useState<Partial<Record<EditorSection, boolean>>>({})
   const [released, setReleased] = useState(false)
-  const [pending, setPending] = useState<string | null>(null)
+  const [pending, setPending] = useState<PendingLeave | null>(null)
+  // Usulan D390: selama ada perubahan, satu entri riwayat ber-URL sama dipasang di atas halaman ini. Back pertama
+  // hanya melepas entri itu (App Router memulihkan halaman yang sama), lalu dialog dibuka.
+  const sentinel = useRef(false)
+  const popWaiter = useRef<(() => void) | null>(null)
+  const leaving = useRef(false)
 
   const report = useCallback((section: EditorSection, dirty: boolean) => {
     setDirtyMap((map) => (Boolean(map[section]) === dirty ? map : { ...map, [section]: dirty }))
   }, [])
-  const release = useCallback(() => setReleased(true), [])
+
+  const pushSentinel = useCallback(() => {
+    if (sentinel.current) return
+    // state disalin: App Router menyimpan pohon rutenya di history.state. Entri sekarang diberi penanda dulu.
+    const state: unknown = window.history.state
+    const base = typeof state === "object" && state !== null ? state : {}
+    window.history.replaceState({ ...base, [GUARD_KEY]: "base" }, "", window.location.href)
+    window.history.pushState({ ...base, [GUARD_KEY]: "sentinel" }, "", window.location.href)
+    sentinel.current = true
+  }, [])
+
+  const popSentinel = useCallback(
+    () =>
+      new Promise<void>((resolve) => {
+        if (!sentinel.current) return resolve()
+        sentinel.current = false
+        const timer = window.setTimeout(() => {
+          popWaiter.current = null
+          resolve()
+        }, POP_TIMEOUT_MS)
+        popWaiter.current = () => {
+          window.clearTimeout(timer)
+          resolve()
+        }
+        window.history.back()
+      }),
+    [],
+  )
+
+  const release = useCallback(async () => {
+    leaving.current = true
+    setReleased(true)
+    await popSentinel()
+  }, [popSentinel])
   const dirty = useMemo(() => ORDER.filter((s) => dirtyMap[s]), [dirtyMap])
   const guarding = dirty.length > 0 && !released
+
+  // Sepanjang umur editor: popstate milik popSentinel diteruskan ke penunggunya; popstate lain saat sentinel
+  // terpasang berarti pengguna menekan Back.
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      const waiter = popWaiter.current
+      if (waiter) {
+        popWaiter.current = null
+        waiter()
+        return
+      }
+      if (!sentinel.current || !isGuardBase(event.state)) return
+      sentinel.current = false
+      setPending(BACK)
+    }
+    window.addEventListener("popstate", onPopState)
+    return () => window.removeEventListener("popstate", onPopState)
+  }, [])
+
+  // Sentinel dipasang saat mulai ada perubahan dan dilepas saat semuanya tersimpan, supaya setelah menyimpan
+  // satu Back langsung keluar. Saat release, pelepasan diurus release sendiri.
+  useEffect(() => {
+    if (guarding) pushSentinel()
+    else if (!released && dirty.length === 0) void popSentinel()
+  }, [guarding, released, dirty.length, pushSentinel, popSentinel])
 
   useEffect(() => {
     if (!guarding) return
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (leaving.current) return
       event.preventDefault()
     }
     // Fase capture di document berjalan sebelum listener React di root, jadi Link Next tidak sempat menavigasi.
@@ -98,7 +179,15 @@ export function UnsavedGuard({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {children}
-      <AlertDialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
+      <AlertDialog
+        open={pending !== null}
+        onOpenChange={(open) => {
+          if (open) return
+          // Tetap di sini setelah Back: sentinel dipasang lagi, supaya Back berikutnya juga dicegat.
+          if (pending === BACK) pushSentinel()
+          setPending(null)
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Tinggalkan halaman ini?</AlertDialogTitle>
@@ -110,11 +199,18 @@ export function UnsavedGuard({ children }: { children: React.ReactNode }) {
             <AlertDialogCancel>Tetap di sini</AlertDialogCancel>
             <Button
               variant="destructive"
-              onClick={() => {
-                const href = pending
+              onClick={async () => {
+                const target = pending
                 setPending(null)
+                leaving.current = true
                 setReleased(true)
-                if (href) router.push(href)
+                if (target === BACK) {
+                  // Sentinel sudah terlepas oleh Back tadi; satu langkah lagi ke halaman sebelumnya.
+                  window.history.back()
+                } else if (target) {
+                  await popSentinel()
+                  router.push(target)
+                }
               }}
             >
               Tinggalkan

@@ -43,6 +43,7 @@ export function BusinessForm({
   onCancel,
   areaNote,
   ariaLabel,
+  submitOnlyWhenDirty = false,
 }: {
   defaultValues: BusinessFormValues
   /** true di pendaftaran; di profil tipe usaha tetap dan tidak ditampilkan di formulir ini. */
@@ -55,6 +56,11 @@ export function BusinessForm({
   /** Keterangan dampak di atas lokasi dan radius (profil, D98). */
   areaNote?: React.ReactNode
   ariaLabel: string
+  /**
+   * Usulan D395 (H220): di /usaha/profil formulir selalu terbuka, jadi tombol simpan baru tampil setelah ada
+   * isian yang berubah. Tanpa itu, saat formulir naik tipe dibuka ada dua tombol utama sekaligus (P2).
+   */
+  submitOnlyWhenDirty?: boolean
 }) {
   const id = useId()
   const [formError, setFormError] = useState<string | null>(null)
@@ -65,7 +71,7 @@ export function BusinessForm({
     register,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<BusinessFormValues>({
     resolver: zodResolver(businessFormSchema),
     mode: "onTouched",
@@ -236,9 +242,13 @@ export function BusinessForm({
       </fieldset>
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button type="submit" size="lg" loading={isSubmitting}>
-          {isSubmitting ? pendingLabel : submitLabel}
-        </Button>
+        {submitOnlyWhenDirty && !isDirty && !isSubmitting ? (
+          <p className="text-sm text-muted-foreground">Ubah isian di atas untuk menyimpan perubahan.</p>
+        ) : (
+          <Button type="submit" size="lg" loading={isSubmitting}>
+            {isSubmitting ? pendingLabel : submitLabel}
+          </Button>
+        )}
         {onCancel && (
           <Button type="button" size="lg" variant="ghost" disabled={isSubmitting} onClick={onCancel}>
             Batal

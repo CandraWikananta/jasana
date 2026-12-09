@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch"
 import { FieldError } from "@/features/auth/components/field-error"
 import { formatDelta, formatDurasi } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import type { OfferedOption, OptionValue, Selection } from "../order-form"
+import { repeatsDuration, type OfferedOption, type OptionValue, type Selection } from "../order-form"
 import { ChoiceList, ChoiceRow } from "@/components/shared/choice-list"
 
 /** Penanda elemen pertama yang difokus saat kirim gagal (DS 10), juga untuk kontrol yang bukan input. */
@@ -113,7 +113,7 @@ function OptionField({
                 checked={checked}
                 describedBy={errorId}
                 title={optionValue}
-                description={minutes ? `Lama pengerjaan ${formatDurasi(minutes)}` : undefined}
+                description={minutes && !repeatsDuration(optionValue, minutes) ? `Lama pengerjaan ${formatDurasi(minutes)}` : undefined}
                 trailing={formatDelta(row.price_delta)}
                 onChange={(on) => {
                   if (def.data_type !== "MULTISELECT") return onChange(optionValue)

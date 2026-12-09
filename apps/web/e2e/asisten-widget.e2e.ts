@@ -126,6 +126,26 @@ test.describe("desktop", () => {
     await expect(button).toHaveAttribute("aria-expanded", "false")
   })
 
+  test("H161: panel memudar sebelum hilang; dengan gerak dikurangi langsung hilang", async ({ page }) => {
+    await mockChat(page)
+    await page.goto("/cari")
+    const button = launcher(page).getByRole("button", { name: "Tanya Asisten" })
+    await button.click()
+    await expect(panel(page)).toBeVisible()
+    await panel(page).getByRole("button", { name: "Tutup", exact: true }).click()
+    // Selama animasi keluar panel masih terpasang dengan penanda data-closing, lalu hidden.
+    await expect(page.locator("[data-closing]")).toHaveCount(1)
+    await expect(panel(page)).toBeHidden({ timeout: 1000 })
+    await expect(button).toBeFocused()
+
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await button.click()
+    await expect(panel(page)).toBeVisible()
+    await panel(page).getByRole("button", { name: "Tutup", exact: true }).click()
+    await expect(panel(page)).toBeHidden({ timeout: 100 })
+    await expect(page.locator("[data-closing]")).toHaveCount(0)
+  })
+
   test("satu percakapan dengan halaman penuh, panel bertahan saat pindah halaman, draf ikut", async ({ page }) => {
     const mock = await mockChat(page)
     await page.goto("/cari")

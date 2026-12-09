@@ -28,6 +28,9 @@ import { Conversation, MessagesSkeleton } from "./conversation"
 const PANEL_ID = "panel-asisten"
 const TITLE_ID = "judul-panel-asisten"
 const DESKTOP = "(min-width: 48rem)"
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)"
+/** Cadangan kalau animationend tidak datang (panel tersembunyi CSS), sedikit di atas durasi 200 ms. */
+const CLOSE_FALLBACK_MS = 260
 
 /** `spacer`: ruang di akhir halaman supaya isi terakhir bisa digulir ke atas tombol (layout pelanggan). */
 export function AssistantWidget({ spacer = false }: { spacer?: boolean }) {
@@ -52,6 +55,16 @@ function Widget({ spacer }: { spacer: boolean }) {
   // Isi panel dipasang saat pertama dibuka lalu dibiarkan, supaya draf dan posisi gulir bertahan.
   const [everOpen, setEverOpen] = useState(panelOpen)
   if (panelOpen && !everOpen) setEverOpen(true)
+  // DS 12: panel keluar 200 ms ease-in. Status di store baru ditutup setelah animasinya selesai, sehingga atribut
+  // hidden dan aturan toast di globals.css (:not([hidden])) tetap satu sumber.
+  const [closing, setClosing] = useState(false)
+  const closeTimer = useRef<number | null>(null)
+  useEffect(
+    () => () => {
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    },
+    [],
+  )
 
   // Klaim berjalan walau panel tertutup: tamu yang kembali dari /daftar atau /masuk ke halaman ini.
   const claim = useGuestClaim((outcome) => {
@@ -69,9 +82,19 @@ function Widget({ spacer }: { spacer: boolean }) {
     setFocusRequest((n) => n + 1)
   }
 
-  function close() {
+  function finishClose() {
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    closeTimer.current = null
+    setClosing(false)
     updateAssistant({ panelOpen: false })
     requestAnimationFrame(() => launcherRef.current?.focus())
+  }
+
+  function close() {
+    if (closing) return
+    if (window.matchMedia(REDUCED_MOTION).matches) return finishClose()
+    setClosing(true)
+    closeTimer.current = window.setTimeout(finishClose, CLOSE_FALLBACK_MS)
   }
 
   if (!placement) return null
@@ -117,12 +140,18 @@ function Widget({ spacer }: { spacer: boolean }) {
           tabIndex={-1}
           hidden={!panelOpen}
           data-assistant-panel
+          data-closing={closing ? "" : undefined}
           onKeyDown={(event) => {
             if (event.key === "Escape" && !event.defaultPrevented) close()
           }}
+          onAnimationEnd={(event) => {
+            if (closing && event.target === event.currentTarget) finishClose()
+          }}
           className={cn(
             "assistant-panel z-40 hidden origin-bottom-right flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-ring md:flex",
-            "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-200 motion-safe:ease-out",
+            closing
+              ? "motion-safe:animate-out motion-safe:fade-out-0 motion-safe:zoom-out-95 motion-safe:duration-200 motion-safe:ease-in motion-safe:fill-mode-forwards"
+              : "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-200 motion-safe:ease-out",
             onlyLg && "md:hidden lg:flex",
           )}
         >

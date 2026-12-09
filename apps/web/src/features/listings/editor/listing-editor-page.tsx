@@ -82,7 +82,7 @@ function CreateView() {
       <InfoSection
         mode="create"
         onSaved={async (listing) => {
-          release()
+          await release()
           await apply(listing)
           toast.success("Jasa tersimpan sebagai draf. Lanjutkan dengan Pilihan dan harga.")
           router.replace(`/usaha/jasa/${listing.id}`)

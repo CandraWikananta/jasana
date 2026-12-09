@@ -7,6 +7,8 @@ import { Menu } from "lucide-react"
 import { Suspense, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { CountBadge } from "@/components/shared/count-badge"
+import { usePendingApplicantCount } from "@/features/workforce/queries"
 import { cn } from "@/lib/utils"
 import { useAreaNavVisible } from "./area-gate"
 import { EmailVerificationBanner } from "./email-verification-banner"
@@ -79,6 +81,11 @@ function ActiveNavLinks(props: { items: NavItem[]; onNavigate?: () => void }) {
   return <NavLinks {...props} pathname={usePathname()} />
 }
 
+/** Jumlah pelamar di menu Pekerja (usulan D396, H229). Nol atau bukan usaha BUSINESS: tanpa lencana. */
+function ApplicantsBadge({ active }: { active: boolean }) {
+  return <CountBadge count={usePendingApplicantCount()} label="pelamar baru" active={active} />
+}
+
 // Penanda posisi pucat (D243, DS 6.4): hijau solid hanya milik tombol `now` dan titik live.
 // Di-export untuk galeri /dev/ui dengan pathname tetap.
 export function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
@@ -99,7 +106,8 @@ export function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pa
               )}
             >
               <Icon aria-hidden className={cn("size-6", active ? "text-brand-subtle-foreground" : "text-muted-foreground")} />
-              {item.label}
+              <span className="flex-1">{item.label}</span>
+              {item.badge === "applicants" && <ApplicantsBadge active={active} />}
             </Link>
           </li>
         )

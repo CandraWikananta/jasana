@@ -4,7 +4,7 @@ import type { ApiError } from "@/lib/api-error"
 import { BANK_LABEL } from "@/lib/enum-labels"
 import { formatRupiah } from "@/lib/format"
 import type { PayoutBankCode } from "@/types/api/enums"
-import type { PublicSettings, WithdrawalRequest } from "@/types/api/wallet"
+import type { PublicSettings, Withdrawal, WithdrawalRequest } from "@/types/api/wallet"
 
 // Formulir Tarik saldo (PRD Frontend 5.11, D84). Minimum dan biaya admin dari GET /settings (usulan D332),
 // saldo dari GET /providers/me/wallet; tidak ada angka yang ditulis di sini (aturan web 6). Pemeriksaan di
@@ -57,6 +57,20 @@ export function breakdown(amount: number, adminFee: number) {
 }
 
 /** `BCA ****7890`. Nomor penuh tidak ditampilkan di riwayat. */
+export type AccountPrefill = Pick<Withdrawal, "bank_code" | "bank_account_number" | "bank_account_name">
+
+// Pencairan yang ditolak admin, gagal dikirim bank, atau dikembalikan bisa jadi karena rekeningnya salah.
+const UNTRUSTED_ACCOUNT = new Set<Withdrawal["status"]>(["REJECTED", "FAILED", "REVERSED"])
+
+/**
+ * Usulan D397 (H198): rekening dari pencairan terbaru yang tidak REJECTED, FAILED, atau REVERSED. `rows` urut
+ * terbaru dulu seperti GET /providers/me/withdrawals. Nominal tidak pernah diisi. Tidak ada yang cocok = null.
+ */
+export function lastAccount(rows: readonly Withdrawal[]): AccountPrefill | null {
+  const row = rows.find((w) => !UNTRUSTED_ACCOUNT.has(w.status) && BANK_CODES.includes(w.bank_code))
+  return row ? { bank_code: row.bank_code, bank_account_number: row.bank_account_number, bank_account_name: row.bank_account_name } : null
+}
+
 export const maskedAccount = (bank: PayoutBankCode, number: string) => `${BANK_LABEL[bank]} ****${number.slice(-4)}`
 
 type Field = keyof WithdrawalFormValues

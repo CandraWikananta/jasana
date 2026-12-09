@@ -15,7 +15,8 @@ import { PROVIDER_TYPE_LABEL } from "@/lib/enum-labels"
 import { formatTanggal } from "@/lib/time"
 import type { PublicProvider } from "@/types/api/provider"
 
-// FE2: Server Component, pola sama dengan /listing/[id] (loading.tsx, not-found.tsx, soft-404).
+// FE2: Server Component, pola sama dengan /listing/[id] (loading.tsx, not-found.tsx, soft-404 cadangan;
+// 404 sungguhan untuk dokumen penuh dari proxy.ts, usulan D388).
 // Tanpa alamat, koordinat basis, atau kontak usaha (D78).
 
 async function loadProvider(id: string): Promise<PublicProvider> {

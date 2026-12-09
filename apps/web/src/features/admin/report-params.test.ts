@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { CUSTOM, parseReportParams, rangeErrors, reportHref } from "./report-params"
+import { ApiError } from "@/lib/api-error"
+import { CUSTOM, parseReportParams, rangeErrors, reportHref, serverRangeErrors } from "./report-params"
 
 // 1 Des 2026 10.00 WITA
 const NOW = new Date("2026-12-01T02:00:00.000Z")
@@ -58,5 +59,20 @@ describe("URL laporan", () => {
     expect(reportHref("/admin/laporan", { tab: "transaksi", dari: "2026-01-01", sampai: "2026-01-31" })).toBe(
       "/admin/laporan?dari=2026-01-01&sampai=2026-01-31",
     )
+  })
+})
+
+describe("galat 422 laporan ke isian tanggal (H215)", () => {
+  const invalid = (path: string, message: string) => new ApiError(422, "VALIDATION_ERROR", [{ path, message }])
+  it("path to dan from dipetakan ke sampai dan dari dengan pesan frontend", () => {
+    expect(serverRangeErrors(invalid("to", "Rentang laporan paling panjang 366 hari"))).toEqual({ sampai: "Rentang paling panjang 366 hari" })
+    expect(serverRangeErrors(invalid("to", "to tidak boleh sebelum from"))).toEqual({ sampai: "Tanggal akhir tidak boleh sebelum tanggal awal" })
+    expect(serverRangeErrors(invalid("from", "Tanggal tidak sah"))).toEqual({ dari: "Tanggal awal tidak sah" })
+  })
+  it("galat lain tetap galat umum", () => {
+    expect(serverRangeErrors(invalid("page", "page harus bilangan bulat"))).toBeNull()
+    expect(serverRangeErrors(new ApiError(500, "INTERNAL_ERROR"))).toBeNull()
+    expect(serverRangeErrors(new Error("x"))).toBeNull()
+    expect(serverRangeErrors(null)).toBeNull()
   })
 })

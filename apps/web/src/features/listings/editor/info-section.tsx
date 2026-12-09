@@ -392,7 +392,28 @@ export function InfoSection(props: Props) {
           defs={defs}
           draft={draft}
         >
-          <AttributeFields control={control} defs={defs} stale={draft.stale} />
+          <AttributeFields
+            control={control}
+            defs={defs}
+            stale={draft.stale}
+            after={(def) => {
+              const subcategoryId = create ? pickedSubcategory : editListing?.subcategory.id
+              if (!subcategoryId || (def.data_type !== "SELECT" && def.data_type !== "MULTISELECT")) return null
+              // Usulan D399 (H230): Spesifikasi berdaftar pilihan juga bisa diusulkan nilainya, seperti isian
+              // Pilihan (D368). Backend menerima NEW_ATTRIBUTE_OPTION untuk isian SELECT/MULTISELECT apa pun perannya.
+              return (
+                <p className="text-sm text-muted-foreground">
+                  Nilai yang kamu butuhkan belum ada?{" "}
+                  <Link
+                    href={proposalHref({ request_type: "NEW_ATTRIBUTE_OPTION", subcategory_id: subcategoryId, attribute_key: def.attribute_key })}
+                    className="font-medium text-brand-strong underline underline-offset-3 hover:text-brand-subtle-foreground"
+                  >
+                    Usulkan pilihan<span className="sr-only"> untuk {def.label}</span>
+                  </Link>
+                </p>
+              )
+            }}
+          />
         </SpecBody>
       </fieldset>
 

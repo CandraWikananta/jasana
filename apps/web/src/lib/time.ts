@@ -72,6 +72,38 @@ export function tanggalWita(at: Date): string {
   return new Date(at.getTime() + 8 * 60 * 60_000).toISOString().slice(0, 10)
 }
 
+export interface PilihanJadwal {
+  /** `YYYY-MM-DD` atau `HH:mm`, bentuk yang sama dengan input tanggal dan jam bawaan, untuk witaToIso. */
+  value: string
+  label: string
+}
+
+const tambahHari = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+
+/**
+ * Usulan D392 (H165): pilihan tanggal kunjungan berbahasa Indonesia, `hari` hari mulai `today` (WITA), supaya
+ * tidak bergantung bahasa browser seperti input tanggal bawaan. Batas jumlah hari hanya batas tampilan;
+ * server tidak membatasi jadwal maksimum.
+ */
+export function pilihanTanggal(today: string, hari: number): PilihanJadwal[] {
+  return Array.from({ length: hari }, (_, i) => {
+    const value = tambahHari(today, i)
+    // Siang WITA, supaya tanggal kalendernya tidak bergeser oleh zona.
+    const label = formatTanggal(`${value}T12:00:00+08:00`)
+    return { value, label: i === 0 ? `${label} (hari ini)` : i === 1 ? `${label} (besok)` : label }
+  })
+}
+
+/** Jam 24 jam per `langkahMenit` (bawaan 15, sama dengan step input jam sebelumnya): `10:15` berlabel `10.15`. */
+export function pilihanJam(langkahMenit = 15): PilihanJadwal[] {
+  return Array.from({ length: Math.floor((24 * 60) / langkahMenit) }, (_, i) => {
+    const menit = i * langkahMenit
+    const hh = String(Math.floor(menit / 60)).padStart(2, "0")
+    const mm = String(menit % 60).padStart(2, "0")
+    return { value: `${hh}:${mm}`, label: `${hh}.${mm}` }
+  })
+}
+
 const NAMA_BULAN = [
   "Januari",
   "Februari",

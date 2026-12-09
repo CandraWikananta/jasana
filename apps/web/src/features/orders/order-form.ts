@@ -4,6 +4,7 @@ import { mapFormError, type FormErrorView } from "@/features/auth/schemas"
 import type { ApiError } from "@/lib/api-error"
 import { ORDER_FORM_ERRORS } from "@/lib/error-messages"
 import { samePoint, type Point } from "@/lib/geo"
+import { formatDurasi } from "@/lib/format"
 import { witaToIso } from "@/lib/time"
 import type { Attribute } from "@/types/api/catalog"
 import type { OptionPrice } from "@/types/api/listing"
@@ -96,6 +97,15 @@ export function estimateDuration(listingMinutes: number | null, options: Offered
     if (minutes) return minutes
   }
   return listingMinutes
+}
+
+/**
+ * Usulan D394 (H166): judul opsi yang sudah berupa durasi yang sama ("2 Jam" untuk 120 menit) tidak perlu
+ * keterangan "Lama pengerjaan 2 jam" lagi di barisnya. Dibandingkan tanpa beda huruf besar dan spasi.
+ */
+export function repeatsDuration(label: string, minutes: number): boolean {
+  const norm = (text: string) => text.toLocaleLowerCase("id").replace(/\s+/g, " ").trim()
+  return norm(label) === norm(formatDurasi(minutes))
 }
 
 /** Pesan isian di client, hanya untuk kenyamanan. Penentunya tetap server (PRD 6). */

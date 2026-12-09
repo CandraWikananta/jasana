@@ -11,6 +11,7 @@ import {
   orderableOptions,
   orderFormSchema,
   OTHER_LOCATION,
+  repeatsDuration,
   toCreateOrderBody,
   type OrderFormValues,
 } from "./order-form"
@@ -254,5 +255,17 @@ describe("mapCreateOrderError", () => {
     expect(mapCreateOrderError(err(429, "RATE_LIMIT_EXCEEDED", [], 120), "SCHEDULED").form).toBe("Terlalu banyak permintaan. Coba lagi dalam 2 menit.")
     expect(mapCreateOrderError(err(500, "INTERNAL_ERROR"), "SCHEDULED").form).toBe("Terjadi kesalahan di server. Coba lagi beberapa saat.")
     expect(mapCreateOrderError(err(0, null), "SCHEDULED").form).toBe("Terjadi kesalahan. Coba lagi.")
+  })
+})
+
+describe("repeatsDuration (H166)", () => {
+  it("judul yang sama dengan durasinya dianggap berulang, tanpa beda huruf dan spasi", () => {
+    expect(repeatsDuration("2 Jam", 120)).toBe(true)
+    expect(repeatsDuration(" 1  jam 30 Menit ", 90)).toBe(true)
+  })
+  it("judul lain tetap diberi keterangan durasi", () => {
+    expect(repeatsDuration("Paket 2 jam premium", 120)).toBe(false)
+    expect(repeatsDuration("Paket Premium", 120)).toBe(false)
+    expect(repeatsDuration("3 Jam", 120)).toBe(false)
   })
 })

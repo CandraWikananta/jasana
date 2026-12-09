@@ -206,3 +206,13 @@ test("pekerja: lonceng di header area pekerja", async ({ page }) => {
   await expect(bell).toHaveAttribute("aria-current", "page")
   await expect(bell).toContainText("1")
 })
+
+test("?halaman= di atas jumlah halaman dialihkan ke halaman terakhir (usulan D391, H199)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const calls = await mock(page)
+  await open(page, "/notifikasi?halaman=9")
+  await expect(page).toHaveURL(/\/notifikasi\?halaman=2$/)
+  await expect(page.getByText("Halaman 2 dari 2")).toBeVisible()
+  await expect(page.getByText("Belum ada notifikasi")).toHaveCount(0)
+  expect(calls.lists.at(-1)?.get("page")).toBe("2")
+})

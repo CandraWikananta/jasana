@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { bulanWita, dariKunciBulan, formatJam, formatRelatif, formatTanggal, formatTanggalJam, formatTanggalKalender, pilihanBulanWita, tanggalWita, witaToIso } from "./time"
+import { bulanWita, dariKunciBulan, formatJam, formatRelatif, formatTanggal, formatTanggalJam, formatTanggalKalender, pilihanBulanWita, tanggalWita, witaToIso, pilihanJam, pilihanTanggal } from "./time"
 
 describe("format waktu WITA", () => {
   it("contoh Design System Bagian 8", () => {
@@ -107,5 +107,27 @@ describe("formatRelatif (DS 8)", () => {
 
   it("jam perangkat yang tertinggal tidak menghasilkan angka negatif", () => {
     expect(formatRelatif(new Date(now.getTime() + 120_000).toISOString(), now)).toBe("Baru saja")
+  })
+})
+
+describe("pilihan jadwal (H165)", () => {
+  it("tanggal mulai hari ini WITA, melewati akhir bulan dan tahun", () => {
+    const list = pilihanTanggal("2026-12-30", 4)
+    expect(list.map((d) => d.value)).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"])
+    expect(list[0]!.label).toBe("Rab, 30 Des 2026 (hari ini)")
+    expect(list[1]!.label).toBe("Kam, 31 Des 2026 (besok)")
+    expect(list[2]!.label).toBe("Jum, 1 Jan 2027")
+  })
+  it("29 Februari hanya ada di tahun kabisat", () => {
+    expect(pilihanTanggal("2028-02-28", 2).map((d) => d.value)).toEqual(["2028-02-28", "2028-02-29"])
+    expect(pilihanTanggal("2027-02-28", 2).map((d) => d.value)).toEqual(["2027-02-28", "2027-03-01"])
+  })
+  it("jam 24 jam per 15 menit, nilai cocok untuk witaToIso", () => {
+    const slots = pilihanJam()
+    expect(slots).toHaveLength(96)
+    expect(slots[0]).toEqual({ value: "00:00", label: "00.00" })
+    expect(slots[41]).toEqual({ value: "10:15", label: "10.15" })
+    expect(slots.at(-1)).toEqual({ value: "23:45", label: "23.45" })
+    expect(witaToIso("2026-12-30", slots[41]!.value)).toBe("2026-12-30T02:15:00.000Z")
   })
 })

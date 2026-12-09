@@ -8,7 +8,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useId, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { useForm, useWatch, type Resolver } from "react-hook-form"
+import { Controller, useForm, useWatch, type Resolver } from "react-hook-form"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
 import { EscrowNote } from "@/components/shared/escrow-note"
@@ -18,7 +18,7 @@ import { NotFoundView } from "@/components/shared/not-found-view"
 import { PriceBreakdown } from "@/components/shared/price-breakdown"
 import { ResetOnLeave } from "@/components/shared/reset-on-leave"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { useAddresses } from "@/features/account/queries"
@@ -30,7 +30,7 @@ import { ApiError, isNotFound } from "@/lib/api-client"
 import { getErrorMessage, UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { formatDurasi } from "@/lib/format"
 import { qk } from "@/lib/query-keys"
-import { formatTanggalJam, tanggalWita, witaToIso } from "@/lib/time"
+import { formatTanggalJam, pilihanJam, pilihanTanggal, tanggalWita, witaToIso } from "@/lib/time"
 import type { AddressDto } from "@/types/api/address"
 import type { ListingDetail } from "@/types/api/listing"
 import { createOrder } from "../api"
@@ -141,6 +141,9 @@ function BackToListing({ id }: { id: string }) {
   )
 }
 
+/** Jangkauan pilihan tanggal (usulan D392). Batas tampilan saja; server tidak membatasi jadwal maksimum. */
+const SCHEDULE_DAYS = 30
+
 const MODE_HINT: Record<BookingMode, string> = {
   SCHEDULED: "Pilih tanggal dan jam kunjungan",
   // Bersyarat seperti detail jasa: API detail tidak tahu ada pekerja yang sedang siap (usulan D277).
@@ -164,8 +167,14 @@ function OrderForm({
   const formRef = useRef<HTMLFormElement>(null)
   const alertRef = useRef<HTMLDivElement>(null)
   const [formError, setFormError] = useState<string | null>(null)
-  // Batas bawah input tanggal, sekali per kunjungan halaman (ResetOnLeave memasang ulang).
-  const [today] = useState(() => tanggalWita(new Date()))
+  // Pilihan tanggal dan jam sekali per kunjungan halaman (ResetOnLeave memasang ulang). Usulan D392 (H165):
+  // Select berbahasa Indonesia, 30 hari ke depan dan jam per 15 menit format 24 jam. Jam yang sudah lewat
+  // hari ini dinonaktifkan; penentu akhirnya tetap validasi schedulePast dan server.
+  const [schedule] = useState(() => {
+    const now = Date.now()
+    const today = tanggalWita(new Date(now))
+    return { now, today, dates: pilihanTanggal(today, SCHEDULE_DAYS), times: pilihanJam(15) }
+  })
   const modes: BookingMode[] = [
     ...(listing.supports_scheduled ? (["SCHEDULED"] as const) : []),
     ...(listing.supports_available_now ? (["AVAILABLE_NOW"] as const) : []),
@@ -305,36 +314,80 @@ function OrderForm({
             )}
             {values.booking_mode === "SCHEDULED" && (
               <div className="flex flex-col gap-1.5">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <label htmlFor={`${id}-date`} className="text-sm font-medium">
-                      Tanggal
-                    </label>
-                    <Input
-                      id={`${id}-date`}
-                      type="date"
-                      autoComplete="off"
-                      min={today}
-                      aria-invalid={timeError ? true : undefined}
-                      aria-describedby={describedBy(`${id}-time-hint`, timeError && `${id}-time-error`)}
-                      {...(timeError ? { [ERROR_FOCUS_ATTR]: "" } : {})}
-                      {...register("date", { onChange: () => formState.isSubmitted && void form.trigger("time") })}
-                    />
-                  </div>
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <label htmlFor={`${id}-time`} className="text-sm font-medium">
-                      Jam
-                    </label>
-                    <Input
-                      id={`${id}-time`}
-                      type="time"
-                      autoComplete="off"
-                      step={900}
-                      aria-invalid={timeError ? true : undefined}
-                      aria-describedby={describedBy(`${id}-time-hint`, timeError && `${id}-time-error`)}
-                      {...register("time")}
-                    />
-                  </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Controller
+                    control={control}
+                    name="date"
+                    render={({ field }) => (
+                      <div className="flex min-w-0 flex-col gap-1.5">
+                        <label htmlFor={`${id}-date`} className="text-sm font-medium">
+                          Tanggal
+                        </label>
+                        <Select
+                          name={field.name}
+                          value={field.value}
+                          onValueChange={(value) => {
+                            field.onChange(value)
+                            if (formState.isSubmitted) void form.trigger("time")
+                          }}
+                        >
+                          <SelectTrigger
+                            id={`${id}-date`}
+                            ref={field.ref}
+                            onBlur={field.onBlur}
+                            className="w-full"
+                            aria-invalid={timeError ? true : undefined}
+                            aria-describedby={describedBy(`${id}-time-hint`, timeError && `${id}-time-error`)}
+                            {...(timeError ? { [ERROR_FOCUS_ATTR]: "" } : {})}
+                          >
+                            <SelectValue placeholder="Pilih tanggal…" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {schedule.dates.map((d) => (
+                              <SelectItem key={d.value} value={d.value}>
+                                {d.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  />
+                  <Controller
+                    control={control}
+                    name="time"
+                    render={({ field }) => (
+                      <div className="flex min-w-0 flex-col gap-1.5">
+                        <label htmlFor={`${id}-time`} className="text-sm font-medium">
+                          Jam
+                        </label>
+                        <Select name={field.name} value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger
+                            id={`${id}-time`}
+                            ref={field.ref}
+                            onBlur={field.onBlur}
+                            className="w-full tabular-nums"
+                            aria-invalid={timeError ? true : undefined}
+                            aria-describedby={describedBy(`${id}-time-hint`, timeError && `${id}-time-error`)}
+                          >
+                            <SelectValue placeholder="Pilih jam…" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {schedule.times.map((t) => (
+                              <SelectItem
+                                key={t.value}
+                                value={t.value}
+                                className="tabular-nums"
+                                disabled={values.date === schedule.today && (witaToIso(schedule.today, t.value) ?? "") <= new Date(schedule.now).toISOString()}
+                              >
+                                {t.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  />
                 </div>
                 <FieldHint id={`${id}-time-hint`}>Tanggal dan jam dalam WITA.</FieldHint>
                 <FieldError id={`${id}-time-error`} message={timeError} />
