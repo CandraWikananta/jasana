@@ -2,7 +2,7 @@
 
 **Artefak frontend 2 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 2.25 (disetujui)**, 6 Desember 2026
+**Versi 2.26 (disetujui)**, 6 Desember 2026
 
 Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: warna, tipografi, jarak, komponen, label status, format angka dan waktu, serta glosarium. Tujuannya satu: **empat area (publik dan client, usaha, pekerja, admin) terlihat dan terbaca seperti satu produk**, walaupun dibangun dalam belasan sesi Claude Code yang terpisah.
 
@@ -987,3 +987,4 @@ Untuk sesi Claude Code yang memindahkan kode W0 dan W2 ke v2.1. Struktur kompone
 | 2.23 | 6 Desember 2026 | Dari W9a. `NotificationBell` dengan lencana angka 1 sampai 9 lalu "9+" (`bg-destructive`, `tabular-nums`), titik belum dibaca berwarna merek, label area kecil pada butir notifikasi (D372, D373), dan `StatusTabs` untuk tab status antrean admin yang selalu terlihat dan bisa digulir mendatar di HP (D375) |
 | 2.24 | 9 Desember 2026 | Dari W9c1. `CountBadge` bersama untuk lencana angka di menu (D396), Select tanggal dan jam untuk jadwal pesan (D392), toast pindah ke atas tengah di HP selama dialog atau sheet terbuka (D393), kartu "Ulasan pelanggan" dengan formulir balas di detail pesanan usaha (D400), dan galeri `/dev/ui` yang memuat StatusBanner, Countdown, OrderActionBar, OrderTimeline, NotificationBell, dan StatusTabs |
 | 2.25 | 13 Desember 2026 | Dari revisi desain R1. Token `--border-strong` dan tab netral (D401), ikon lucide di kiri tombol aksi dari satu tabel `lib/action-icons.ts` dengan prop `icon` di Button (D402), Dialog untuk rincian admin dengan dua lebar (D403), hover kartu dengan bayangan lewat opacity pseudo-elemen (D404), tekan tombol 98% (D405), muncul saat digulir di halaman publik (D406), toast galat lokasi check-in 8 detik (D407). Sheet kini ikut mati saat prefers-reduced-motion. Rincian per bagian (5, 6.4, 10, 11, 12, 13) mengikuti kode di `globals.css`, `button.tsx`, `tabs.tsx`, dan `action-icons.ts` |
+| 2.26 | 13 Desember 2026 | Dari revisi desain R2 (beranda). Contoh judul fakta kini judul hero statis "Jasa panggilan yang datang ke tempatmu, sekarang atau sesuai jadwal" dengan sorotan `--brand-subtle` (D408). Komponen domain baru di `features/beranda`: kartu pencarian hero dengan sakelar mode bergaya tab netral (D409), ilustrasi kartu pesanan berulang 10 detik yang dijeda di luar layar dan diam saat prefers-reduced-motion, pengecualian Gerak bagian 12 untuk animasi yang membawa cerita produk (D410), kartu Asisten di atas panel `--brand-subtle` dengan chip ikon `--card` (D411). Mockup acuan di `docs/mockup/` |
