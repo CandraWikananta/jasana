@@ -2,7 +2,7 @@
 
 **Artefak frontend 2 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 2.24 (disetujui)**, 6 Desember 2026
+**Versi 2.25 (disetujui)**, 6 Desember 2026
 
 Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: warna, tipografi, jarak, komponen, label status, format angka dan waktu, serta glosarium. Tujuannya satu: **empat area (publik dan client, usaha, pekerja, admin) terlihat dan terbaca seperti satu produk**, walaupun dibangun dalam belasan sesi Claude Code yang terpisah.
 
@@ -31,7 +31,7 @@ Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: w
 | Warna | Arti | Contoh |
 |---|---|---|
 | **Hitam hangat** `#1C1917` | **Lakukan ini.** Aksi utama | Tombol Pesan, Bayar, Verifikasi, Lanjut, Tambah jasa |
-| **Hijau terang** `#22C55E` | **Ini yang terpilih, aktif, atau sedang terjadi** | Tombol Ambil dan Terima (solid), badge dan titik live mode Sekarang, switch menyala, serta menu dan tab aktif, opsi terpilih, dan chip filter aktif (pucat) |
+| **Hijau terang** `#22C55E` | **Ini yang terpilih, aktif, atau sedang terjadi** | Tombol Ambil dan Terima (solid), badge dan titik live mode Sekarang, switch menyala, serta menu aktif, opsi terpilih, dan chip filter aktif (pucat). Tab aktif memakai gaya netral sejak D401 |
 | **Teal** `#0F766E` | **Ini sudah berhasil.** Hanya status | Badge Selesai, Terverifikasi, Dana cair, banner pesanan selesai |
 
 | Pilihan | Alasan |
@@ -74,6 +74,7 @@ Nama token mengikuti konvensi shadcn/ui supaya komponen bawaannya langsung memak
 | `--muted-foreground` | `#57534E` | Teks sekunder, metadata, keterangan |
 | `--border` | `#E7E5E4` | Garis tepi kartu dan pemisah (dekoratif) |
 | `--input` | `#918A84` | Garis tepi input, checkbox, radio, tombol outline (3,40:1, syarat komponen UI) |
+| `--border-strong` **(Jasana)** | `#D6D3D1` | Garis tab aktif (D401). Dekoratif: status aktif dibawa latar, teks, dan `aria-selected` |
 | `--disabled-foreground` **(Jasana)** | `#A8A29E` | Teks tombol nonaktif. Elemen nonaktif tidak wajib memenuhi kontras |
 
 ### 1.2 Primary: hitam hangat (aksi)
@@ -100,7 +101,7 @@ Artinya selalu **terpilih, aktif, atau sedang terjadi**. Tidak pernah untuk stat
 | `--brand-foreground` **(Jasana)** | `#1C1917` | Teks dan ikon di atas `--brand`. **Selalu hitam, tidak pernah putih** (putih di atas hijau terang hanya 2,28:1) |
 | `--brand-hover` **(Jasana)** | `#16A34A` | Hover dan pressed elemen `--brand` yang bisa ditekan. **Trek dan garis switch menyala** (3,30:1 terhadap kartu dan thumb putih, D244) |
 | `--brand-strong` **(Jasana)** | `#15803D` | Teks hijau di atas terang: tautan, ikon tautan, tautan aktif di header publik |
-| `--brand-subtle` **(Jasana)** | `#DCFCE7` | Latar pucat: **menu sidebar, navigasi bawah, dan tab aktif** (D243), chip filter aktif, opsi terpilih, lingkaran stepper selesai, avatar inisial, lencana angka di item yang tidak aktif |
+| `--brand-subtle` **(Jasana)** | `#DCFCE7` | Latar pucat: **menu sidebar dan navigasi bawah** (D243; tab aktif dipindah ke gaya netral D401), chip filter aktif, opsi terpilih, lingkaran stepper selesai, avatar inisial, lencana angka di item yang tidak aktif |
 | `--brand-subtle-foreground` **(Jasana)** | `#166534` | Teks dan ikon di atas `--brand-subtle` |
 | `--brand-glow` **(Jasana)** | `rgba(34, 197, 94, 0.2)` | Lingkaran cahaya 4 px di sekitar titik live |
 
@@ -321,11 +322,12 @@ Dasar komponen dari **shadcn/ui** (disalin ke `src/components/ui`, berbasis Radi
 | `Checkbox`, `RadioGroup`, `Switch` | | Area sentuh minimal 44 px termasuk labelnya. Switch menyala: trek dan garis `--brand-hover` (D244). Switch mati: trek `--muted`, garis `--input`. Thumb selalu `--card` |
 | `InputOTP` | 6 kotak | Untuk kode verifikasi di sisi pekerja. `inputMode="numeric"`, `autoComplete="one-time-code"`, `spellCheck={false}` |
 | `Dialog` | | Konfirmasi aksi berbahaya. Di HP berubah jadi `Sheet` dari bawah. Formulir yang berisi isian kata sandi atau lebih dari satu isian dibuka **di tempat** (di dalam panelnya), bukan di Dialog, dan hanya satu formulir terbuka sekaligus (D263) |
-| `Sheet` | bawah, kanan | Filter pencarian di HP, detail cepat di admin. `overscroll-behavior: contain` |
-| `Tabs` | | Maksimal 5 tab, tinggi daftar tab 44 px. Di HP bisa digeser. Tab aktif mengikuti penanda aktif pucat (Bagian 6.4). Tab yang dipilih disimpan di query URL (Bagian 10) |
+| `Sheet` | bawah, kanan | Filter pencarian di HP dan panel usaha (Tinjau lamaran, Atur jasa). Rincian admin pindah ke Dialog (D403). `overscroll-behavior: contain` |
+| `Dialog` rincian admin | 512 px, 672 px | (D403) Rincian pencairan, pengembalian dana, dan ulasan 512 px; penyedia, perubahan tipe, dan usulan 672 px. Isi digulir, kaki selalu terlihat, sheet bawah di bawah 640 px, fokus kembali ke pemicu |
+| `Tabs` | | Maksimal 5 tab, tinggi daftar tab 44 px. Di HP bisa digeser. **Gaya netral (D401)**: wadah `--muted`, tab aktif `--card` bergaris `--border-strong` dengan teks `--foreground` tebal 600, tab tidak aktif tanpa garis dengan teks `--muted-foreground`. Tab yang dipilih disimpan di query URL (Bagian 10) |
 | `Table` / `DataTable` | | Area usaha dan admin. Header `caption` kapital, angka uang rata kanan dan `tabular-nums`. (D333) Di HP tabel bergulir mendatar di dalam region yang bisa difokus, tanpa varian kartu; dipasangkan dengan `Pagination` 20 baris. Baris Total memakai `TableFooter`, angkanya dari server (D346) |
 | `Skeleton` | | Mengikuti bentuk konten yang dimuat, bukan blok abu-abu tunggal |
-| `Toast` (sonner) | sukses, error, info | Pesan maksimal satu kalimat. Posisi bawah tengah di HP, kanan bawah di desktop. Jarak bawah lewat `--toast-offset-bottom`, supaya tidak menutupi navigasi bawah |
+| `Toast` (sonner) | sukses, error, info | Pesan maksimal satu kalimat. Galat lokasi check-in tampil 8 detik dengan id tetap dan baris keterangan jarak (D407). Posisi bawah tengah di HP, kanan bawah di desktop. Jarak bawah lewat `--toast-offset-bottom`, supaya tidak menutupi navigasi bawah |
 | `Alert` / banner | success, info, warning, destructive, neutral (D281) | Banner status di atas halaman detail order (Bagian 1.4b) |
 | `Badge` | nada `warning`, `info`, `success`, `destructive`, `neutral` (lihat Bagian 7), `outline` (latar `--card`, garis `--border`, teks `--muted-foreground`), dan `now` (latar `--card`, garis `--brand`, titik live, teks `--foreground` 600) | Selalu teks + ikon atau titik. Teks `caption` 12 px bobot 600, tinggi 28 px |
 | `Avatar`, `Tooltip`, `Popover`, `Accordion`, `Pagination`, `Breadcrumb` | | Sesuai bawaan |
@@ -400,7 +402,7 @@ Hijau terang punya tiga intensitas. **Solid hanya untuk aksi mode Sekarang**. Pe
 | Intensitas | Bentuk | Dipakai untuk |
 |---|---|---|
 | **Solid** | Latar `--brand`, teks dan ikon `--brand-foreground` (hitam), tebal 600, radius 10 px | Tombol varian `now` (Ambil, Terima). Switch menyala memakai solid `--brand-hover` (D244) |
-| **Pucat** | Latar `--brand-subtle`, teks dan ikon `--brand-subtle-foreground` | Menu sidebar aktif, item navigasi bawah aktif, tab aktif (ketiganya tebal 600). Chip filter aktif dengan ikon `Check`, opsi terpilih di formulir (ditambah garis 2 px `--brand`), lingkaran stepper selesai dengan ikon `Check`, avatar inisial, lencana angka di item tidak aktif (tebal 700) |
+| **Pucat** | Latar `--brand-subtle`, teks dan ikon `--brand-subtle-foreground` | Menu sidebar aktif dan item navigasi bawah aktif (keduanya tebal 600). Tab aktif memakai gaya netral D401. Chip filter aktif dengan ikon `Check`, opsi terpilih di formulir (ditambah garis 2 px `--brand`), lingkaran stepper selesai dengan ikon `Check`, avatar inisial, lencana angka di item tidak aktif (tebal 700) |
 | **Garis** | Garis atau titik `--brand` saja | Titik live, garis badge Sekarang, cincin langkah stepper aktif, garis stepper yang sudah dilewati, garis input kode yang sedang diisi |
 
 **Menu sidebar dan navigasi:**
@@ -984,3 +986,4 @@ Untuk sesi Claude Code yang memindahkan kode W0 dan W2 ke v2.1. Struktur kompone
 | 2.22 | 6 Desember 2026 | Dari W4c. Istilah "Lamaran", "Keanggotaan", dan "Bisa ditugaskan" di glosarium 9.2 |
 | 2.23 | 6 Desember 2026 | Dari W9a. `NotificationBell` dengan lencana angka 1 sampai 9 lalu "9+" (`bg-destructive`, `tabular-nums`), titik belum dibaca berwarna merek, label area kecil pada butir notifikasi (D372, D373), dan `StatusTabs` untuk tab status antrean admin yang selalu terlihat dan bisa digulir mendatar di HP (D375) |
 | 2.24 | 9 Desember 2026 | Dari W9c1. `CountBadge` bersama untuk lencana angka di menu (D396), Select tanggal dan jam untuk jadwal pesan (D392), toast pindah ke atas tengah di HP selama dialog atau sheet terbuka (D393), kartu "Ulasan pelanggan" dengan formulir balas di detail pesanan usaha (D400), dan galeri `/dev/ui` yang memuat StatusBanner, Countdown, OrderActionBar, OrderTimeline, NotificationBell, dan StatusTabs |
+| 2.25 | 13 Desember 2026 | Dari revisi desain R1. Token `--border-strong` dan tab netral (D401), ikon lucide di kiri tombol aksi dari satu tabel `lib/action-icons.ts` dengan prop `icon` di Button (D402), Dialog untuk rincian admin dengan dua lebar (D403), hover kartu dengan bayangan lewat opacity pseudo-elemen (D404), tekan tombol 98% (D405), muncul saat digulir di halaman publik (D406), toast galat lokasi check-in 8 detik (D407). Sheet kini ikut mati saat prefers-reduced-motion. Rincian per bagian (5, 6.4, 10, 11, 12, 13) mengikuti kode di `globals.css`, `button.tsx`, `tabs.tsx`, dan `action-icons.ts` |
