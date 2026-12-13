@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.42 |
+| Versi | 2.43 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -196,6 +196,8 @@ Setiap modul berisi `*.routes.ts`, `*.controller.ts`, `*.service.ts`, `*.schema.
 | Local | Supabase project dev | Test mode | Webhook diteruskan lewat ngrok |
 | Staging / demo | Supabase project dev | Test mode | Dipakai untuk UAT responden |
 | Pengujian beban | PostgreSQL lokal untuk data massal, Supabase project dev untuk data simulasi ukuran sedang | Test mode (webhook di-mock) | Data massal `seed:simulasi --bulk` hanya di basis data lokal (usulan D207). Lihat `docs/Data-Simulasi.md` |
+
+**Koneksi ke Supabase (D414).** `DATABASE_URL` memakai pooler mode sesi (port 5432) yang dibatasi 15 klien, jadi URL-nya wajib memuat `?connection_limit=8&pool_timeout=20`. Tanpa itu, permintaan paralel bisa ditolak dengan `EMAXCONNSESSION` dan berakhir 500. Batas 8 koneksi ikut dilaporkan sebagai faktor kapasitas di uji beban.
 
 Produksi komersial di luar cakupan penelitian.
 
@@ -1757,3 +1759,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.40 | 6 Desember 2026 | Syarat email terverifikasi dan body lamaran pekerja, `GET /workers/me/orders` ditandai tidak diimplementasikan (register v2.72). Celah dari W4c dicatat sebagai hutang: kode galat `WORKER_MEMBERSHIP_CONFLICT`, `PROVIDER_STATE_CONFLICT`, `TAXONOMY_REQUEST_STATE_CONFLICT` belum ada di tabel galat, body `taxonomy-requests` belum dirinci, dan penolakan mengeluarkan pekerja yang memegang pesanan berjalan belum tertulis |
 | 2.41 | 6 Desember 2026 | `recipient_role` di butir notifikasi dan payload `notification:new`, notifikasi ulasan merujuk pesanan (D369, D370, register v2.73) |
 | 2.42 | 7 Desember 2026 | Pembatas baru di 5.5 (D376, D377, D378), signed URL foto khusus penyedia VERIFIED dengan `content_type` dan pemeriksaan isi berkas saat dicatat (D379), env `RATE_LIMIT_PROFILE` (D380), `details[].value` dan `verification_attempts_left` (D385), `display_name` penyedia di kartu dan detail jasa (D382), `attribute_label` di usulan (D384), klaim ulang Asisten 200 (D383). Register v2.74 |
+| 2.43 | 13 Desember 2026 | Catatan koneksi pooler Supabase di 2.4: `connection_limit=8&pool_timeout=20` (D414, register v2.78) |
