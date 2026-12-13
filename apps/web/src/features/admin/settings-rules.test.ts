@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { ApiError } from "@/lib/api-client"
 import { SETTING_KEYS, type SettingDto, type SettingKey } from "@/types/api/admin"
 import { SETTING_GROUPS, SETTING_META } from "./setting-meta"
-import { changedKeys, draftChanges, fieldError, formatSettingValue, serverSettingErrors, toPatch, validateDraft } from "./settings-rules"
+import { changedKeys, draftChanges, fieldError, formatSettingValue, serverSettingErrors, toPatch, validateDraft, validateOne } from "./settings-rules"
 
 const dto = (key: SettingKey, value: number, min: number, max: number): SettingDto => ({
   key,
@@ -71,16 +71,16 @@ describe("format dan pemeriksaan isian", () => {
 })
 
 describe("relasi biaya admin dan minimum pencairan (D84, D199)", () => {
-  it("biaya admin sama dengan minimum ditahan di isian biaya", () => {
+  it("biaya admin sama dengan minimum ditahan di isian biaya, dengan saran urutan (H262)", () => {
     expect(validateDraft(SETTINGS, { withdrawal_admin_fee: "50000" })).toEqual({
-      withdrawal_admin_fee: "Harus lebih kecil dari minimum pencairan (Rp50.000)",
+      withdrawal_admin_fee: "Biaya admin harus di bawah minimum pencairan (Rp50.000). Naikkan minimum pencairan dulu, lalu biaya admin.",
     })
   })
 
   it("minimum diturunkan di bawah biaya admin ditahan di isian minimum", () => {
     expect(validateDraft(SETTINGS, { withdrawal_min_amount: "10000", withdrawal_admin_fee: "6500" })).toEqual({})
     expect(validateDraft(dtoPair(12000), { withdrawal_min_amount: "11000" })).toEqual({
-      withdrawal_min_amount: "Harus lebih besar dari biaya admin pencairan (Rp12.000)",
+      withdrawal_min_amount: "Minimum pencairan harus di atas biaya admin (Rp12.000). Turunkan biaya admin dulu, lalu minimum pencairan.",
     })
   })
 
@@ -89,6 +89,24 @@ describe("relasi biaya admin dan minimum pencairan (D84, D199)", () => {
       withdrawal_admin_fee: "Paling besar Rp50.000",
     })
     expect(validateDraft(SETTINGS, { withdrawal_min_amount: "100000", withdrawal_admin_fee: "50000" })).toEqual({})
+  })
+})
+
+describe("dialog ubah satu parameter (D420)", () => {
+  it("nilai sama ditolak, rentang diperiksa, nilai sah lolos", () => {
+    expect(validateOne(SETTINGS, "order_message_rate_per_minute", " 20 ")).toBe("Nilainya masih sama dengan nilai sekarang. Ubah dulu atau tekan Batal.")
+    expect(validateOne(SETTINGS, "order_message_rate_per_minute", "121")).toBe("Paling besar 120 pesan")
+    expect(validateOne(SETTINGS, "order_message_rate_per_minute", "21")).toBeNull()
+  })
+
+  it("relasi dinilai terhadap nilai tersimpan yang lain dan menyarankan urutan", () => {
+    expect(validateOne(SETTINGS, "withdrawal_admin_fee", "50000")).toBe(
+      "Biaya admin harus di bawah minimum pencairan (Rp50.000). Naikkan minimum pencairan dulu, lalu biaya admin.",
+    )
+    expect(validateOne(dtoPair(12000), "withdrawal_min_amount", "12000")).toBe(
+      "Minimum pencairan harus di atas biaya admin (Rp12.000). Turunkan biaya admin dulu, lalu minimum pencairan.",
+    )
+    expect(validateOne(SETTINGS, "withdrawal_min_amount", "60000")).toBeNull()
   })
 })
 
@@ -110,7 +128,13 @@ describe("galat PATCH dari server", () => {
       { path: "withdrawal_admin_fee", message: "withdrawal_admin_fee (60000) harus lebih kecil dari withdrawal_min_amount (50000)" },
     ])
     const { rows } = serverSettingErrors(err, { withdrawal_admin_fee: "50000" }, SETTINGS)
-    expect(rows.withdrawal_admin_fee).toBe("Harus lebih kecil dari minimum pencairan (Rp50.000)")
+    expect(rows.withdrawal_admin_fee).toBe("Biaya admin harus di bawah minimum pencairan (Rp50.000). Naikkan minimum pencairan dulu, lalu biaya admin.")
+  })
+
+  it("422 relasi yang tidak terlihat di browser (nilai lain baru berubah) tetap menyarankan urutan", () => {
+    const err = new ApiError(422, "VALIDATION_ERROR", [{ path: "withdrawal_min_amount", message: "teknis" }])
+    const { rows } = serverSettingErrors(err, { withdrawal_min_amount: "40000" }, SETTINGS)
+    expect(rows.withdrawal_min_amount).toBe("Minimum pencairan harus di atas biaya admin. Turunkan biaya admin dulu, lalu minimum pencairan.")
   })
 
   it("galat tanpa baris jatuh ke ringkasan", () => {

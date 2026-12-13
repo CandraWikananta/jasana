@@ -6,9 +6,12 @@ import { useState } from "react"
 import { LINK_CLASS } from "@/components/shared/link-class"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatAngka, formatRupiah } from "@/lib/format"
-import { bulanWita, tanggalWita } from "@/lib/time"
+import { bulanWita, formatTanggalPendek, tanggalWita } from "@/lib/time"
+import type { RevenueRow, TransactionRow } from "@/types/api/admin"
 import type { AdminQueue } from "../api"
 import { useQueueCount, useReport } from "../queries"
+import { peakDay, type ChartTone } from "../report-charts"
+import { Sparkline } from "./report-charts"
 
 interface Count {
   queue: AdminQueue
@@ -102,6 +105,7 @@ function QueueCount({ count }: { count: Count }) {
 /**
  * Laporan singkat (usulan D baru W7b): empat angka bulan kalender WITA berjalan, dari hari pertama sampai hari
  * ini, diambil dari endpoint laporan yang sama dengan /admin/laporan. Angkanya tidak dihitung ulang di sini.
+ * Usulan D417 (R3): tiap angka diberi sparkline harian dari baris laporan yang sama, tanpa request tambahan.
  */
 function MonthSummary() {
   const [now] = useState(() => new Date())
@@ -111,11 +115,13 @@ function MonthSummary() {
   const revenue = useReport("revenue", period)
   const t = transactions.data?.data.totals
   const r = revenue.data?.data.totals
+  const tRows = transactions.data?.data.rows as TransactionRow[] | undefined
+  const rRows = revenue.data?.data.rows as RevenueRow[] | undefined
   const figures: Figure[] = [
-    { label: "Pesanan masuk", value: t && formatAngka(t.order_masuk), query: transactions },
-    { label: "Pesanan selesai", value: t && formatAngka(t.order_selesai), query: transactions },
-    { label: "Nilai dibayar", value: t && formatRupiah(t.nilai_dibayar), query: transactions },
-    { label: "Pendapatan bersih", value: r && formatRupiah(r.pendapatan_bersih), query: revenue },
+    { label: "Pesanan masuk", value: t && formatAngka(t.order_masuk), query: transactions, trend: tRows && trend(tRows, "order_masuk", "jumlah", formatAngka) },
+    { label: "Pesanan selesai", value: t && formatAngka(t.order_selesai), query: transactions, trend: tRows && trend(tRows, "order_selesai", "berhasil", formatAngka) },
+    { label: "Nilai dibayar", value: t && formatRupiah(t.nilai_dibayar), query: transactions, trend: tRows && trend(tRows, "nilai_dibayar", "pembanding", formatRupiah) },
+    { label: "Pendapatan bersih", value: r && formatRupiah(r.pendapatan_bersih), query: revenue, trend: rRows && trend(rRows, "pendapatan_bersih", "pembanding", formatRupiah) },
   ]
 
   return (
@@ -142,10 +148,27 @@ function MonthSummary() {
   )
 }
 
+interface Trend {
+  spark: React.ReactNode
+  /** Ringkasan sparkline untuk pembaca layar; sparkline-nya sendiri aria-hidden. */
+  summary: string
+}
+
 interface Figure {
   label: string
   value: string | undefined
   query: { isPending: boolean; refetch: () => unknown }
+  trend: Trend | undefined
+}
+
+function trend<K extends string>(rows: ({ tanggal: string } & Record<K, number>)[], key: K, tone: ChartTone, format: (v: number) => string): Trend | undefined {
+  const peak = peakDay(rows, key)
+  // Bulan tanpa kejadian: tanpa garis datar di nol, angkanya sudah cukup.
+  if (!peak) return undefined
+  return {
+    spark: <Sparkline rows={rows} dataKey={key} tone={tone} />,
+    summary: `Per hari bulan ini, tertinggi ${format(peak.value)} pada ${formatTanggalPendek(peak.tanggal)}.`,
+  }
 }
 
 function FigureValue({ figure }: { figure: Figure }) {
@@ -156,5 +179,15 @@ function FigureValue({ figure }: { figure: Figure }) {
         Gagal dimuat, coba lagi
       </button>
     )
-  return <span className="text-h2 font-bold tabular-nums">{figure.value}</span>
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-h2 font-bold tabular-nums">{figure.value}</span>
+      {figure.trend && (
+        <>
+          {figure.trend.spark}
+          <span className="sr-only">{figure.trend.summary}</span>
+        </>
+      )}
+    </div>
+  )
 }

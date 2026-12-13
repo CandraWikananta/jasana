@@ -162,3 +162,11 @@ export function pilihanBulanWita(now: Date, jumlah = 12): BulanWita[] {
 export function formatTanggalKalender(tanggal: string): string {
   return formatTanggal(`${tanggal}T00:00:00+08:00`)
 }
+
+const tanggalPendek = new Intl.DateTimeFormat("id-ID", { timeZone: ZONA, day: "numeric", month: "short" })
+
+/** `5 Des` dari tanggal kalender `YYYY-MM-DD` (WITA), untuk sumbu grafik laporan (usulan D415). */
+export function formatTanggalPendek(tanggal: string): string {
+  const parts = tanggalPendek.formatToParts(new Date(`${tanggal}T00:00:00+08:00`))
+  return `${part(parts, "day")} ${part(parts, "month")}`
+}

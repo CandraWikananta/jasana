@@ -43,6 +43,15 @@ export function changedKeys(settings: SettingDto[], draft: SettingDraft): Settin
 const FEE = "withdrawal_admin_fee"
 const MIN = "withdrawal_min_amount"
 
+// Penyesuaian 2 R3 (H262): sejak D420 satu dialog mengubah satu parameter, jadi minimum dan biaya admin tidak bisa
+// lagi diubah dalam satu PATCH. Galat relasinya menyarankan urutan yang benar.
+const FEE_ORDER = "Naikkan minimum pencairan dulu, lalu biaya admin."
+const MIN_ORDER = "Turunkan biaya admin dulu, lalu minimum pencairan."
+const feeTooHigh = (min: number | null) =>
+  `Biaya admin harus di bawah minimum pencairan${min === null ? "" : ` (${formatRupiah(min)})`}. ${FEE_ORDER}`
+const minTooLow = (fee: number | null) =>
+  `Minimum pencairan harus di atas biaya admin${fee === null ? "" : ` (${formatRupiah(fee)})`}. ${MIN_ORDER}`
+
 /**
  * Seluruh galat isian berubah. Relasi D84 dinilai terhadap nilai SESUDAH perubahan, sama dengan server (D199):
  * biaya admin harus lebih kecil dari minimum pencairan. Galatnya ditaruh di isian yang diubah.
@@ -61,11 +70,23 @@ export function validateDraft(settings: SettingDto[], draft: SettingDraft): Sett
     const feeAfter = changed.includes(FEE) ? Number(draft[FEE]) : fee.value
     const minAfter = changed.includes(MIN) ? Number(draft[MIN]) : min.value
     if (feeAfter >= minAfter) {
-      if (changed.includes(FEE)) errors[FEE] = `Harus lebih kecil dari minimum pencairan (${formatRupiah(minAfter)})`
-      else errors[MIN] = `Harus lebih besar dari biaya admin pencairan (${formatRupiah(feeAfter)})`
+      if (changed.includes(FEE) && changed.includes(MIN)) errors[FEE] = `Harus lebih kecil dari minimum pencairan (${formatRupiah(minAfter)})`
+      else if (changed.includes(FEE)) errors[FEE] = feeTooHigh(minAfter)
+      else errors[MIN] = minTooLow(feeAfter)
     }
   }
   return errors
+}
+
+/**
+ * Pemeriksaan dialog ubah satu parameter (usulan D420): rentang, relasi biaya admin dengan minimum pencairan
+ * terhadap nilai tersimpan yang lain, dan nilai yang belum berubah.
+ */
+export function validateOne(settings: SettingDto[], key: SettingKey, raw: string): string | null {
+  const current = settings.find((s) => s.key === key)
+  if (!current) return null
+  if (raw.trim() === String(current.value)) return "Nilainya masih sama dengan nilai sekarang. Ubah dulu atau tekan Batal."
+  return validateDraft(settings, { [key]: raw })[key] ?? null
 }
 
 /** Perubahan lama → baru untuk dialog konfirmasi dan body PATCH. Hanya dipanggil setelah validateDraft kosong. */
@@ -95,7 +116,8 @@ export function serverSettingErrors(err: unknown, draft: SettingDraft, settings:
         : "Nilai ini di bawah jumlah FAQ aktif yang sudah ada"
     } else if (detail.path === FEE || detail.path === MIN) {
       // Satu-satunya relasi antarkunci (D84): pakai kalimat yang sama dengan pemeriksaan di browser.
-      rows[detail.path] = validateDraft(settings, draft)[detail.path] ?? "Biaya admin harus lebih kecil dari minimum pencairan"
+      // Kalau browser belum melihatnya (nilai lain baru diubah admin lain), pesannya tetap menyarankan urutan.
+      rows[detail.path] = validateDraft(settings, draft)[detail.path] ?? (detail.path === FEE ? feeTooHigh(null) : minTooLow(null))
     } else {
       rows[detail.path] = "Nilai ini ditolak server. Periksa rentangnya."
     }

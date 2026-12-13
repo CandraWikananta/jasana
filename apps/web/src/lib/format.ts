@@ -2,6 +2,7 @@
 
 const ribuan = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 })
 const satuDesimal = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const satuDesimalMaks = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 })
 
 /** `Rp150.000`, `-Rp50.000`. Tanpa spasi tak terputus yang disisipkan format currency Intl. */
 export function formatRupiah(amount: number): string {
@@ -71,4 +72,23 @@ export function formatPersen(value: number): string {
 /** Ukuran laporan dalam meter `12,34 m`: rata-rata jarak dan akurasi GPS check-in, tanpa dibulatkan ke km. */
 export function formatMeter(value: number): string {
   return `${duaDesimal.format(value)} m`
+}
+
+/**
+ * Sumbu grafik uang (usulan D415): `Rp0`, `Rp850 rb`, `Rp1,2 jt`, `Rp3 M`. Hanya untuk sumbu; tooltip, tabel, dan
+ * teks tetap memakai formatRupiah penuh supaya angka yang dibaca admin tidak dibulatkan.
+ */
+export function formatRupiahRingkas(amount: number): string {
+  const tanda = amount < 0 ? "-" : ""
+  const n = Math.abs(amount)
+  // Dari satuan terbesar; nilai yang dibulatkan ke 1.000 naik ke satuan berikutnya (999.950 menjadi "1 jt").
+  const satuan = [
+    [1_000_000_000, "M"],
+    [1_000_000, "jt"],
+    [1_000, "rb"],
+  ] as const
+  for (const [batas, label] of satuan) {
+    if (Math.round((n / batas) * 10) / 10 >= 1) return `${tanda}Rp${satuDesimalMaks.format(n / batas)} ${label}`
+  }
+  return `${tanda}Rp${ribuan.format(n)}`
 }

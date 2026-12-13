@@ -356,8 +356,8 @@ function RequestDetail({ request: r, lookup: l }: { request: TaxonomyRequest; lo
   const resultHref =
     r.status === "APPROVED"
       ? r.request_type === "NEW_SUBCATEGORY"
-        ? r.resulting_id && `/admin/katalog/${r.resulting_id}`
-        : r.subcategory && `/admin/katalog/${r.subcategory.id}`
+        ? r.resulting_id && `/admin/katalog?sub=${r.resulting_id}`
+        : r.subcategory && `/admin/katalog?sub=${r.subcategory.id}`
       : null
   return (
     <div className="flex flex-col gap-4">

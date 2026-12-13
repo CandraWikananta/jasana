@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { bulanWita, dariKunciBulan, formatJam, formatRelatif, formatTanggal, formatTanggalJam, formatTanggalKalender, pilihanBulanWita, tanggalWita, witaToIso, pilihanJam, pilihanTanggal } from "./time"
+import { bulanWita, dariKunciBulan, formatJam, formatRelatif, formatTanggal, formatTanggalJam, formatTanggalKalender, formatTanggalPendek, pilihanBulanWita, tanggalWita, witaToIso, pilihanJam, pilihanTanggal } from "./time"
 
 describe("format waktu WITA", () => {
   it("contoh Design System Bagian 8", () => {
@@ -129,5 +129,12 @@ describe("pilihan jadwal (H165)", () => {
     expect(slots[41]).toEqual({ value: "10:15", label: "10.15" })
     expect(slots.at(-1)).toEqual({ value: "23:45", label: "23.45" })
     expect(witaToIso("2026-12-30", slots[41]!.value)).toBe("2026-12-30T02:15:00.000Z")
+  })
+})
+
+describe("formatTanggalPendek (sumbu grafik laporan)", () => {
+  it("menulis tanggal kalender WITA tanpa geser zona", () => {
+    expect(formatTanggalPendek("2026-12-05")).toBe("5 Des")
+    expect(formatTanggalPendek("2026-01-31")).toBe("31 Jan")
   })
 })

@@ -85,3 +85,27 @@ export function attributeKeyFrom(label: string): string {
   const key = slugify(label).replace(/-/g, "_").slice(0, 50).replace(/_+$/, "")
   return /^[a-z]/.test(key) ? key : key ? `isian_${key}`.slice(0, 50) : ""
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tabel bertingkat (usulan D418)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Sub-kategori beserta kategorinya di pohon GET /admin/catalog, atau null kalau tidak ada. */
+export function findSubcategory<S extends { id: string }, C extends { id: string; subcategories: S[] }>(
+  tree: readonly C[],
+  subId: string,
+): { category: C; subcategory: S } | null {
+  for (const category of tree) {
+    const subcategory = category.subcategories.find((s) => s.id === subId)
+    if (subcategory) return { category, subcategory }
+  }
+  return null
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i // token-check-ignore: regex UUID, bukan kelas CSS
+
+/** `?sub=<id>` dari pengalih /admin/katalog/[id] dan tautan usulan. Nilai yang bukan UUID diabaikan. */
+export function catalogSubParam(params: URLSearchParams): string | null {
+  const sub = params.get("sub")?.trim() ?? ""
+  return UUID.test(sub) ? sub.toLowerCase() : null
+}

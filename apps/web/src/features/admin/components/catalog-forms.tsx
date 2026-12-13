@@ -1,12 +1,12 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import type { LucideIcon } from "lucide-react"
 import { useCallback, useEffect, useId, useRef } from "react"
 import { useForm, useWatch, type FieldValues, type Path, type UseFormSetError } from "react-hook-form"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
 import { describedBy, FieldError, FieldHint } from "@/features/auth/components/field-error"
 import { FormAlert } from "@/features/auth/components/form-alert"
@@ -15,6 +15,7 @@ import { getAdminErrorMessage } from "@/lib/error-messages"
 import { formatAngka } from "@/lib/format"
 import type { Category } from "@/types/api/catalog"
 import { SLUG_PATTERN, slugify } from "../catalog-rules"
+import { AdminDetailDialog } from "./admin-shared"
 
 // ---------------------------------------------------------------------------
 // Kerangka bersama
@@ -49,57 +50,58 @@ export function Field({
   )
 }
 
-/** Sheet kanan berisi satu formulir; tombol simpan di footer lewat atribut `form` (D263: satu formulir terbuka). */
-export function FormSheet({
+/**
+ * Dialog berisi satu formulir katalog (usulan D419, memperluas pola rincian admin D403): 512 px untuk kategori dan
+ * sub-kategori, 672 px untuk isian beserta daftar pilihannya. Tombol simpan di kaki lewat atribut `form`, dengan
+ * `key` sendiri supaya React tidak memakai ulang tombol lain (jebakan W7b). Satu formulir terbuka sekaligus (D263).
+ */
+export function FormDialog({
   open,
   title,
   description,
   formId,
+  size = "md",
   submitLabel,
+  submitIcon,
   pendingLabel,
   pending,
   onClose,
-  footerStart,
   children,
 }: {
   open: boolean
   title: string
   description?: React.ReactNode
   formId: string
+  size?: "md" | "lg"
   submitLabel: string
+  submitIcon: LucideIcon
   pendingLabel: string
   pending: boolean
   onClose: () => void
-  footerStart?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && !pending && onClose()}>
-      <SheetContent
-        className="w-full sm:max-w-lg"
-        // Radix memilih (select) isi input pertama saat membuka; ketikan pertama akan menimpa label lama.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          ;(event.currentTarget as HTMLElement).querySelector<HTMLElement>("form input, form textarea, button")?.focus()
-        }}
-      >
-        <SheetHeader className="pr-14">
-          <SheetTitle>{title}</SheetTitle>
-          {description && <SheetDescription>{description}</SheetDescription>}
-        </SheetHeader>
-        <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{children}</div>
-        {/* Satu baris di semua lebar: tombol bertumpuk di HP memakan ruang formulir. */}
-        <SheetFooter className="flex-row flex-wrap justify-end border-t border-border">
-          {footerStart}
-          <Button variant="outline" size="sm" disabled={pending} onClick={onClose}>
+    <AdminDetailDialog
+      open={open}
+      onClose={onClose}
+      busy={pending}
+      size={size}
+      focusField
+      title={title}
+      description={description}
+      footer={
+        <>
+          <Button variant="outline" disabled={pending} onClick={onClose}>
             Batal
           </Button>
-          <Button type="submit" form={formId} size="sm" loading={pending}>
+          <Button key={formId} type="submit" form={formId} icon={submitIcon} loading={pending}>
             {pending ? pendingLabel : submitLabel}
           </Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+        </>
+      }
+    >
+      {children}
+    </AdminDetailDialog>
   )
 }
 

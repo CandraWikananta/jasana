@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatDelta, formatDurasi, formatJarak, formatMeter, formatPersen, formatNilaiAtribut, formatRating, formatRupiah, formatSisa, formatUkuranBerkas } from "./format"
+import { formatDelta, formatDurasi, formatJarak, formatMeter, formatPersen, formatNilaiAtribut, formatRating, formatRupiah, formatRupiahRingkas, formatSisa, formatUkuranBerkas } from "./format"
 
 describe("formatRupiah", () => {
   it("memformat integer rupiah tanpa spasi", () => {
@@ -87,5 +87,19 @@ describe("formatPersen dan formatMeter (laporan admin)", () => {
     expect(formatPersen(33.33)).toBe("33,33%")
     expect(formatPersen(100)).toBe("100%")
     expect(formatMeter(1234.56)).toBe("1.234,56 m")
+  })
+})
+
+describe("formatRupiahRingkas (sumbu grafik laporan)", () => {
+  it("memakai satuan rb, jt, dan M dengan satu desimal paling banyak", () => {
+    expect(formatRupiahRingkas(0)).toBe("Rp0")
+    expect(formatRupiahRingkas(500)).toBe("Rp500")
+    expect(formatRupiahRingkas(850_000)).toBe("Rp850 rb")
+    expect(formatRupiahRingkas(1_250_000)).toBe("Rp1,3 jt")
+    expect(formatRupiahRingkas(3_000_000_000)).toBe("Rp3 M")
+    expect(formatRupiahRingkas(-75_000)).toBe("-Rp75 rb")
+  })
+  it("naik ke satuan berikutnya saat pembulatan mencapai 1.000", () => {
+    expect(formatRupiahRingkas(999_950)).toBe("Rp1 jt")
   })
 })

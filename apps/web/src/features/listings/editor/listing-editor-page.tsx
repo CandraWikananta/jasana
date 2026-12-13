@@ -53,7 +53,7 @@ export function ListingCreatePage() {
   )
 }
 
-/** Bentuk tautan kembali yang sama dengan halaman detail admin (subcategory-admin.tsx). */
+/** Tautan kembali ghost berikon ChevronLeft, bentuk yang sama dengan tautan kembali halaman detail lain. */
 function BackLink() {
   return (
     <Button asChild variant="ghost" className="-ml-3 self-start">

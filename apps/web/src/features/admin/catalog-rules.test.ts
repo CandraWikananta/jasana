@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Attribute } from "@/types/api/catalog"
-import { attributeKeyFrom, optionsError, otherActiveTimed, pricingModeFor, slugify, TYPES_FOR_ROLE } from "./catalog-rules"
+import { attributeKeyFrom, catalogSubParam, findSubcategory, optionsError, otherActiveTimed, pricingModeFor, slugify, TYPES_FOR_ROLE } from "./catalog-rules"
 
 const opt = (value: string, duration = "", is_active = true) => ({ value, duration, is_active })
 
@@ -52,5 +52,24 @@ describe("slug dan kunci", () => {
     expect(attributeKeyFrom("Luas area (m²)")).toBe("luas_area_m2")
     expect(attributeKeyFrom("4 Jam")).toBe("isian_4_jam")
     expect(attributeKeyFrom("!!!")).toBe("")
+  })
+})
+
+describe("tabel bertingkat katalog (D418)", () => {
+  const SUB = "c1dc5407-d24a-4166-a544-e213cd22341e"
+  const tree = [
+    { id: "k1", subcategories: [{ id: "s1" }] },
+    { id: "k2", subcategories: [{ id: SUB }] },
+  ]
+
+  it("menemukan sub-kategori beserta kategorinya", () => {
+    expect(findSubcategory(tree, SUB)).toEqual({ category: tree[1], subcategory: { id: SUB } })
+    expect(findSubcategory(tree, "tidak-ada")).toBeNull()
+  })
+
+  it("?sub= hanya menerima UUID", () => {
+    expect(catalogSubParam(new URLSearchParams(`sub=${SUB.toUpperCase()}`))).toBe(SUB)
+    expect(catalogSubParam(new URLSearchParams("sub=abc"))).toBeNull()
+    expect(catalogSubParam(new URLSearchParams(""))).toBeNull()
   })
 })

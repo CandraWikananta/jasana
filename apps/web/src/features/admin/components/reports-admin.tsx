@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { errorView, pagesOf, TableSkeleton } from "@/features/wallet/components/wallet-tables"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { MEMBERSHIP_STATUS_META, PROVIDER_TYPE_LABEL } from "@/lib/enum-labels"
 import { formatAngka, formatMeter, formatPersen, formatRating } from "@/lib/format"
 import { formatTanggalKalender } from "@/lib/time"
@@ -29,6 +30,7 @@ import type {
 } from "@/types/api/admin"
 import type { ReportKind } from "../api"
 import { useReport } from "../queries"
+import { topProviders } from "../report-charts"
 import {
   CUSTOM,
   parseReportParams,
@@ -40,10 +42,11 @@ import {
   type RangeErrors,
   type ReportState,
 } from "../report-params"
+import { ChartsSkeleton, ProviderTopChart, RevenueCharts, TransactionCharts } from "./report-charts"
 
 /**
- * /admin/laporan (PRD Frontend 5.17, W7b). Tab, periode, dan halaman di URL (DS 10). Tabel saja, tanpa grafik:
- * grafik opsional di PRD dan tidak memblokir fase. Seluruh angka dari server; frontend tidak menjumlah ulang.
+ * /admin/laporan (PRD Frontend 5.17, W7b). Tab, periode, dan halaman di URL (DS 10). Grafik di atas tabel (usulan
+ * D415, R3); tabel tetap sebagai data lengkapnya. Seluruh angka dari server; frontend tidak menjumlah ulang.
  */
 export function ReportsAdmin() {
   const router = useRouter()
@@ -179,7 +182,7 @@ function PeriodControls({
           {/* Label kosong setinggi label isian, supaya tombol sejajar dengan input di layar lebar. */}
           <div className="flex flex-col gap-2">
             <span aria-hidden className="hidden h-5 sm:block" />
-            <Button type="submit" variant="outline">
+            <Button type="submit" variant="outline" icon={ACTION_ICON.saring}>
               Terapkan
             </Button>
           </div>
@@ -427,7 +430,13 @@ function ReportTable<Row, Totals>({
 
 function DailyReport({ kind, period }: { kind: "transactions" | "revenue"; period: PeriodQuery }) {
   const { data, error, isPending, refetch } = useReport(kind, period)
-  if (isPending) return <TableSkeleton label={`Memuat ${REPORT_META[kind].label.toLowerCase()}`} columns={6} />
+  if (isPending)
+    return (
+      <>
+        <ChartsSkeleton />
+        <TableSkeleton label={`Memuat ${REPORT_META[kind].label.toLowerCase()}`} columns={6} />
+      </>
+    )
   if (!data) return errorView(error, () => void refetch())
   const report = data.data
   return (
@@ -436,6 +445,11 @@ function DailyReport({ kind, period }: { kind: "transactions" | "revenue"; perio
         <PeriodCaption period={report.period} />
         <p className="text-sm text-muted-foreground">{REPORT_META[kind].note}</p>
       </div>
+      {kind === "transactions" ? (
+        <TransactionCharts rows={report.rows as TransactionRow[]} totals={report.totals as TransactionFigures} />
+      ) : (
+        <RevenueCharts rows={report.rows as RevenueRow[]} totals={report.totals as RevenueFigures} />
+      )}
       {kind === "transactions" ? (
         <ReportTable
           label={REPORT_META.transactions.label}
@@ -481,6 +495,7 @@ function PagedReport({ kind, period, page, pageHref }: Omit<ReportBodyProps, "ki
         />
       ) : (
         <div className="flex flex-col gap-4">
+          {kind === "providers" && <ProviderTopChart rows={topProviders(report.rows as ProviderReportRow[], page)} />}
           {kind === "providers" ? (
             <ReportTable
               label={REPORT_META.providers.label}

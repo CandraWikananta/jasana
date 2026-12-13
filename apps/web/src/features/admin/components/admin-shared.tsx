@@ -295,11 +295,17 @@ export function AdminDetailDialog({
   description,
   children,
   footer,
+  focusField = false,
 }: {
   open: boolean
   onClose: () => void
   busy?: boolean
   size?: "md" | "lg"
+  /**
+   * Formulir katalog (usulan D419): fokus awal ke isian pertama tanpa memilih isinya. Bawaan Radix memilih teks
+   * isian pertama, sehingga ketikan pertama menimpa nilai lama (perilaku FormSheet sebelumnya).
+   */
+  focusField?: boolean
   title: React.ReactNode
   description?: React.ReactNode
   children: React.ReactNode
@@ -311,10 +317,15 @@ export function AdminDetailDialog({
     <Dialog open={open} onOpenChange={(next) => !next && !busy && onClose()}>
       <DialogContent
         className={cn("sm:max-h-dialog", size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg")}
-        onOpenAutoFocus={() => {
+        onOpenAutoFocus={(event) => {
           const active = document.activeElement
           trigger.current = active instanceof HTMLElement && active !== document.body ? active : null
           region.current = trigger.current?.closest<HTMLElement>(`[data-slot="table-container"]`) ?? null
+          if (!focusField) return
+          const field = (event.currentTarget as HTMLElement).querySelector<HTMLElement>("form input, form textarea, form button")
+          if (!field) return
+          event.preventDefault()
+          field.focus()
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
