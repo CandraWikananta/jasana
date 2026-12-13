@@ -221,7 +221,7 @@ Kolom render: **S** Server Component, **K** Client Component.
 
 | Path | Render | Endpoint utama | Catatan |
 |---|---|---|---|
-| `/` | S + K | `GET /categories`, `GET /listings?sort=popular&limit=8` | Kotak cari, kategori, jasa populer, ajakan memakai Asisten |
+| `/` | S + K | `GET /categories`, `GET /listings?category_id=…&sort=popular&limit=4` per kategori, di-cache bersama 5 menit tanpa header pengunjung (D413) | Hero "Rute ke tempatmu" dengan kartu pencarian dan sakelar Sekarang/Terjadwal (D408, D409), ilustrasi kartu pesanan (D410), kartu Asisten (D411), tiga fakta sistem, jasa per kategori (D412) |
 | `/kategori/[id]` | S | `GET /categories/:id/subcategories`, `GET /listings?category_id=` | |
 | `/cari` | K | `GET /listings`, `GET /subcategories/:id/attributes` | Butuh geolokasi browser, jadi Client Component |
 | `/listing/[id]` | S + K | `GET /listings/:id`, `GET /listings/:id/reviews`, `GET /listings/:id/faqs` | Metadata halaman dari judul listing |
@@ -705,7 +705,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W6 | **Selesai**, saldo dan pencairan (register 4BH) | |
 | W7 | **Selesai** (W7a antrean keputusan, W7b pengelolaan platform; register 4BI dan 4BJ) | Antrean refund manual ditunda ke W9 (H202) |
 | W4 | **Selesai** (W4a pendaftaran penyedia, profil usaha, naik tipe; W4b editor jasa; W4c kelola pekerja, lamaran, usulan taksonomi; register 4BK sampai 4BM) | |
-| W9 | W9a selesai (pusat notifikasi, antrean pengembalian dana admin; register 4BN). W9b selesai (pengamanan pra-UAT dan penyesuaian frontend; register 4BO). W9c1 selesai (perapian hutang kecil; register 4BP). Revisi desain R1 selesai (komponen dasar; register 4BQ). Berikutnya R2, R3, W9c2, W9d | |
+| W9 | W9a selesai (pusat notifikasi, antrean pengembalian dana admin; register 4BN). W9b selesai (pengamanan pra-UAT dan penyesuaian frontend; register 4BO). W9c1 selesai (perapian hutang kecil; register 4BP). Revisi desain R1 selesai (komponen dasar; register 4BQ). R2 selesai (beranda; register 4BR). Berikutnya H259 di `main`, R3, W9c2, W9d | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).
 
