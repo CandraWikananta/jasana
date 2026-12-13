@@ -4,9 +4,9 @@
 **Nama sistem:** Jasana
 **Penyusun:** I Nyoman Gede Candra Wikananta (2305551065)
 **Bidang Keahlian:** Sistem Informasi, Teknologi Informasi, Universitas Udayana
-**Versi:** 2.78
-**Terakhir diperbarui:** 13 Desember 2026 (versi 2.78)
-**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.26 (D241 sampai D413); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung), dan W5 (pesanan sisi usaha, area pekerja, alur lapangan, termasuk uji check-in di iPhone lewat HTTPS), W6 (saldo dan pencairan), W7 (area admin lengkap), dan W4 (pendaftaran penyedia, profil usaha, naik tipe, editor jasa, kelola pekerja, usulan taksonomi). Seluruh fase fitur frontend selesai, begitu juga W9a (pusat notifikasi dan antrean pengembalian dana admin) W9b (pengamanan pra-UAT), W9c1 (perapian hutang kecil), revisi desain R1 (komponen dasar), dan R2 (beranda); galat koneksi paralel H259 sudah diperbaiki (D414). Berikutnya revisi desain R3 (admin), W9c2, W9d, lalu stress test k6 dan UAT
+**Versi:** 2.79
+**Terakhir diperbarui:** 13 Desember 2026 (versi 2.79)
+**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.27 (D241 sampai D421); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung), dan W5 (pesanan sisi usaha, area pekerja, alur lapangan, termasuk uji check-in di iPhone lewat HTTPS), W6 (saldo dan pencairan), W7 (area admin lengkap), dan W4 (pendaftaran penyedia, profil usaha, naik tipe, editor jasa, kelola pekerja, usulan taksonomi). Seluruh fase fitur frontend selesai, begitu juga W9a (pusat notifikasi dan antrean pengembalian dana admin) W9b (pengamanan pra-UAT), W9c1 (perapian hutang kecil), revisi desain R1 (komponen dasar), dan R2 (beranda); galat koneksi paralel H259 sudah diperbaiki (D414), dan revisi desain R3 (admin) selesai. Berikutnya revisi desain R4 (akun, alamat, halaman publik), W9c2, W9d, lalu stress test k6 dan UAT
 
 ---
 
@@ -93,7 +93,12 @@
 | Revisi desain R1, komponen dasar (D401 sampai D407) | 7 | 0 |
 | Revisi desain R2, beranda (D408 sampai D413) | 6 | 0 |
 | Koneksi basis data (D414) | 1 | 0 |
+| Revisi desain R3, area admin (D415 sampai D421) | 7 | 0 |
 | Keputusan terbuka tanpa nomor D (Bagian 7) | | 0 |
+
+**Perubahan pada versi 2.79:**
+
+1. Tujuh keputusan dari revisi desain R3, area admin (D415 sampai D421, Bagian 4BT). H253 ditutup, H261 sampai H265 baru. Dependensi baru recharts 3.8.0 (dipin). Design System v2.27
 
 **Perubahan pada versi 2.78:**
 
@@ -2830,6 +2835,22 @@ Dari pemeriksaan H259, 13 Desember 2026. Galat aslinya di log API: `FATAL: (EMAX
 
 ---
 
+## 4BT. Keputusan Versi 2.79 (D415 sampai D421): Revisi Desain R3, Area Admin
+
+Dari revisi desain R3, 13 Desember 2026. Dependensi baru: `recharts` 3.8.0 (dipin persis, lewat komponen Chart shadcn) dan komponen Popover dari paket radix-ui yang sudah ada. Verifikasi: 667 test unit, e2e 127 lulus dengan satu worker, `next build` lulus. Recharts hanya dimuat di `/admin` dan `/admin/laporan` (sekitar 111 KB gzip). Tidak ada perubahan backend dan tidak ada data dev yang ditulis.
+
+| # | Keputusan | Alasan |
+|---|---|---|
+| D415 | **Grafik di laporan admin, merevisi "tanpa grafik" di D346**: transaksi (garis harian pesanan masuk dan selesai, batang hasil pesanan periode), pendapatan (batang harian pendapatan bersih, batang bertumpuk aliran nilai transaksi), penyedia (10 penyedia dengan pesanan masuk terbanyak, hanya di halaman 1). Laporan pekerja tanpa grafik (H261). Tiap grafik berupa figure dengan judul, sumber, ringkasan teks, dan tautan ke tabel; tabel lama tetap ada; animasi Recharts dimatikan; total diambil dari server, tidak dijumlah ulang | Visual untuk membaca tren tanpa mengorbankan tabel dan aksesibilitas. Aliran nilai transaksi selalu genap 100% karena laporan pendapatan hanya menghitung pesanan SETTLED (dibuktikan test backend `admin-reports.test.ts`); sebagai pengaman, sisa yang tidak terduga tampil sebagai bagian "Selisih pencatatan" |
+| D416 | **Warna grafik dari token yang sudah ada, tanpa token baru**: `--foreground` untuk jumlah, `--success` (teal) untuk selesai atau cair, `--info` untuk dibayar atau pendapatan, `--neutral` untuk batal atau dikembalikan, `--muted` untuk sisa; satu metrik satu warna di semua grafik; garis kisi `--border`, teks sumbu `--muted-foreground` | Konsisten dengan arti warna status di Design System |
+| D417 | **Sparkline harian di blok "Bulan ini" `/admin`**, dari query laporan yang sudah ada tanpa permintaan baru, dengan ringkasan untuk pembaca layar | Ringkasan admin punya gambaran tren sekilas |
+| D418 | **Katalog sebagai tabel bertingkat tiga tingkat, merevisi D343**: Kategori, Sub-kategori, dan Isian; pilihan milik isian tampil sebagai chip (yang nonaktif ditandai), bukan tingkat keempat; tombol buka baris memakai `aria-expanded`; aksi lebih dari dua di menu titik tiga; tautan langsung lewat `?sub=`, dan `/admin/katalog/[id]` menjadi pengalih ke sana | Satu halaman untuk melihat seluruh taksonomi. Data seluruh pohon sudah diambil dalam satu kueri (D342), jadi tidak menambah permintaan |
+| D419 | **Formulir katalog di Dialog, memperluas D403**: kategori dan sub-kategori 512 px, isian beserta pilihannya 672 px. Pengecualian D263 (formulir dengan lebih dari satu isian dibuka di tempat) khusus untuk formulir admin | Konsisten dengan rincian admin yang sudah memakai Dialog |
+| D420 | **Pengaturan per baris, merevisi D347**: tiap baris hanya nama parameter dan nilai, ikon tanda tanya membuka Popover keterangan (deskripsi, rentang, bawaan, terakhir diubah) yang bisa dibuka dengan klik, ketuk, atau keyboard, lalu tombol Ubah membuka Dialog untuk satu parameter dengan langkah konfirmasi lama ke baru di dalamnya. Setiap simpan mengirim PATCH satu kunci | Mencegah parameter berubah tanpa sengaja. Keterangan tidak bergantung hover supaya jalan di HP. Mengubah minimum pencairan dan biaya admin kini berurutan, dengan pesan galat yang menuntun urutannya (H262) |
+| D421 | **Ikon tombol aksi di laporan, katalog, dan pengaturan** mengikuti D402. Pemicu menu titik tiga dan tombol keterangan adalah tombol ikon saja di luar tabel aksi, karena bukan aksi | Menutup H253 |
+
+---
+
 ## 5. Alur Sistem End-to-End
 
 ### 5.1 Onboarding
@@ -3608,7 +3629,7 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [ ] **H250** Nama aksesibel menu Pekerja terbaca "Pekerja , 2 pelamar baru", dengan spasi sebelum koma. Dirapikan di audit W9c2 **(baru, W9c1)**
 - [x] **H251** **(gugur 13 Desember 2026: judul hero tidak lagi berbasis kategori, D408)** Saat katalog kosong, judul cadangan hero beranda lebih pendek dari kerangkanya, sehingga geseran kecil masih terjadi di kasus itu **(baru, W9c1)**
 - [ ] **H252** Helper `firstListingId` di e2e Asisten tidak memeriksa status respons, sehingga kegagalan karena batas IP API (puluhan permintaan beruntun dari localhost) terbaca sebagai data kosong. Test terkait sesekali gagal saat e2e penuh dan lulus saat diulang **(baru, W9c1)**
-- [ ] **H253** Ikon tombol aksi (D402) belum dipasang di beranda dan di admin laporan, katalog, dan pengaturan. Dikerjakan di revisi R2 dan R3 **(baru, R1)** **Bagian beranda selesai 13 Desember 2026 (R2); admin laporan, katalog, dan pengaturan menyusul di R3.**
+- [x] **H253** **(ditutup 13 Desember 2026: beranda di R2, admin laporan, katalog, dan pengaturan di R3, D421)** Ikon tombol aksi (D402) belum dipasang di beranda dan di admin laporan, katalog, dan pengaturan. Dikerjakan di revisi R2 dan R3 **(baru, R1)** **Bagian beranda selesai 13 Desember 2026 (R2); admin laporan, katalog, dan pengaturan menyusul di R3.**
 - [ ] **H254** Panel usaha "Tinjau lamaran" dan "Atur jasa" masih Sheet kanan, berbeda pola dengan rincian admin yang kini Dialog (D403) **(baru, R1)**
 - [ ] **H255** Galat `watchPosition` selama perjalanan diabaikan diam-diam, sehingga pekerja tidak tahu kalau posisinya berhenti dibagikan ke pelanggan **(baru, R1)**
 - [ ] **H256** Tautan bergaya tombol yang bukan aksi (Lanjut, Lihat profil, Kembali ke…) sengaja tanpa ikon (D402). Perlu ditegaskan di Design System 5 supaya tidak ditambah setengah-setengah **(baru, R1)**
@@ -3616,6 +3637,11 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [ ] **H258** Cache beranda (D413) tersimpan di memori per proses Next: jasa atau kategori yang baru dinonaktifkan bisa tetap tampil sampai 5 menit, dan deploy dengan beberapa instance tidak berbagi cache **(baru, R2)**
 - [x] **H259** **(ditutup 13 Desember 2026, D414: galatnya EMAXCONNSESSION, batas 15 klien pooler mode sesi)** **Prioritas, sebelum stress test dan UAT.** Beberapa `GET /listings` yang dikirim bersamaan ke API kadang dijawab 500 `INTERNAL_ERROR` (2 dari 5 putaran saat uji cache R2, kategori berbeda-beda), sedangkan permintaan berurutan selalu 200. Dugaan awal berkaitan dengan koneksi Prisma ke pooler Supabase (`DATABASE_URL` memakai pooler mode sesi di port 5432), misalnya batas klien pooler atau prepared statement; galat aslinya perlu dibaca dari log API sebelum diperbaiki. Berdampak ke `/cari` saat banyak pengunjung serentak dan ke bagian kategori beranda. Dikerjakan di `main` **(baru, R2)**
 - [ ] **H260** CSS module belum bisa dipakai di `apps/web`, karena aturan `turbopack.rules["*.css"]` di `next.config` memperlakukan `.module.css` sebagai CSS global. Ilustrasi hero memakai CSS biasa berawalan kelas `hero-ill-`. Data `CATEGORIES` di `dev/ds/data.ts` juga kini tidak dipakai **(baru, R2)**
+- [ ] **H261** Laporan pekerja tanpa grafik: urutan dari server menggabungkan tawaran masuk dan pesanan selesai sehingga tidak bisa dibaca sebagai "teratas", dan angka utamanya persen yang bisa kosong **(baru, R3)**
+- [ ] **H262** Halaman pengaturan tidak lagi bisa mengubah minimum pencairan dan biaya admin dalam satu PATCH atomik (backend tetap mendukungnya). Keduanya diubah berurutan, dan pesan galat menyarankan urutannya **(baru, R3)**
+- [ ] **H263** Pemeriksa token desain salah membaca regex yang memuat pola `-[` (misalnya regex UUID di `catalog-rules.ts`) sebagai nilai arbitrer. Sementara diatasi dengan `token-check-ignore` **(baru, R3)**
+- [ ] **H264** Tabel katalog bertingkat belum punya pencarian dan tombol "buka semua", yang akan dibutuhkan kalau taksonomi membesar **(baru, R3)**
+- [ ] **H265** Recharts menambah sekitar 111 KB gzip di `/admin` dan `/admin/laporan`. Sparkline di `/admin` bisa dimuat lewat `dynamic()` kalau dianggap berat **(baru, R3)**
 - [ ] **H82** Admin fee withdrawal berupa nilai flat yang mengikuti perkiraan biaya payout Xendit **(baru, D84)**. Untuk nominal di atas Rp250.000 biaya sebenarnya sedikit lebih besar dan selisihnya ditanggung platform
 
 ---
@@ -3652,7 +3678,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 
 ## 11. Langkah Berikutnya
 
-1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.26 (D241 sampai D413). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304), W5 selesai: W5a pesanan sisi usaha (D305 sampai D314), W5b area pekerja (D315 sampai D322), W5c alur lapangan (D323 sampai D330). W6 saldo dan pencairan selesai (D331 sampai D334). W7 area admin selesai: W7a antrean keputusan (D335 sampai D341) dan W7b pengelolaan platform (D342 sampai D348). W4a pendaftaran penyedia, profil usaha, dan naik tipe selesai (D349 sampai D355). W4b editor jasa selesai (D356 sampai D364). W4c kelola pekerja, lamaran, dan usulan taksonomi selesai (D365 sampai D368), sehingga seluruh fase fitur frontend selesai; selesaikan dua pencairan DISBURSING di jendela Xendit berikutnya (H207). Sebelum demo, jalankan `npm run sim:online`; kalau script sempat mati paksa, jalankan `--pulihkan`. W9a pusat notifikasi dan antrean pengembalian dana selesai (D369 sampai D375), W9b pengamanan pra-UAT selesai (D376 sampai D387; `.env` wajib memuat `RATE_LIMIT_PROFILE=standard`), W9c1 perapian hutang kecil selesai (D388 sampai D400). Revisi desain R1 komponen dasar selesai (D401 sampai D407), R2 beranda selesai (D408 sampai D413). `DATABASE_URL` wajib memuat `connection_limit=8&pool_timeout=20` (D414). Urutan berikutnya: revisi desain R3 (admin), lalu W9c2 (audit empat state, aksesibilitas, responsif, dan hutang kecil), W9d (gladi skenario UAT), lalu stress test k6 dan UAT. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
+1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.27 (D241 sampai D421). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304), W5 selesai: W5a pesanan sisi usaha (D305 sampai D314), W5b area pekerja (D315 sampai D322), W5c alur lapangan (D323 sampai D330). W6 saldo dan pencairan selesai (D331 sampai D334). W7 area admin selesai: W7a antrean keputusan (D335 sampai D341) dan W7b pengelolaan platform (D342 sampai D348). W4a pendaftaran penyedia, profil usaha, dan naik tipe selesai (D349 sampai D355). W4b editor jasa selesai (D356 sampai D364). W4c kelola pekerja, lamaran, dan usulan taksonomi selesai (D365 sampai D368), sehingga seluruh fase fitur frontend selesai; selesaikan dua pencairan DISBURSING di jendela Xendit berikutnya (H207). Sebelum demo, jalankan `npm run sim:online`; kalau script sempat mati paksa, jalankan `--pulihkan`. W9a pusat notifikasi dan antrean pengembalian dana selesai (D369 sampai D375), W9b pengamanan pra-UAT selesai (D376 sampai D387; `.env` wajib memuat `RATE_LIMIT_PROFILE=standard`), W9c1 perapian hutang kecil selesai (D388 sampai D400). Revisi desain R1 komponen dasar selesai (D401 sampai D407), R2 beranda selesai (D408 sampai D413). `DATABASE_URL` wajib memuat `connection_limit=8&pool_timeout=20` (D414). Revisi desain R3 admin selesai (D415 sampai D421). Urutan berikutnya: revisi desain R4 (akun, alamat, halaman publik; temuan pengguna sudah tercatat di percakapan dan masih bisa bertambah), lalu W9c2 (audit empat state, aksesibilitas, responsif, dan hutang kecil), W9d (gladi skenario UAT), lalu stress test k6 dan UAT. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
 2. Fase 9 selesai 17 November 2026 setelah evaluasi tiga run (Bagian 4AB dan 4AG). Fase 10 selesai 17 November 2026 (1.004 test lulus, D177 sampai D203), dengan uji sandbox 10a dan 10b lulus dan uji sandbox 10c dijalankan penyusun. Paralel: penyusun menyusun dataset 30 sampai 50 skenario berlabel (H15, D153) dan mencatat model serta batas kuota project Gemini di AI Studio
 3. Selesai: Fase 8 (15 November 2026, 751 test lulus, D131 sampai D150) beserta uji sandbox payout dan refund. Uji sandbox refund PARTIAL hasil putusan sengketa lulus. Sebelumnya Fase 7 (11 November 2026, 627 test lulus) beserta uji sandbox Xendit sungguhan (12 November 2026), sebelumnya audit hutang teknis (9 November 2026) dan sesi perapian (10 November 2026)
 4. Selesai: data simulasi Bali di Supabase dev (D204 sampai D209)
@@ -3745,6 +3771,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 | 2.76 | 13 Desember 2026 | Revisi desain R1, komponen dasar: tab netral (D401), ikon di tombol aksi (D402), rincian admin di Dialog (D403), hover kartu (D404), tekan tombol (D405), muncul saat digulir di halaman publik (D406), galat lokasi check-in sebagai toast (D407). H253 sampai H256 baru. Design System v2.25 |
 | 2.77 | 13 Desember 2026 | Revisi desain R2, beranda: hero "Rute ke tempatmu" (D408), kartu pencarian (D409), ilustrasi kartu pesanan (D410), kartu Asisten (D411), jasa per kategori (D412), cache bersama data beranda (D413). H251 gugur, H253 sebagian, H257 sampai H260 baru. Mockup acuan di `docs/mockup/`. Design System v2.26 |
 | 2.78 | 13 Desember 2026 | Perbaikan H259: `DATABASE_URL` diberi `connection_limit=8&pool_timeout=20` supaya kumpulan koneksi Prisma tidak melebihi batas 15 klien pooler Supabase mode sesi (D414). PRD Backend 2.43 |
+| 2.79 | 13 Desember 2026 | Revisi desain R3, area admin: grafik laporan (D415), warna grafik (D416), sparkline ringkasan (D417), katalog tabel bertingkat (D418), formulir katalog di Dialog (D419), pengaturan per baris dengan Popover dan Dialog (D420), ikon tombol admin (D421). H253 ditutup, H261 sampai H265 baru. Dependensi recharts 3.8.0. Design System v2.27 |
 
 ---
 

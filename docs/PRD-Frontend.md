@@ -286,14 +286,14 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/admin/penyedia` | `GET /admin/provider-applications`, `/approve`, `/reject`, `GET /admin/provider-applications/:id` (dokumen) |
 | `/admin/perubahan-tipe` | `GET /admin/type-upgrade-requests`, `PATCH .../:id`, dokumen lewat `GET /admin/provider-applications/:id` (H201) |
 | `/admin/katalog` | CRUD `/admin/categories`, `/admin/subcategories`, `/admin/subcategories/:id/attributes` |
-| `/admin/katalog/[id]` | `GET /admin/catalog`, CRUD atribut dan opsi | Isian satu sub-kategori (D343) |
+| `/admin/katalog/[id]` | | Pengalih ke `/admin/katalog?sub=<id>` sejak D418; isian dikelola di tabel bertingkat |
 | `/admin/ulasan` | `GET /admin/reviews`, `PATCH /admin/reviews/:id/visibility` | Moderasi ulasan (D345) |
 | `/admin/usulan` | `GET /admin/taxonomy-requests`, `PATCH .../:id` |
 | `/admin/pencairan` | `GET /admin/withdrawals`, `/approve`, `/reject`, `/sync` (Periksa status, D337) |
 | `/admin/pengembalian-dana` | `GET /admin/refunds`, `/complete`, `/sync` (D375) |
 | `/admin/komplain`, `/admin/komplain/[id]` | `GET /admin/disputes`, `GET /disputes/:id`, `/review`, `/resolve`, `GET /orders/:id` dan `/history` |
-| `/admin/laporan` | `GET /admin/reports/transactions`, `/providers`, `/workers`, `/revenue` |
-| `/admin/pengaturan` | `GET`, `PATCH /admin/settings` |
+| `/admin/laporan` | `GET /admin/reports/transactions`, `/providers`, `/workers`, `/revenue`. Grafik di atas tabel (D415) |
+| `/admin/pengaturan` | `GET`, `PATCH /admin/settings` satu kunci per simpan. Baris nama dan nilai, Popover keterangan, Dialog Ubah (D420) |
 | `/admin/notifikasi` | `GET /notifications` (D372) |
 
 ### 4.3 Penjagaan Rute
@@ -705,7 +705,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W6 | **Selesai**, saldo dan pencairan (register 4BH) | |
 | W7 | **Selesai** (W7a antrean keputusan, W7b pengelolaan platform; register 4BI dan 4BJ) | Antrean refund manual ditunda ke W9 (H202) |
 | W4 | **Selesai** (W4a pendaftaran penyedia, profil usaha, naik tipe; W4b editor jasa; W4c kelola pekerja, lamaran, usulan taksonomi; register 4BK sampai 4BM) | |
-| W9 | W9a selesai (pusat notifikasi, antrean pengembalian dana admin; register 4BN). W9b selesai (pengamanan pra-UAT dan penyesuaian frontend; register 4BO). W9c1 selesai (perapian hutang kecil; register 4BP). Revisi desain R1 selesai (komponen dasar; register 4BQ). R2 selesai (beranda; register 4BR). Berikutnya H259 di `main`, R3, W9c2, W9d | |
+| W9 | W9a selesai (pusat notifikasi, antrean pengembalian dana admin; register 4BN). W9b selesai (pengamanan pra-UAT dan penyesuaian frontend; register 4BO). W9c1 selesai (perapian hutang kecil; register 4BP). Revisi desain R1 selesai (komponen dasar; register 4BQ). R2 selesai (beranda; register 4BR). R3 selesai (admin; register 4BT). Berikutnya R4, W9c2, W9d | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).
 
