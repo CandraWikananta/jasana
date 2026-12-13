@@ -1,7 +1,7 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
-import { Briefcase, HardHat, LogOut, RefreshCw, ShieldCheck, ShoppingBag, Store, UserRound, type LucideIcon } from "lucide-react"
+import { Briefcase, HardHat, LogOut, ShieldCheck, ShoppingBag, Store, UserRound, type LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { Suspense, useState } from "react"
@@ -18,6 +18,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { getCapabilities, type Area } from "@/features/auth/capabilities"
 import { useMe } from "@/features/auth/queries"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { getErrorMessage } from "@/lib/error-messages"
 import { loginHref } from "@/lib/safe-next"
 import { isSessionSuspended, logout, refreshSession } from "@/lib/session"
@@ -75,7 +76,7 @@ function HeaderAccountInner({ customerLinks = false, size = "md", notificationsH
   if (view === "login") {
     return (
       <Button asChild variant="outline" className="ml-auto">
-        <Link href={pathname === "/" ? "/masuk" : loginHref(pathname)}>Masuk</Link>
+        <Link href={pathname === "/" ? "/masuk" : loginHref(pathname)}><ACTION_ICON.masuk aria-hidden />Masuk</Link>
       </Button>
     )
   }
@@ -103,10 +104,9 @@ function ResumeButton() {
       .finally(() => setPending(false))
   }
   return (
-    <Button variant="outline" className="ml-auto" loading={pending} onClick={resume}>
-      {!pending && <RefreshCw aria-hidden />}
+    <Button icon={ACTION_ICON.ulangi} variant="outline" className="ml-auto" loading={pending} onClick={resume}>
       <span className="sr-only">Layanan sedang tidak tersedia. </span>
-      {pending ? "Menyambungkan…" : "Coba lagi"}
+      {pending ? "Menyambungkanâ€¦" : "Coba lagi"}
     </Button>
   )
 }
@@ -171,7 +171,7 @@ function AccountMenu({ size }: { size: "md" | "lg" }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel className="flex flex-col gap-0.5">
-          <span className="truncate font-semibold">{me?.full_name ?? "Memuat…"}</span>
+          <span className="truncate font-semibold">{me?.full_name ?? "Memuatâ€¦"}</span>
           {me && <span className="truncate text-xs text-muted-foreground">{me.email}</span>}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

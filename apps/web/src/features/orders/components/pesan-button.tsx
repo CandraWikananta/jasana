@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { useMe } from "@/features/auth/queries"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { loginHref } from "@/lib/safe-next"
 import { useSessionStatus } from "@/lib/use-session-status"
 import type { Me } from "@/types/api/auth"
@@ -41,6 +42,7 @@ export function PesanButton({
   return (
     <Button asChild {...buttonProps}>
       <Link href={status === "guest" ? loginHref(target) : target} prefetch={false}>
+        <ACTION_ICON.pesan aria-hidden />
         {children}
       </Link>
     </Button>

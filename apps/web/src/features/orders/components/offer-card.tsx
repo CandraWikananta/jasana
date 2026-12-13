@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { formatDurasi, formatJarak } from "@/lib/format"
 import type { Me } from "@/types/api/auth"
 import type { OrderDetail } from "@/types/api/order"
+import { ORDER_ACTION_ICON } from "../order-action-icons"
 import { getOrderActions, getViewer, type OrderAction } from "../order-actions"
 import { isOfferedTo } from "../order-candidates"
 import { useOrderOffers } from "../queries"
@@ -83,7 +84,7 @@ export function OfferCardView({
   const titleId = `tawaran-${order.id}`
 
   return (
-    <article aria-labelledby={titleId} className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
+    <article aria-labelledby={titleId} className="card-lift flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold text-muted-foreground">Tawaran baru</p>
         <ModeBadge mode="AVAILABLE_NOW" />
@@ -165,6 +166,8 @@ function CardButton({ action, running, onPress }: { action: OrderAction; running
       size="lg"
       // Nonaktif dengan alasan: satu baris penuh supaya alasannya terbaca utuh di kartu sempit.
       className={emphasized ? (action.enabled ? "min-w-0 flex-1" : "min-w-0 basis-full") : "min-w-0"}
+      // Tombol nonaktif berlabel alasan (DS 6.4) tanpa ikon aksi, supaya tidak tampak bisa ditekan.
+      icon={action.enabled ? ORDER_ACTION_ICON[action.id] : undefined}
       disabled={!action.enabled || (running !== null && running !== action.id)}
       loading={busy}
       onClick={() => onPress(action)}

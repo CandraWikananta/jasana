@@ -14,6 +14,7 @@ import { useMe } from "@/features/auth/queries"
 import { useMyListings } from "@/features/listings/queries"
 import { useMyProvider } from "@/features/providers/queries"
 import { errorView } from "@/features/wallet/components/wallet-tables"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { formatTanggal } from "@/lib/time"
 import type { ProviderWorker } from "@/types/api/provider"
 import { parseWorkersTab, splitWorkers, type WorkersTab } from "../logic"
@@ -87,7 +88,10 @@ function IndividualInvite() {
       className="rounded-lg border border-dashed border-border"
       action={
         <Button asChild>
-          <Link href="/usaha/profil#judul-tipe-usaha">Ajukan naik tipe</Link>
+          <Link href="/usaha/profil#judul-tipe-usaha">
+              <ACTION_ICON.naikTipe aria-hidden />
+              Ajukan naik tipe
+            </Link>
         </Button>
       }
     />
@@ -158,7 +162,7 @@ function BusinessWorkers({ providerId }: { providerId: string }) {
                     dipilih
                   </p>
                 </div>
-                <Button variant="outline" className="self-start sm:self-center" onClick={() => setReviewing(applicant)}>
+                <Button icon={ACTION_ICON.periksa} variant="outline" className="self-start sm:self-center" onClick={() => setReviewing(applicant)}>
                   Tinjau lamaran
                 </Button>
               </li>

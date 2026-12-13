@@ -17,9 +17,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Pagination } from "@/components/ui/pagination"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { errorView, pagesOf, TableSkeleton, When } from "@/features/wallet/components/wallet-tables"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { ATTRIBUTE_ROLE_LABEL, ATTRIBUTE_TYPE_LABEL, TAXONOMY_REQUEST_STATUS_META, TAXONOMY_REQUEST_TYPE_LABEL } from "@/lib/enum-labels"
 import { formatAngka } from "@/lib/format"
@@ -29,7 +29,17 @@ import type { AdminCategory, AdminSubcategory, Attribute } from "@/types/api/cat
 import type { TaxonomyRequestStatus, TaxonomyRequestType } from "@/types/api/enums"
 import { DURATION_MAX, DURATION_MIN, hasValueList, isTimedAttribute } from "../catalog-rules"
 import { useAdminCatalog, useDecideTaxonomyRequest, useTaxonomyRequests } from "../queries"
-import { DecisionDialog, DetailRow, ReasonField, reasonError, StatusFilter, useQueueParams, type PendingDecision } from "./admin-shared"
+import {
+  AdminDetailDialog,
+  DecisionDialog,
+  DetailRow,
+  ReasonField,
+  reasonError,
+  StatusFilter,
+  useQueueParams,
+  useRetained,
+  type PendingDecision,
+} from "./admin-shared"
 import { AttributeForm } from "./attribute-form"
 import { Field, FormFailure, SubcategoryForm, useServerError } from "./catalog-forms"
 
@@ -56,7 +66,7 @@ function target(r: TaxonomyRequest, l: Lookup): string {
   return `${r.subcategory?.name ?? "–"} · ${l.attribute?.label ?? r.attribute_label ?? r.attribute_key ?? "–"}`
 }
 
-/** /admin/usulan (PRD Frontend 4.2, W7b). Sheet, isian alasan, dan formulir definisi di dalam ResetOnLeave. */
+/** /admin/usulan (PRD Frontend 4.2, W7b). Dialog rincian (usulan D403), isian alasan, dan formulir definisi di dalam ResetOnLeave. */
 export function TaxonomyAdmin() {
   return (
     <ResetOnLeave>
@@ -153,7 +163,7 @@ function TaxonomyView() {
                     <EnumBadge meta={TAXONOMY_REQUEST_STATUS_META[r.status]} />
                   </TableCell>
                   <TableCell>
-                    <Button variant="outline" size="sm" onClick={() => setSelected(r)}>
+                    <Button variant="outline" size="sm" icon={ACTION_ICON.periksa} onClick={() => setSelected(r)}>
                       Periksa<span className="sr-only">{` usulan ${r.proposed_name}`}</span>
                     </Button>
                   </TableCell>
@@ -164,15 +174,15 @@ function TaxonomyView() {
           <Pagination page={page} totalPages={pagesOf(data.meta?.total)} href={(p) => href({ page: p })} />
         </div>
       )}
-      <TaxonomySheet request={selected} catalog={catalog.data} onChange={setSelected} />
+      <TaxonomyDialog request={selected} catalog={catalog.data} onChange={setSelected} />
     </div>
   )
 }
 
 type Mode = "view" | "approve" | "reject"
 
-function TaxonomySheet({
-  request: r,
+function TaxonomyDialog({
+  request,
   catalog,
   onChange,
 }: {
@@ -188,6 +198,7 @@ function TaxonomySheet({
   const [serverError, setServerError] = useState<unknown>(null)
   const [decision, setDecision] = useState<PendingDecision | null>(null)
   const reasonRef = useRef<HTMLTextAreaElement>(null)
+  const r = useRetained(request)
 
   function reset() {
     setMode("view")
@@ -200,7 +211,7 @@ function TaxonomySheet({
     reset()
   }
 
-  if (!r) return <Sheet open={false} />
+  if (!r) return null
   const l = lookup(catalog, r)
   const busy = decide.isPending
 
@@ -210,6 +221,7 @@ function TaxonomySheet({
       title: "Setujui usulan ini?",
       description: <ApproveSummary request={r} lookup={l} definition={definition} />,
       confirmLabel: "Setujui",
+      icon: ACTION_ICON.setujui,
       pendingLabel: "Menyetujui…",
       run: async () => {
         setServerError(null)
@@ -239,6 +251,7 @@ function TaxonomySheet({
       title: "Tolak usulan ini?",
       description: <p>{`Alasan penolakan dikirim ke ${r!.provider.name}.`}</p>,
       confirmLabel: "Tolak usulan",
+      icon: ACTION_ICON.tolak,
       pendingLabel: "Menolak…",
       destructive: true,
       run: async () => {
@@ -252,75 +265,79 @@ function TaxonomySheet({
   const approveBlocked =
     !catalog ? "Memuat katalog…" : r.request_type !== "NEW_SUBCATEGORY" && !l.sub ? "Sub-kategori tujuan sudah tidak ada." : r.request_type === "NEW_ATTRIBUTE_OPTION" && !l.attribute ? "Isian tujuan sudah tidak ada." : null
 
+  const footer = r.status === "PENDING" && (
+    <>
+      {mode === "view" ? (
+        <>
+          <Button variant="outline" size="sm" icon={ACTION_ICON.tolak} disabled={busy} onClick={() => setMode("reject")}>
+            Tolak
+          </Button>
+          <Button size="sm" icon={ACTION_ICON.setujui} disabled={busy || approveBlocked !== null} onClick={() => setMode("approve")}>
+            Setujui
+          </Button>
+        </>
+      ) : (
+        <>
+          <Button variant="outline" size="sm" disabled={busy} onClick={reset}>
+            Batal
+          </Button>
+          {mode === "reject" ? (
+            <Button size="sm" icon={ACTION_ICON.tolak} disabled={busy} onClick={askReject}>
+              Tolak usulan
+            </Button>
+          ) : (
+            // key: tanpa ini React memakai ulang node tombol "Setujui", sehingga klik yang membuka formulir
+            // langsung mengirimnya (aksi bawaan klik dibaca setelah tombol berubah jadi type=submit).
+            <Button key="kirim-setujui" type="submit" form={formId} size="sm" icon={ACTION_ICON.setujui} disabled={busy}>
+              Setujui usulan
+            </Button>
+          )}
+        </>
+      )}
+    </>
+  )
+
   return (
     <>
-      <Sheet open onOpenChange={(open) => !open && !busy && close()}>
-        <SheetContent className="w-full sm:max-w-lg">
-          <SheetHeader className="pr-14">
-            <SheetTitle>{r.proposed_name}</SheetTitle>
-            <SheetDescription asChild>
-              <div className="flex flex-wrap items-center gap-2">
-                <EnumBadge meta={TAXONOMY_REQUEST_STATUS_META[r.status]} />
-                <span>{TAXONOMY_REQUEST_TYPE_LABEL[r.request_type]}</span>
-              </div>
-            </SheetDescription>
-          </SheetHeader>
-          <div className="flex flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 pb-4">
-            {mode === "approve" ? (
-              <ApproveForm formId={formId} request={r} lookup={l} serverError={serverError} onValid={askApprove} />
-            ) : (
-              <RequestDetail request={r} lookup={l} />
-            )}
-            {mode === "reject" && (
-              <ReasonField
-                inputRef={reasonRef}
-                value={reason}
-                onChange={(v) => {
-                  setReason(v)
-                  if (reasonErr && !reasonError(v)) setReasonErr(null)
-                }}
-                error={reasonErr}
-                disabled={busy}
-                hint="Alasan dikirim ke penyedia yang mengusulkan."
-              />
-            )}
-            {mode === "view" && r.status === "PENDING" && approveBlocked && catalog && (
-              <p className="text-sm text-muted-foreground">{`Belum bisa disetujui: ${approveBlocked}`}</p>
-            )}
+      {/* Usulan D403: formulir setujui berisi beberapa isian, jadi dialog lebar (672 px). */}
+      <AdminDetailDialog
+        open={request !== null}
+        onClose={close}
+        busy={busy}
+        size="lg"
+        title={r.proposed_name}
+        description={
+          <div className="flex flex-wrap items-center gap-2">
+            <EnumBadge meta={TAXONOMY_REQUEST_STATUS_META[r.status]} />
+            <span>{TAXONOMY_REQUEST_TYPE_LABEL[r.request_type]}</span>
           </div>
-          {r.status === "PENDING" && (
-            <SheetFooter className="flex-row flex-wrap justify-end border-t border-border">
-              {mode === "view" ? (
-                <>
-                  <Button variant="outline" size="sm" disabled={busy} onClick={() => setMode("reject")}>
-                    Tolak
-                  </Button>
-                  <Button size="sm" disabled={busy || approveBlocked !== null} onClick={() => setMode("approve")}>
-                    Setujui
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button variant="outline" size="sm" disabled={busy} onClick={reset}>
-                    Batal
-                  </Button>
-                  {mode === "reject" ? (
-                    <Button size="sm" disabled={busy} onClick={askReject}>
-                      Tolak usulan
-                    </Button>
-                  ) : (
-                    // key: tanpa ini React memakai ulang node tombol "Setujui", sehingga klik yang membuka formulir
-                    // langsung mengirimnya (aksi bawaan klik dibaca setelah tombol berubah jadi type=submit).
-                    <Button key="kirim-setujui" type="submit" form={formId} size="sm" disabled={busy}>
-                      Setujui usulan
-                    </Button>
-                  )}
-                </>
-              )}
-            </SheetFooter>
+        }
+        footer={footer || undefined}
+      >
+        <div className="flex flex-col gap-6">
+          {mode === "approve" ? (
+            <ApproveForm formId={formId} request={r} lookup={l} serverError={serverError} onValid={askApprove} />
+          ) : (
+            <RequestDetail request={r} lookup={l} />
           )}
-        </SheetContent>
-      </Sheet>
+          {mode === "reject" && (
+            <ReasonField
+              inputRef={reasonRef}
+              value={reason}
+              onChange={(v) => {
+                setReason(v)
+                if (reasonErr && !reasonError(v)) setReasonErr(null)
+              }}
+              error={reasonErr}
+              disabled={busy}
+              hint="Alasan dikirim ke penyedia yang mengusulkan."
+            />
+          )}
+          {mode === "view" && r.status === "PENDING" && approveBlocked && catalog && (
+            <p className="text-sm text-muted-foreground">{`Belum bisa disetujui: ${approveBlocked}`}</p>
+          )}
+        </div>
+      </AdminDetailDialog>
       <DecisionDialog decision={decision} onClose={() => setDecision(null)} />
     </>
   )

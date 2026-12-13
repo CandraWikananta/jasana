@@ -21,6 +21,7 @@ import { useCategories, useSubcategories } from "@/features/catalog/queries"
 import { useSubcategoryAttributes } from "@/features/orders/queries"
 import { proposalHref } from "@/features/taxonomy/schemas"
 import { amountOf, digitsOnly } from "@/features/wallet/withdrawal"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { PRICE_UNIT_SUFFIX } from "@/lib/enum-labels"
 import { formatAngka, formatRupiah } from "@/lib/format"
 import { BOOKING_MODE_META } from "@/lib/order-status"
@@ -189,7 +190,7 @@ export function InfoSection(props: Props) {
                     </SelectContent>
                   </Select>
                   {categories.isError && (
-                    <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => void categories.refetch()}>
+                    <Button icon={ACTION_ICON.ulangi} type="button" variant="outline" size="sm" className="self-start" onClick={() => void categories.refetch()}>
                       Coba lagi
                     </Button>
                   )}
@@ -418,7 +419,7 @@ export function InfoSection(props: Props) {
       </fieldset>
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button type="submit" size="lg" loading={isSubmitting}>
+        <Button icon={ACTION_ICON.simpan} type="submit" size="lg" loading={isSubmitting}>
           {isSubmitting ? "Menyimpan…" : create ? "Simpan sebagai draf" : "Simpan info jasa"}
         </Button>
       </div>
@@ -460,7 +461,7 @@ function SpecBody({
     return (
       <div className="flex flex-col items-start gap-2">
         <p className="text-sm text-muted-foreground">Isian Spesifikasi gagal dimuat.</p>
-        <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+        <Button icon={ACTION_ICON.ulangi} type="button" variant="outline" size="sm" onClick={onRetry}>
           Coba lagi
         </Button>
       </div>

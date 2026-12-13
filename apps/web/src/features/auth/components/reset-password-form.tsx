@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation"
 import { useEffect, useId, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { Button } from "@/components/ui/button"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { getSessionStatus, hasSessionFlag, logout } from "@/lib/session"
@@ -86,7 +87,10 @@ export function ResetPasswordForm() {
           Kamu sudah dikeluarkan dari semua perangkat. Masuk lagi dengan kata sandi barumu.
         </FormAlert>
         <Button asChild size="lg" className="w-full">
-          <Link href="/masuk">Masuk</Link>
+          <Link href="/masuk">
+              <ACTION_ICON.masuk aria-hidden />
+              Masuk
+            </Link>
         </Button>
       </div>
     )
@@ -121,7 +125,7 @@ export function ResetPasswordForm() {
 
       <PasswordField label="Kata sandi baru" error={errors.password?.message} field={register("password")} />
 
-      <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
+      <Button icon={ACTION_ICON.simpan} type="submit" size="lg" loading={isSubmitting} className="w-full">
         {isSubmitting ? "Menyimpan…" : "Simpan kata sandi"}
       </Button>
     </form>

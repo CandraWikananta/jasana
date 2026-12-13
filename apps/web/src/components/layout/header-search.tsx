@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { Suspense } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { cn } from "@/lib/utils"
 
 // Kotak cari header publik. Di beranda disembunyikan karena hero sudah memuat kotak cari, supaya
@@ -65,7 +66,7 @@ function SearchForm({ defaultValue, className }: { defaultValue?: string; classN
           className="pl-10"
         />
       </div>
-      <Button type="submit" variant="secondary">
+      <Button icon={ACTION_ICON.cari} type="submit" variant="secondary">
         Cari
       </Button>
     </form>

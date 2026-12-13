@@ -8,6 +8,7 @@ import { EscrowNote } from "@/components/shared/escrow-note"
 import { ModeBadge } from "@/components/shared/mode-badge"
 import { MoneyText } from "@/components/shared/money-text"
 import { PageSection } from "@/components/shared/page-section"
+import { Reveal } from "@/components/shared/reveal"
 import { RatingStars, RatingSummary } from "@/components/shared/rating-stars"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { listAttributes } from "@/features/catalog/api"
@@ -80,107 +81,120 @@ export default async function ListingPage({ params }: PageProps<"/listing/[id]">
         <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
           <Gallery listing={listing} />
 
-          <ProviderCard provider={listing.provider} />
+          {/* Usulan D406: bagian di bawah lipatan muncul saat digulir; kerangka halaman tetap Server Component. */}
+          <Reveal>
+            <ProviderCard provider={listing.provider} />
+          </Reveal>
 
           {listing.description && (
-            <PageSection title="Deskripsi">
-              {/* Konten pengguna dirender sebagai teks (CLAUDE.md jebakan 14). */}
-              <p className="max-w-xl text-base break-words whitespace-pre-line">{listing.description}</p>
-            </PageSection>
+            <Reveal>
+              <PageSection title="Deskripsi">
+                {/* Konten pengguna dirender sebagai teks (CLAUDE.md jebakan 14). */}
+                <p className="max-w-xl text-base break-words whitespace-pre-line">{listing.description}</p>
+              </PageSection>
+            </Reveal>
           )}
 
           {specs.length > 0 && (
-            <PageSection title="Spesifikasi">
-              <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                {specs.map((s) => (
-                  <div key={s.label} className="flex flex-col gap-0.5">
-                    <dt className="text-sm text-muted-foreground">{s.label}</dt>
-                    <dd className="text-base font-medium">{s.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </PageSection>
+            <Reveal>
+              <PageSection title="Spesifikasi">
+                <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                  {specs.map((s) => (
+                    <div key={s.label} className="flex flex-col gap-0.5">
+                      <dt className="text-sm text-muted-foreground">{s.label}</dt>
+                      <dd className="text-base font-medium">{s.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </PageSection>
+            </Reveal>
           )}
 
           {listing.option_prices.length > 0 && (
-            <PageSection title="Pilihan dan harga" description="Tambahan dari harga mulai. Pilihannya ditentukan saat memesan.">
-              <div className="flex flex-col gap-4">
-                {groupOptions(listing.option_prices).map((group) => (
-                  <div key={group.key} className="rounded-lg border border-border bg-card">
-                    <h3 className="border-b border-border px-4 py-3 text-base font-semibold">{group.label}</h3>
-                    <ul className="divide-y divide-border">
-                      {group.rows.map((o) => (
-                        <li key={o.option_value ?? "per-unit"} className="flex items-start justify-between gap-4 px-4 py-3">
-                          <div className="flex flex-col gap-0.5">
-                            <span className="text-base">{o.option_value ?? `Per ${o.unit ?? "unit"}`}</span>
-                            {o.duration_minutes !== null && (
-                              <span className="text-sm text-muted-foreground">
-                                Lama pengerjaan {formatDurasi(o.duration_minutes)}
-                              </span>
-                            )}
-                          </div>
-                          <span className="shrink-0 text-base font-semibold tabular-nums">{formatOptionDelta(o)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </PageSection>
+            <Reveal>
+              <PageSection title="Pilihan dan harga" description="Tambahan dari harga mulai. Pilihannya ditentukan saat memesan.">
+                <div className="flex flex-col gap-4">
+                  {groupOptions(listing.option_prices).map((group) => (
+                    <div key={group.key} className="rounded-lg border border-border bg-card">
+                      <h3 className="border-b border-border px-4 py-3 text-base font-semibold">{group.label}</h3>
+                      <ul className="divide-y divide-border">
+                        {group.rows.map((o) => (
+                          <li key={o.option_value ?? "per-unit"} className="flex items-start justify-between gap-4 px-4 py-3">
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-base">{o.option_value ?? `Per ${o.unit ?? "unit"}`}</span>
+                              {o.duration_minutes !== null && (
+                                <span className="text-sm text-muted-foreground">
+                                  Lama pengerjaan {formatDurasi(o.duration_minutes)}
+                                </span>
+                              )}
+                            </div>
+                            <span className="shrink-0 text-base font-semibold tabular-nums">{formatOptionDelta(o)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </PageSection>
+            </Reveal>
           )}
 
           {listing.faqs.length > 0 && (
-            <PageSection title="Pertanyaan umum">
-              <Accordion type="single" collapsible className="rounded-lg border border-border bg-card px-4">
-                {listing.faqs.map((f) => (
-                  <AccordionItem key={f.id} value={f.id}>
-                    <AccordionTrigger>{f.question}</AccordionTrigger>
-                    <AccordionContent className="text-base whitespace-pre-line text-muted-foreground">
-                      {f.answer}
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            </PageSection>
+            <Reveal>
+              <PageSection title="Pertanyaan umum">
+                <Accordion type="single" collapsible className="rounded-lg border border-border bg-card px-4">
+                  {listing.faqs.map((f) => (
+                    <AccordionItem key={f.id} value={f.id}>
+                      <AccordionTrigger>{f.question}</AccordionTrigger>
+                      <AccordionContent className="text-base whitespace-pre-line text-muted-foreground">
+                        {f.answer}
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
+              </PageSection>
+            </Reveal>
           )}
 
-          <PageSection title="Ulasan">
-            {listing.reviews.length === 0 ? (
-              <EmptyState
-                icon={MessageSquareText}
-                title="Belum ada ulasan"
-                description="Ulasan muncul setelah pelanggan menyelesaikan pesanan."
-                className="rounded-lg border border-border bg-card"
-              />
-            ) : (
-              <div className="flex flex-col gap-3">
-                {/* Satu panel bergaris pemisah, sama dengan Pilihan dan harga (D249). */}
-                <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-                  {listing.reviews.map((r) => (
-                    <li key={r.id} className="flex flex-col gap-2 p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold">{r.reviewer_name}</span>
-                        <span className="text-sm text-muted-foreground">{formatTanggal(r.created_at)}</span>
-                      </div>
-                      <RatingStars rating={r.rating} />
-                      {r.comment && <p className="text-base break-words whitespace-pre-line">{r.comment}</p>}
-                      {r.provider_reply && (
-                        <div className="flex flex-col gap-1 rounded-md bg-muted p-3">
-                          <span className="text-sm font-semibold">Balasan penyedia</span>
-                          <p className="text-sm break-words whitespace-pre-line">{r.provider_reply}</p>
+          <Reveal>
+            <PageSection title="Ulasan">
+              {listing.reviews.length === 0 ? (
+                <EmptyState
+                  icon={MessageSquareText}
+                  title="Belum ada ulasan"
+                  description="Ulasan muncul setelah pelanggan menyelesaikan pesanan."
+                  className="rounded-lg border border-border bg-card"
+                />
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {/* Satu panel bergaris pemisah, sama dengan Pilihan dan harga (D249). */}
+                  <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+                    {listing.reviews.map((r) => (
+                      <li key={r.id} className="flex flex-col gap-2 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold">{r.reviewer_name}</span>
+                          <span className="text-sm text-muted-foreground">{formatTanggal(r.created_at)}</span>
                         </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {listing.rating_count > listing.reviews.length && (
-                  <p className="text-sm text-muted-foreground">
-                    Menampilkan {listing.reviews.length} ulasan terbaru dari {listing.rating_count}.
-                  </p>
-                )}
-              </div>
-            )}
-          </PageSection>
+                        <RatingStars rating={r.rating} />
+                        {r.comment && <p className="text-base break-words whitespace-pre-line">{r.comment}</p>}
+                        {r.provider_reply && (
+                          <div className="flex flex-col gap-1 rounded-md bg-muted p-3">
+                            <span className="text-sm font-semibold">Balasan penyedia</span>
+                            <p className="text-sm break-words whitespace-pre-line">{r.provider_reply}</p>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {listing.rating_count > listing.reviews.length && (
+                    <p className="text-sm text-muted-foreground">
+                      Menampilkan {listing.reviews.length} ulasan terbaru dari {listing.rating_count}.
+                    </p>
+                  )}
+                </div>
+              )}
+            </PageSection>
+          </Reveal>
         </div>
 
         {/* Desktop: kartu harga menempel di kolom kanan. HP: bar bawah. Satu tombol primary per lebar layar. */}
@@ -288,7 +302,7 @@ function ProviderCard({ provider }: { provider: ListingDetail["provider"] }) {
   return (
     <Link
       href={`/penyedia/${provider.id}`}
-      className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="card-lift flex items-center gap-4 rounded-lg border border-border bg-card p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-subtle text-brand-subtle-foreground">
         <Store aria-hidden className="size-6" />

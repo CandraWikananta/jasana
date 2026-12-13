@@ -1,6 +1,6 @@
 "use client"
 
-import { Lightbulb, Plus } from "lucide-react"
+import { Lightbulb } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -11,6 +11,7 @@ import { Pagination } from "@/components/ui/pagination"
 import { Sheet, SheetContent } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { errorView } from "@/features/wallet/components/wallet-tables"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { TAXONOMY_REQUEST_STATUS_META, TAXONOMY_REQUEST_TYPE_LABEL } from "@/lib/enum-labels"
 import { formatTanggal } from "@/lib/time"
 import type { TaxonomyRequest } from "@/types/api/admin"
@@ -69,8 +70,7 @@ function ProposalsContent() {
             usulan menunggu sekaligus.
           </p>
         </div>
-        <Button className="self-start sm:self-auto" onClick={() => setOpen(true)}>
-          <Plus aria-hidden />
+        <Button icon={ACTION_ICON.tambah} className="self-start sm:self-auto" onClick={() => setOpen(true)}>
           Buat usulan
         </Button>
       </header>
@@ -106,7 +106,7 @@ function MyProposals({ page, pageHref, onCreate }: { page: number; pageHref: (pa
         description="Kalau jenis jasamu, hal yang perlu ditanyakan ke pelanggan, atau nilai pilihan yang kamu layani belum ada, usulkan di sini."
         className="rounded-lg border border-dashed border-border"
         action={
-          <Button variant="outline" onClick={onCreate}>
+          <Button icon={ACTION_ICON.tambah} variant="outline" onClick={onCreate}>
             Buat usulan
           </Button>
         }

@@ -5,6 +5,7 @@ import { TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { resendVerification } from "@/features/auth/api"
 import { useMe } from "@/features/auth/queries"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { getErrorMessage, retryAfterMessage } from "@/lib/error-messages"
 
@@ -34,7 +35,7 @@ export function EmailVerificationBanner() {
             <p className="text-sm break-words text-warning-subtle-foreground">{feedback}</p>
           </div>
         </div>
-        <Button
+        <Button icon={ACTION_ICON.kirimEmail}
           variant="outline"
           loading={resend.isPending}
           disabled={resend.isSuccess}

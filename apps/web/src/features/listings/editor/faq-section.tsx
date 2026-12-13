@@ -1,7 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, Trash2 } from "lucide-react"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { useFieldArray, useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -15,6 +15,7 @@ import { FormAlert } from "@/features/auth/components/form-alert"
 import type { FormErrorView } from "@/features/auth/schemas"
 import { keepFieldFocus } from "@/features/auth/keep-field-focus"
 import { usePublicSettings } from "@/features/settings/queries"
+import { ACTION_ICON } from "@/lib/action-icons"
 import type { ApiError } from "@/lib/api-error"
 import { formatAngka } from "@/lib/format"
 import type { OwnerListing } from "@/types/api/listing"
@@ -166,8 +167,7 @@ export function FaqSection({ listing, onSaved }: { listing: OwnerListing; onSave
         </ol>
       )}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Button type="button" variant="outline" disabled={full} onClick={() => append({ question: "", answer: "" }, { shouldFocus: true })}>
-          <Plus aria-hidden />
+        <Button icon={ACTION_ICON.tambah} type="button" variant="outline" disabled={full} onClick={() => append({ question: "", answer: "" }, { shouldFocus: true })}>
           Tambah pertanyaan
         </Button>
         {limit !== undefined && (
@@ -177,7 +177,7 @@ export function FaqSection({ listing, onSaved }: { listing: OwnerListing; onSave
         )}
       </div>
       <div className="flex flex-col sm:flex-row">
-        <Button type="submit" size="lg" loading={isSubmitting}>
+        <Button icon={ACTION_ICON.simpan} type="submit" size="lg" loading={isSubmitting}>
           {isSubmitting ? "Menyimpan…" : "Simpan FAQ"}
         </Button>
       </div>

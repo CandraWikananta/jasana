@@ -6,6 +6,7 @@ import Link from "next/link"
 import { EmptyState } from "@/components/shared/empty-state"
 import { Button } from "@/components/ui/button"
 import { resendVerification } from "@/features/auth/api"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { getErrorMessage, retryAfterMessage } from "@/lib/error-messages"
 
@@ -46,7 +47,7 @@ export function VerifyEmailFirst({
           </Button>
         ) : (
         <div className="flex flex-col items-center gap-2">
-          <Button loading={resend.isPending} disabled={resend.isSuccess} onClick={() => resend.mutate()}>
+          <Button icon={ACTION_ICON.kirimEmail} loading={resend.isPending} disabled={resend.isSuccess} onClick={() => resend.mutate()}>
             {resend.isPending ? "Mengirim…" : "Kirim ulang email verifikasi"}
           </Button>
           <p role="status" className="text-sm text-muted-foreground">

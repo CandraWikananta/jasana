@@ -16,6 +16,7 @@ import { describedBy, FieldError, FieldHint } from "@/features/auth/components/f
 import { FormAlert } from "@/features/auth/components/form-alert"
 import { useCategories, useSubcategories } from "@/features/catalog/queries"
 import { useSubcategoryAttributes } from "@/features/orders/queries"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ATTRIBUTE_ROLE_LABEL, ATTRIBUTE_TYPE_LABEL, TAXONOMY_REQUEST_TYPE_LABEL } from "@/lib/enum-labels"
 import type { TaxonomyRequestType } from "@/types/api/enums"
 import { useCategoryOfSubcategory, useSubmitTaxonomyRequest } from "../queries"
@@ -163,7 +164,7 @@ export function ProposalForm({
         <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
           Batal
         </Button>
-        <Button type="submit" form={`${id}-form`} loading={isSubmitting}>
+        <Button icon={ACTION_ICON.kirim} type="submit" form={`${id}-form`} loading={isSubmitting}>
           {isSubmitting ? "Mengirim…" : "Kirim usulan"}
         </Button>
       </SheetFooter>
@@ -492,7 +493,7 @@ function SelectField({
         </SelectContent>
       </Select>
       {failed && onRetry && (
-        <Button type="button" variant="outline" size="sm" className="self-start" onClick={onRetry}>
+        <Button icon={ACTION_ICON.ulangi} type="button" variant="outline" size="sm" className="self-start" onClick={onRetry}>
           Coba lagi
         </Button>
       )}

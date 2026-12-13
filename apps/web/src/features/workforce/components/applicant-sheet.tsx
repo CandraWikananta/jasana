@@ -17,6 +17,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { FormAlert } from "@/features/auth/components/form-alert"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { getWorkforceErrorMessage, UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { formatAngka } from "@/lib/format"
@@ -132,7 +133,7 @@ function ApplicantReview({
             ) : listingsState === "error" ? (
               <div className="flex flex-col items-start gap-2">
                 <p className="text-sm text-muted-foreground">Daftar jasa gagal dimuat.</p>
-                <Button variant="outline" size="sm" onClick={onRetryListings}>
+                <Button icon={ACTION_ICON.ulangi} variant="outline" size="sm" onClick={onRetryListings}>
                   Coba lagi
                 </Button>
               </div>
@@ -156,10 +157,10 @@ function ApplicantReview({
             )}
           </div>
           <SheetFooter className="flex-row flex-wrap justify-end border-t border-border">
-            <Button variant="outline" disabled={busy} onClick={() => setRejecting(true)}>
+            <Button icon={ACTION_ICON.tolak} variant="outline" disabled={busy} onClick={() => setRejecting(true)}>
               Tolak
             </Button>
-            <Button loading={busy} disabled={listingsState !== "ready"} onClick={() => void confirmApprove()}>
+            <Button icon={ACTION_ICON.setujui} loading={busy} disabled={listingsState !== "ready"} onClick={() => void confirmApprove()}>
               {busy ? "Menyetujui…" : "Setujui"}
             </Button>
           </SheetFooter>
@@ -252,7 +253,7 @@ function RejectDialog({
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={reject.isPending}>Kembali</AlertDialogCancel>
-          <Button variant="destructive" loading={reject.isPending} onClick={() => void confirm()}>
+          <Button icon={ACTION_ICON.tolak} variant="destructive" loading={reject.isPending} onClick={() => void confirm()}>
             {reject.isPending ? "Menolak…" : "Tolak lamaran"}
           </Button>
         </AlertDialogFooter>

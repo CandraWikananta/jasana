@@ -3,6 +3,7 @@
 import { CircleCheck, CircleX, FileText, Image as ImageIcon, LoaderCircle, Upload } from "lucide-react"
 import { useCallback, useId, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { formatUkuranBerkas } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -178,13 +179,13 @@ function FileRow({
       </span>
       <span className="flex shrink-0 items-center">
         {item.status === "error" && onRetry && item.retryable !== false && (
-          <Button type="button" variant="outline" size="md" className="px-3" disabled={disabled} onClick={() => onRetry(item.key)}>
+          <Button icon={ACTION_ICON.ulangi} type="button" variant="outline" size="md" className="px-3" disabled={disabled} onClick={() => onRetry(item.key)}>
             {item.retryLabel ?? "Coba lagi"}
             <span className="sr-only">{` ${item.file.name}`}</span>
           </Button>
         )}
         {(item.status === "idle" || item.status === "error") && (
-          <Button type="button" variant="ghost" size="md" className="px-3" disabled={disabled} onClick={() => onRemove(item.key)}>
+          <Button icon={ACTION_ICON.hapus} type="button" variant="ghost" size="md" className="px-3" disabled={disabled} onClick={() => onRemove(item.key)}>
             Hapus<span className="sr-only">{` ${item.file.name}`}</span>
           </Button>
         )}

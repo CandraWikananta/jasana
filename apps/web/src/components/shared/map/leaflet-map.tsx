@@ -1,10 +1,11 @@
 "use client"
 
 import L from "leaflet"
-import { MapPin, Minus, Plus, RotateCw, Store } from "lucide-react"
+import { MapPin, Minus, Plus, Store } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
+import { ACTION_ICON } from "@/lib/action-icons"
 import type { Point } from "@/lib/geo"
 import { cn } from "@/lib/utils"
 import "./leaflet.css"
@@ -183,8 +184,7 @@ export default function LeafletMap({
           className="absolute top-2 left-2 z-10 flex max-w-56 flex-col items-start gap-2 rounded-md border border-border bg-card p-3 text-sm"
         >
           Peta belum termuat. Periksa koneksimu.
-          <Button type="button" variant="outline" onClick={() => tilesRef.current?.redraw()}>
-            <RotateCw aria-hidden />
+          <Button icon={ACTION_ICON.ulangi} type="button" variant="outline" onClick={() => tilesRef.current?.redraw()}>
             Coba lagi
           </Button>
         </div>

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useMe } from "@/features/auth/queries"
 import { OrderCard, OrderCardSkeleton } from "@/features/orders/components/order-card"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { getErrorMessage } from "@/lib/error-messages"
 import type { OrderDetail } from "@/types/api/order"
@@ -135,7 +136,7 @@ function DoneList() {
     <div className="flex flex-col gap-4">
       <TaskCards orders={orders} workerId={workerId} />
       {hasNextPage && (
-        <Button variant="outline" className="self-center" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+        <Button icon={ACTION_ICON.muatLagi} variant="outline" className="self-center" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>
           {isFetchingNextPage ? "Memuat…" : "Muat lebih banyak"}
         </Button>
       )}

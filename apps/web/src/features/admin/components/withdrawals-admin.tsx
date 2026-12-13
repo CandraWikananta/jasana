@@ -9,10 +9,10 @@ import { ResetOnLeave } from "@/components/shared/reset-on-leave"
 import { EnumBadge } from "@/components/shared/status-badge"
 import { Button } from "@/components/ui/button"
 import { Pagination } from "@/components/ui/pagination"
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { errorView, pagesOf, TableSkeleton, When } from "@/features/wallet/components/wallet-tables"
 import { maskedAccount } from "@/features/wallet/withdrawal"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { BANK_LABEL, WITHDRAWAL_STATUS_META } from "@/lib/enum-labels"
 import { getAdminErrorMessage } from "@/lib/error-messages"
@@ -21,7 +21,17 @@ import { formatTanggalJam } from "@/lib/time"
 import type { AdminWithdrawal } from "@/types/api/admin"
 import type { WithdrawalStatus } from "@/types/api/enums"
 import { useAdminWithdrawals, useApproveWithdrawal, useRejectWithdrawal, useSyncWithdrawal } from "../queries"
-import { DecisionDialog, DetailRow, ReasonField, reasonError, StatusFilter, useQueueParams, type PendingDecision } from "./admin-shared"
+import {
+  AdminDetailDialog,
+  DecisionDialog,
+  DetailRow,
+  ReasonField,
+  reasonError,
+  StatusFilter,
+  useQueueParams,
+  useRetained,
+  type PendingDecision,
+} from "./admin-shared"
 
 const STATUSES = ["REQUESTED", "APPROVED", "DISBURSING", "COMPLETED", "REJECTED", "FAILED", "REVERSED"] as const satisfies readonly WithdrawalStatus[]
 const OPTIONS = STATUSES.map((s) => ({ value: s, label: WITHDRAWAL_STATUS_META[s].label }))
@@ -30,7 +40,7 @@ const SYNCABLE: ReadonlySet<WithdrawalStatus> = new Set(["APPROVED", "DISBURSING
 
 const businessName = (w: AdminWithdrawal) => w.provider.business_name ?? "Usaha tanpa nama"
 
-/** /admin/pencairan (PRD Frontend 5.17). Sheet dan isian alasan di dalam ResetOnLeave (D263, D284). */
+/** /admin/pencairan (PRD Frontend 5.17). Dialog rincian (usulan D403) dan isian alasan di dalam ResetOnLeave (D263, D284). */
 export function WithdrawalsAdmin() {
   return (
     <ResetOnLeave>
@@ -42,7 +52,7 @@ export function WithdrawalsAdmin() {
 function WithdrawalsView() {
   const { status, page, href, setStatus } = useQueueParams(STATUSES, "REQUESTED")
   const { data, error, isPending, refetch } = useAdminWithdrawals(status, page)
-  // Salinan baris terpilih: setelah disetujui, baris keluar dari filter Menunggu, tapi Sheet tetap menampilkan hasilnya.
+  // Salinan baris terpilih: setelah disetujui, baris keluar dari filter Menunggu, tapi dialog tetap menampilkan hasilnya.
   const [selected, setSelected] = useState<AdminWithdrawal | null>(null)
 
   return (
@@ -90,7 +100,7 @@ function WithdrawalsView() {
                     <EnumBadge meta={WITHDRAWAL_STATUS_META[w.status]} />
                   </TableCell>
                   <TableCell>
-                    <Button variant="outline" size="sm" onClick={() => setSelected(w)}>
+                    <Button variant="outline" size="sm" icon={ACTION_ICON.periksa} onClick={() => setSelected(w)}>
                       Periksa<span className="sr-only">{` pencairan ${businessName(w)} ${formatRupiah(w.amount)}`}</span>
                     </Button>
                   </TableCell>
@@ -101,12 +111,12 @@ function WithdrawalsView() {
           <Pagination page={page} totalPages={pagesOf(data.meta?.total)} href={(p) => href({ page: p })} />
         </div>
       )}
-      <WithdrawalSheet withdrawal={selected} onChange={setSelected} />
+      <WithdrawalDialog withdrawal={selected} onChange={setSelected} />
     </div>
   )
 }
 
-function WithdrawalSheet({ withdrawal: w, onChange }: { withdrawal: AdminWithdrawal | null; onChange: (w: AdminWithdrawal | null) => void }) {
+function WithdrawalDialog({ withdrawal, onChange }: { withdrawal: AdminWithdrawal | null; onChange: (w: AdminWithdrawal | null) => void }) {
   const approve = useApproveWithdrawal()
   const reject = useRejectWithdrawal()
   const sync = useSyncWithdrawal()
@@ -115,6 +125,7 @@ function WithdrawalSheet({ withdrawal: w, onChange }: { withdrawal: AdminWithdra
   const [reasonErr, setReasonErr] = useState<string | null>(null)
   const [decision, setDecision] = useState<PendingDecision | null>(null)
   const reasonRef = useRef<HTMLTextAreaElement>(null)
+  const w = useRetained(withdrawal)
 
   function close() {
     onChange(null)
@@ -123,7 +134,7 @@ function WithdrawalSheet({ withdrawal: w, onChange }: { withdrawal: AdminWithdra
     setReasonErr(null)
   }
 
-  if (!w) return <Sheet open={false} />
+  if (!w) return null
   const account = `${BANK_LABEL[w.bank_code]} ${w.bank_account_number}`
   const merge = (next: Partial<AdminWithdrawal>) => onChange({ ...w, ...next })
 
@@ -143,6 +154,7 @@ function WithdrawalSheet({ withdrawal: w, onChange }: { withdrawal: AdminWithdra
         </>
       ),
       confirmLabel: retry ? "Kirim ulang" : "Setujui dan kirim",
+      icon: retry ? ACTION_ICON.ulangi : ACTION_ICON.setujui,
       pendingLabel: "Mengirim…",
       run: async () => {
         const result = await approve.mutateAsync([w.id])
@@ -163,6 +175,7 @@ function WithdrawalSheet({ withdrawal: w, onChange }: { withdrawal: AdminWithdra
       title: "Tolak pencairan ini?",
       description: <p>{`Saldo ${formatRupiah(w!.amount)} dikembalikan penuh ke ${businessName(w!)}, termasuk biaya admin.`}</p>,
       confirmLabel: "Tolak pencairan",
+      icon: ACTION_ICON.tolak,
       pendingLabel: "Menolak…",
       destructive: true,
       run: async () => {
@@ -188,73 +201,20 @@ function WithdrawalSheet({ withdrawal: w, onChange }: { withdrawal: AdminWithdra
 
   return (
     <>
-      <Sheet open onOpenChange={(open) => !open && !busy && close()}>
-        <SheetContent className="w-full sm:max-w-md">
-          <SheetHeader className="pr-14">
-            <SheetTitle>{businessName(w)}</SheetTitle>
-            <SheetDescription asChild>
-              <div>
-                <EnumBadge meta={WITHDRAWAL_STATUS_META[w.status]} />
-              </div>
-            </SheetDescription>
-          </SheetHeader>
-          <div className="flex-1 overflow-y-auto overscroll-contain px-4">
-            <dl className="flex flex-col gap-4">
-              <DetailRow label="Nominal diajukan">
-                <MoneyText amount={w.amount} />
-              </DetailRow>
-              <DetailRow label="Biaya admin">
-                <MoneyText amount={w.admin_fee} />
-              </DetailRow>
-              <DetailRow label="Diterima di rekening">
-                <MoneyText amount={w.net_amount} className="text-base font-semibold" />
-              </DetailRow>
-              {/* Nomor utuh hanya di sini (usulan D341); tabel memakai nomor tersamar. */}
-              <DetailRow label="Rekening tujuan">
-                <span className="tabular-nums" translate="no">
-                  {account}
-                </span>
-              </DetailRow>
-              <DetailRow label="Atas nama">{w.bank_account_name}</DetailRow>
-              <DetailRow label="Diajukan">{formatTanggalJam(w.created_at)}</DetailRow>
-              {w.reviewed_at && <DetailRow label="Diperiksa admin">{formatTanggalJam(w.reviewed_at)}</DetailRow>}
-              {w.completed_at && <DetailRow label="Dana terkirim">{formatTanggalJam(w.completed_at)}</DetailRow>}
-              {w.reversed_at && <DetailRow label="Dikembalikan bank">{formatTanggalJam(w.reversed_at)}</DetailRow>}
-              {w.failure_code && (
-                <DetailRow label="Kode dari gateway">
-                  <span translate="no">{w.failure_code}</span>
-                </DetailRow>
-              )}
-              {w.rejection_reason && <DetailRow label="Alasan penolakan">{w.rejection_reason}</DetailRow>}
-            </dl>
-            {w.status === "APPROVED" && (
-              <p className="mt-4 text-sm text-muted-foreground">
-                Pengiriman ke gateway belum pasti berhasil. Periksa status dulu, lalu kirim ulang kalau belum tercatat.
-              </p>
-            )}
-            {rejecting && (
-              <div className="mt-6">
-                <ReasonField
-                  inputRef={reasonRef}
-                  value={reason}
-                  onChange={(v) => {
-                    setReason(v)
-                    if (reasonErr && !reasonError(v)) setReasonErr(null)
-                  }}
-                  error={reasonErr}
-                  disabled={busy}
-                  hint="Alasan dikirim ke pemilik usaha."
-                />
-              </div>
-            )}
-          </div>
-          <SheetFooter className="border-t border-border sm:flex-row sm:justify-end">
+      <AdminDetailDialog
+        open={withdrawal !== null}
+        onClose={() => close()}
+        busy={busy}
+        title={businessName(w)}
+        description={<EnumBadge meta={WITHDRAWAL_STATUS_META[w.status]} />}
+        footer={
+          <>
             {w.status === "REQUESTED" && !rejecting && (
               <>
-                <Button variant="outline" size="sm" disabled={busy} onClick={() => setRejecting(true)}>
+                <Button variant="outline" size="sm" icon={ACTION_ICON.tolak} disabled={busy} onClick={() => setRejecting(true)}>
                   Tolak
                 </Button>
-                <Button size="sm" disabled={busy} onClick={() => askApprove(false)}>
+                <Button size="sm" icon={ACTION_ICON.setujui} disabled={busy} onClick={() => askApprove(false)}>
                   Setujui
                 </Button>
               </>
@@ -272,24 +232,80 @@ function WithdrawalSheet({ withdrawal: w, onChange }: { withdrawal: AdminWithdra
                 >
                   Batal
                 </Button>
-                <Button size="sm" disabled={busy} onClick={askReject}>
+                <Button size="sm" icon={ACTION_ICON.tolak} disabled={busy} onClick={askReject}>
                   Tolak pencairan
                 </Button>
               </>
             )}
             {SYNCABLE.has(w.status) && (
-              <Button variant="outline" size="sm" loading={sync.isPending} disabled={busy} onClick={() => void checkStatus()}>
+              <Button
+                variant="outline"
+                size="sm"
+                icon={ACTION_ICON.periksaStatus}
+                loading={sync.isPending}
+                disabled={busy}
+                onClick={() => void checkStatus()}
+              >
                 {sync.isPending ? "Memeriksa…" : "Periksa status"}
               </Button>
             )}
             {w.status === "APPROVED" && (
-              <Button size="sm" disabled={busy} onClick={() => askApprove(true)}>
+              <Button size="sm" icon={ACTION_ICON.ulangi} disabled={busy} onClick={() => askApprove(true)}>
                 Kirim ulang
               </Button>
             )}
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+          </>
+        }
+      >
+        <dl className="flex flex-col gap-4">
+          <DetailRow label="Nominal diajukan">
+            <MoneyText amount={w.amount} />
+          </DetailRow>
+          <DetailRow label="Biaya admin">
+            <MoneyText amount={w.admin_fee} />
+          </DetailRow>
+          <DetailRow label="Diterima di rekening">
+            <MoneyText amount={w.net_amount} className="text-base font-semibold" />
+          </DetailRow>
+          {/* Nomor utuh hanya di sini (usulan D341); tabel memakai nomor tersamar. */}
+          <DetailRow label="Rekening tujuan">
+            <span className="tabular-nums" translate="no">
+              {account}
+            </span>
+          </DetailRow>
+          <DetailRow label="Atas nama">{w.bank_account_name}</DetailRow>
+          <DetailRow label="Diajukan">{formatTanggalJam(w.created_at)}</DetailRow>
+          {w.reviewed_at && <DetailRow label="Diperiksa admin">{formatTanggalJam(w.reviewed_at)}</DetailRow>}
+          {w.completed_at && <DetailRow label="Dana terkirim">{formatTanggalJam(w.completed_at)}</DetailRow>}
+          {w.reversed_at && <DetailRow label="Dikembalikan bank">{formatTanggalJam(w.reversed_at)}</DetailRow>}
+          {w.failure_code && (
+            <DetailRow label="Kode dari gateway">
+              <span translate="no">{w.failure_code}</span>
+            </DetailRow>
+          )}
+          {w.rejection_reason && <DetailRow label="Alasan penolakan">{w.rejection_reason}</DetailRow>}
+        </dl>
+        {w.status === "APPROVED" && (
+          <p className="mt-4 text-sm text-muted-foreground">
+            Pengiriman ke gateway belum pasti berhasil. Periksa status dulu, lalu kirim ulang kalau belum tercatat.
+          </p>
+        )}
+        {rejecting && (
+          <div className="mt-6">
+            <ReasonField
+              inputRef={reasonRef}
+              value={reason}
+              onChange={(v) => {
+                setReason(v)
+                if (reasonErr && !reasonError(v)) setReasonErr(null)
+              }}
+              error={reasonErr}
+              disabled={busy}
+              hint="Alasan dikirim ke pemilik usaha."
+            />
+          </div>
+        )}
+      </AdminDetailDialog>
       <DecisionDialog decision={decision} onClose={() => setDecision(null)} />
     </>
   )

@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form"
 import { LINK_CLASS } from "@/components/shared/link-class"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { forgotPassword } from "../api"
@@ -118,7 +119,7 @@ export function ForgotPasswordForm() {
           <FieldError id={`${emailId}-error`} message={errors.email?.message} />
         </div>
 
-        <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
+        <Button icon={ACTION_ICON.kirimEmail} type="submit" size="lg" loading={isSubmitting} className="w-full">
           {isSubmitting ? "Mengirim…" : "Kirim link"}
         </Button>
       </form>

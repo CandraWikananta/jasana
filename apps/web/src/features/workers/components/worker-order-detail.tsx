@@ -110,7 +110,7 @@ function Loaded({ order, me }: { order: Order; me: Me }) {
       afterBanner={
         viewer.isAssignee && (
           <>
-            {/* Usulan D324: hasil check-in bertahan sampai percobaan berikutnya, tombolnya tetap bisa ditekan (Matriks 6). */}
+            {/* Usulan D407: hanya izin lokasi ditolak (dan browser tanpa geolokasi) yang tetap kartu berisi langkahnya; galat lain toast. */}
             {order.status === "ON_THE_WAY" && field.checkInNotice && (
               <FormAlert tone="destructive" title={field.checkInNotice.title}>
                 {field.checkInNotice.lines.map((line) => (

@@ -14,6 +14,7 @@ import { FormAlert } from "@/features/auth/components/form-alert"
 import { TextField } from "@/features/auth/components/text-field"
 import { keepFieldFocus } from "@/features/auth/keep-field-focus"
 import { useMe } from "@/features/auth/queries"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { qk } from "@/lib/query-keys"
 import type { Me } from "@/types/api/auth"
 import { updateMe } from "../api"
@@ -138,7 +139,7 @@ function ProfileForm({ me }: { me: Me }) {
         type="tel"
         autoComplete="tel"
       />
-      <Button type="submit" size="lg" loading={isSubmitting} className="w-full sm:w-auto sm:self-start">
+      <Button icon={ACTION_ICON.simpan} type="submit" size="lg" loading={isSubmitting} className="w-full sm:w-auto sm:self-start">
         {isSubmitting ? "Menyimpan…" : "Simpan profil"}
       </Button>
     </form>

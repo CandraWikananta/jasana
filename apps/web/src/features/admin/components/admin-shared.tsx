@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -20,6 +21,8 @@ import { FormAlert } from "@/features/auth/components/form-alert"
 import { ApiError } from "@/lib/api-client"
 import { getAdminErrorMessage } from "@/lib/error-messages"
 import { formatAngka } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import type { LucideIcon } from "lucide-react"
 
 const ALL = "SEMUA"
 
@@ -192,6 +195,8 @@ export interface PendingDecision {
   confirmLabel: string
   pendingLabel: string
   destructive?: boolean
+  /** Ikon tombol konfirmasi, sama dengan ikon aksi pemicunya (usulan D402). */
+  icon?: LucideIcon
   /** Melempar galat API; pesannya tampil di dialog dan dialog tetap terbuka. */
   run: () => Promise<void>
   /** Kalimat galat selain sudut pandang admin (dipakai Kelola pekerja, W4c). */
@@ -249,7 +254,12 @@ export function DecisionDialog({ decision, onClose }: { decision: PendingDecisio
           )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={running}>Kembali</AlertDialogCancel>
-            <Button variant={decision.destructive ? "destructive" : "primary"} loading={running} onClick={() => void confirm()}>
+            <Button
+              variant={decision.destructive ? "destructive" : "primary"}
+              icon={decision.icon}
+              loading={running}
+              onClick={() => void confirm()}
+            >
               {running ? decision.pendingLabel : decision.confirmLabel}
             </Button>
           </AlertDialogFooter>
@@ -259,7 +269,77 @@ export function DecisionDialog({ decision, onClose }: { decision: PendingDecisio
   )
 }
 
-/** Baris label-nilai di Sheet detail. */
+/**
+ * Baris terakhir yang dipilih tetap dipakai selama dialog menutup, supaya animasi keluar punya isi.
+ * Pola state turunan React (setState saat render dengan syarat), bukan ref yang dibaca saat render.
+ */
+export function useRetained<T>(value: T | null): T | null {
+  const [kept, setKept] = useState(value)
+  if (value !== null && value !== kept) setKept(value)
+  return value ?? kept
+}
+
+/**
+ * Rincian antrean admin di Dialog (usulan D403), pengganti Sheet kanan: 512 px (`md`) atau 672 px (`lg`)
+ * untuk rincian berisi dokumen atau formulir. Kepala dan kaki tetap terlihat, isinya digulir. Di bawah
+ * 640 px Dialog menjadi sheet bawah dan toast pindah ke atas (D393, dari DialogContent). Tidak bisa
+ * ditutup selama `busy`. Fokus kembali ke tombol pemicu; kalau barisnya sudah hilang dari tabel setelah
+ * putusan, fokus ke region tabel (D333), lalu ke konten utama, tidak pernah jatuh ke body.
+ */
+export function AdminDetailDialog({
+  open,
+  onClose,
+  busy = false,
+  size = "md",
+  title,
+  description,
+  children,
+  footer,
+}: {
+  open: boolean
+  onClose: () => void
+  busy?: boolean
+  size?: "md" | "lg"
+  title: React.ReactNode
+  description?: React.ReactNode
+  children: React.ReactNode
+  footer?: React.ReactNode
+}) {
+  const trigger = useRef<HTMLElement | null>(null)
+  const region = useRef<HTMLElement | null>(null)
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && !busy && onClose()}>
+      <DialogContent
+        className={cn("sm:max-h-dialog", size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg")}
+        onOpenAutoFocus={() => {
+          const active = document.activeElement
+          trigger.current = active instanceof HTMLElement && active !== document.body ? active : null
+          region.current = trigger.current?.closest<HTMLElement>(`[data-slot="table-container"]`) ?? null
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          const target = [trigger.current, region.current, document.getElementById("konten")].find((el) => el?.isConnected)
+          target?.focus()
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle className="break-words">{title}</DialogTitle>
+          {description ? (
+            <DialogDescription asChild>
+              <div>{description}</div>
+            </DialogDescription>
+          ) : (
+            <DialogDescription className="sr-only">Rincian dan tindakan admin</DialogDescription>
+          )}
+        </DialogHeader>
+        <DialogBody>{children}</DialogBody>
+        {footer && <DialogFooter>{footer}</DialogFooter>}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Baris label-nilai di dialog rincian. */
 export function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">

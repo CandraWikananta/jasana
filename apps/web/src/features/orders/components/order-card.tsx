@@ -27,7 +27,7 @@ export function OrderCard({
   return (
     <Link
       href={href}
-      className={`group flex flex-col gap-3 p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${FRAME}`}
+      className={`group card-lift flex flex-col gap-3 p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${FRAME}`}
     >
       <div className="flex flex-wrap gap-2">
         <StatusBadge status={order.status} />

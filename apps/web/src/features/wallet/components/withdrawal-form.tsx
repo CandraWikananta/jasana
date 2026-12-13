@@ -324,7 +324,7 @@ function WithdrawalFormFields({
               <AlertDialogCancel disabled={submit.isPending}>
                 Kembali
               </AlertDialogCancel>
-              <Button
+              <Button icon={ACTION_ICON.tarikSaldo}
                 loading={submit.isPending}
                 onClick={() => void send(confirming)}
               >
@@ -336,4 +336,5 @@ function WithdrawalFormFields({
       </AlertDialog>
     </>
   );
-}
+}import { ACTION_ICON } from "@/lib/action-icons"
+

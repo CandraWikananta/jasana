@@ -8,6 +8,7 @@ import { ListingCard, ListingCardSkeleton } from "@/components/shared/listing-ca
 import { Button } from "@/components/ui/button"
 import { getListing } from "@/features/listings/api"
 import { PesanButton } from "@/features/orders/components/pesan-button"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { isNotFound } from "@/lib/api-client"
 import { qk } from "@/lib/query-keys"
 import type { ListingCard as ListingCardData } from "@/types/api/listing"
@@ -115,7 +116,7 @@ function RestoredCards({ ids, autoLoad }: { ids: string[]; autoLoad: boolean }) 
       {failed.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           {failed.length} jasa gagal dimuat.
-          <Button variant="ghost" onClick={() => failed.forEach((r) => void r.refetch())}>
+          <Button icon={ACTION_ICON.ulangi} variant="ghost" onClick={() => failed.forEach((r) => void r.refetch())}>
             Coba lagi
           </Button>
         </div>

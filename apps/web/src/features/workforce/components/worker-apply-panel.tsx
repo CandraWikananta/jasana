@@ -15,6 +15,7 @@ import { describedBy, FieldError, FieldHint } from "@/features/auth/components/f
 import { FormAlert } from "@/features/auth/components/form-alert"
 import { TextField } from "@/features/auth/components/text-field"
 import { useMe } from "@/features/auth/queries"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { formatAngka } from "@/lib/format"
 import { loginHref } from "@/lib/safe-next"
 import { useSessionStatus } from "@/lib/use-session-status"
@@ -42,6 +43,7 @@ export function WorkerApplyPanelFallback({ providerId }: { providerId: string })
       <p className="text-sm text-muted-foreground">Usaha ini sedang menerima pekerja baru.</p>
       <Button asChild variant="outline">
         <Link href={applyLoginHref(providerId)} prefetch={false}>
+          <ACTION_ICON.lamar aria-hidden />
           Lamar jadi pekerja di sini
         </Link>
       </Button>
@@ -119,7 +121,7 @@ function ApplyPanel({ provider }: { provider: PublicProvider }) {
     <>
       <div className={PANEL}>
         <p className="text-sm text-muted-foreground">Usaha ini sedang menerima pekerja baru.</p>
-        <Button variant="outline" onClick={() => setOpen(true)}>
+        <Button icon={ACTION_ICON.lamar} variant="outline" onClick={() => setOpen(true)}>
           Lamar jadi pekerja di sini
         </Button>
       </div>
@@ -272,7 +274,7 @@ function ApplyForm({
         <Button variant="outline" disabled={isSubmitting} onClick={onCancel}>
           Batal
         </Button>
-        <Button key="kirim" type="submit" form={`${id}-form`} loading={isSubmitting}>
+        <Button icon={ACTION_ICON.kirim} key="kirim" type="submit" form={`${id}-form`} loading={isSubmitting}>
           {isSubmitting ? "Mengirim…" : "Kirim lamaran"}
         </Button>
       </SheetFooter>

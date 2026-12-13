@@ -26,6 +26,7 @@ import { describedBy, FieldError, FieldHint } from "@/features/auth/components/f
 import { FormAlert } from "@/features/auth/components/form-alert"
 import { keepFieldFocus } from "@/features/auth/keep-field-focus"
 import { useMe } from "@/features/auth/queries"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError, isNotFound } from "@/lib/api-client"
 import { getErrorMessage, UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { formatDurasi } from "@/lib/format"
@@ -265,7 +266,7 @@ function OrderForm({
   const n = (title: string) => sections.indexOf(title) + 1
 
   const submitButton = (className: string) => (
-    <Button type="submit" size="lg" loading={submitting} className={className}>
+    <Button icon={ACTION_ICON.kirim} type="submit" size="lg" loading={submitting} className={className}>
       {submitting ? "Mengirim…" : "Kirim pesanan"}
     </Button>
   )

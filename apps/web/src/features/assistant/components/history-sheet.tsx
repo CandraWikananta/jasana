@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useMe } from "@/features/auth/queries"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { getErrorMessage } from "@/lib/error-messages"
 import { formatTanggalJam } from "@/lib/time"
@@ -80,7 +81,7 @@ export function HistorySheet({
                 })}
               </ul>
               {sessions.hasNextPage && (
-                <Button
+                <Button icon={ACTION_ICON.muatLagi}
                   variant="outline"
                   className="mt-3 w-full"
                   loading={sessions.isFetchingNextPage}

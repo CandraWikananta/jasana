@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { ErrorState } from "@/components/shared/error-state"
 import { FormAlert } from "@/features/auth/components/form-alert"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { DISPUTE_CATEGORY_LABEL, DISPUTE_STATUS_META, disputeCategoriesFor } from "@/lib/enum-labels"
 import { getErrorMessage } from "@/lib/error-messages"
@@ -270,7 +271,7 @@ export function DisputeForm({
           >
             Batal
           </Button>
-          <Button type="submit" disabled={busy}>
+          <Button icon={ACTION_ICON.komplain} type="submit" disabled={busy}>
             Ajukan komplain
           </Button>
         </div>
@@ -287,7 +288,7 @@ export function DisputeForm({
           {failure && <FormAlert tone="destructive">{failure}</FormAlert>}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Kembali</AlertDialogCancel>
-            <Button variant="destructive" loading={busy} onClick={() => void submit()}>
+            <Button icon={ACTION_ICON.komplain} variant="destructive" loading={busy} onClick={() => void submit()}>
               {busy ? "Mengajukan…" : "Ajukan komplain"}
             </Button>
           </AlertDialogFooter>

@@ -1,5 +1,6 @@
-import { CloudOff, RotateCw } from "lucide-react"
+import { CloudOff } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { cn } from "@/lib/utils"
 
 // Design System 10: pesan dari peta kode error + "Coba lagi". Pola sama dengan EmptyState.
@@ -24,8 +25,7 @@ export function ErrorState({
         <p className="max-w-lg text-sm text-muted-foreground">{message}</p>
       </div>
       {onRetry && (
-        <Button variant="outline" onClick={onRetry}>
-          <RotateCw aria-hidden />
+        <Button icon={ACTION_ICON.ulangi} variant="outline" onClick={onRetry}>
           Coba lagi
         </Button>
       )}

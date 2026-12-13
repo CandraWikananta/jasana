@@ -3,18 +3,20 @@
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ChevronLeft, ChevronRight, LocateFixed, MapPin, SearchX, SlidersHorizontal, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, MapPin, SearchX, SlidersHorizontal, X } from "lucide-react"
 import { ActiveFilters, type ActiveFilterItem } from "@/components/shared/active-filters"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
 import { FilterChip } from "@/components/shared/filter-chip"
 import { ListingCard, ListingCardSkeleton } from "@/components/shared/listing-card"
+import { Reveal } from "@/components/shared/reveal"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { useCategories } from "@/features/catalog/queries"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { getCategoryIcon } from "@/lib/category-icons"
 import { getErrorMessage } from "@/lib/error-messages"
@@ -186,8 +188,11 @@ export function SearchPage() {
           ) : (
             <>
               <ResultGrid>
+                {/* Usulan D406: kartu di bawah lipatan muncul saat digulir; `grid` supaya kartu tetap setinggi baris. */}
                 {search.data.data.map((l, i) => (
-                  <ListingCard key={l.id} listing={l} eager={i < 3} variant="compact" />
+                  <Reveal key={l.id} className="grid">
+                    <ListingCard listing={l} eager={i < 3} variant="compact" />
+                  </Reveal>
                 ))}
               </ResultGrid>
               {pageCount > 1 && (
@@ -313,8 +318,7 @@ function FilterPanel({
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            <Button variant="outline" className="w-full" loading={geo === "locating"} onClick={onLocate}>
-              <LocateFixed aria-hidden />
+            <Button icon={ACTION_ICON.pakaiLokasi} variant="outline" className="w-full" loading={geo === "locating"} onClick={onLocate}>
               Pakai lokasiku
             </Button>
             {geo === "failed" ? (
@@ -338,7 +342,7 @@ function FilterPanel({
         ) : categories.isError ? (
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             Kategori gagal dimuat.
-            <Button variant="ghost" onClick={() => categories.refetch()}>
+            <Button icon={ACTION_ICON.ulangi} variant="ghost" onClick={() => categories.refetch()}>
               Coba lagi
             </Button>
           </div>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { DecisionDialog, type PendingDecision } from "@/features/admin/components/admin-shared"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { getWorkforceErrorMessage, UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import type { ProviderWorker } from "@/types/api/provider"
@@ -121,11 +122,11 @@ export function ActiveWorkerRow({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={onMap}>
+        <Button icon={ACTION_ICON.aturJasa} variant="outline" onClick={onMap}>
           Atur jasa<span className="sr-only"> {worker.display_name}</span>
         </Button>
         {!worker.is_owner && (
-          <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={askRemove}>
+          <Button icon={ACTION_ICON.keluarkan} variant="ghost" className="text-destructive hover:text-destructive" onClick={askRemove}>
             Keluarkan<span className="sr-only"> {worker.display_name}</span>
           </Button>
         )}

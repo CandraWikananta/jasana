@@ -4,6 +4,7 @@ import Link from "next/link"
 import { EnumBadge } from "@/components/shared/status-badge"
 import { StatusBanner } from "@/components/shared/status-banner"
 import { Button } from "@/components/ui/button"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { KYC_DOCUMENT_LABEL, KYC_DOCUMENT_STATUS_META, PROVIDER_TYPE_OWNER_LABEL } from "@/lib/enum-labels"
 import { formatTanggalJam } from "@/lib/time"
 import type { KycDocument } from "@/types/api/admin"
@@ -117,7 +118,7 @@ export function RejectedStatus({ provider, onFix }: { provider: ProviderDetail; 
             tidak ikut dikirim lagi.
           </li>
         </ol>
-        <Button className="self-start" onClick={onFix}>
+        <Button icon={ACTION_ICON.ubah} className="self-start" onClick={onFix}>
           Perbaiki pendaftaran
         </Button>
       </section>
@@ -175,7 +176,10 @@ export function RegistrationSummary({ provider }: { provider: ProviderDetail }) 
         <StatusBanner tone="destructive" title="Pendaftaran ditolak">
           {provider.rejection_reason && <p className="break-words">Alasan dari admin: {provider.rejection_reason}</p>}
           <Button asChild size="md">
-            <Link href="/usaha/daftar">Perbaiki pendaftaran</Link>
+            <Link href="/usaha/daftar">
+              <ACTION_ICON.ubah aria-hidden />
+              Perbaiki pendaftaran
+            </Link>
           </Button>
         </StatusBanner>
       )

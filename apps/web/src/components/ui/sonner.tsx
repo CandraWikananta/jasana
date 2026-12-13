@@ -50,6 +50,9 @@ function Toaster() {
           toast:
             "focus-visible:ring-2! focus-visible:ring-ring focus-visible:ring-offset-2! flex w-full items-center gap-3 rounded-lg border border-border bg-popover p-4 font-sans text-sm font-medium text-popover-foreground shadow-lg",
           icon: "shrink-0",
+          // Toast berisi rincian (galat lokasi check-in, usulan D407): judul lalu kalimat rincian di bawahnya.
+          content: "flex min-w-0 flex-col gap-1",
+          description: "text-sm font-normal text-muted-foreground",
         },
       }}
     />

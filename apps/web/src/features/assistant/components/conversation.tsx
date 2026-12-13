@@ -1,12 +1,13 @@
 "use client"
 
-import { LocateFixed, MapPin, MessageCircleOff } from "lucide-react"
+import { MapPin, MessageCircleOff } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { getErrorMessage } from "@/lib/error-messages"
 import { getCurrentPoint, type Point } from "@/lib/geo"
 import { loginHref } from "@/lib/safe-next"
@@ -193,11 +194,13 @@ export function Conversation({
             <ConversationNotice message={getErrorMessage("GUEST_CHAT_LIMIT_REACHED")} ref={noticeRef}>
               <Button asChild>
                 <Link href={`/daftar?next=${encodeURIComponent(authReturn)}`} onClick={onAuthLeave}>
+                  <ACTION_ICON.daftar aria-hidden />
                   Daftar
                 </Link>
               </Button>
               <Button asChild variant="outline">
                 <Link href={loginHref(authReturn)} onClick={onAuthLeave}>
+                  <ACTION_ICON.masuk aria-hidden />
                   Masuk
                 </Link>
               </Button>
@@ -223,8 +226,7 @@ export function Conversation({
                       </div>
                     ) : (
                       // -ml-5 meluruskan ikon dengan tepi kotak tulis (padding px-5 tombol ghost).
-                      <Button variant="ghost" className="-ml-5" loading={locating === "locating"} onClick={() => void locate()}>
-                        {locating !== "locating" && <LocateFixed aria-hidden />}
+                      <Button icon={ACTION_ICON.pakaiLokasi} variant="ghost" className="-ml-5" loading={locating === "locating"} onClick={() => void locate()}>
                         {locating === "locating" ? "Membaca lokasi…" : "Pakai lokasiku"}
                       </Button>
                     )}

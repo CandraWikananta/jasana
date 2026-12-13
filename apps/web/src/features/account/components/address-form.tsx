@@ -10,6 +10,7 @@ import { describedBy, FieldError, FieldHint } from "@/features/auth/components/f
 import { FormAlert } from "@/features/auth/components/form-alert"
 import { TextField } from "@/features/auth/components/text-field"
 import { keepFieldFocus } from "@/features/auth/keep-field-focus"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import type { AddressDto } from "@/types/api/address"
 import { createAddress, updateAddress } from "../api"
@@ -165,7 +166,7 @@ export function AddressForm({
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button type="submit" size="lg" loading={isSubmitting}>
+        <Button icon={ACTION_ICON.simpan} type="submit" size="lg" loading={isSubmitting}>
           {isSubmitting ? "Menyimpan…" : "Simpan alamat"}
         </Button>
         <Button type="button" size="lg" variant="ghost" disabled={isSubmitting} onClick={onCancel}>

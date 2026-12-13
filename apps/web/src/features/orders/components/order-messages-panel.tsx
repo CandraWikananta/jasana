@@ -1,7 +1,7 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
-import { Check, CheckCheck, MessagesSquare } from "lucide-react"
+import { Check, CheckCheck, MessageSquare } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Composer } from "@/features/assistant/components/composer"
 import { MessageBubble } from "@/features/assistant/components/message-bubble"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { getErrorMessage, ORDER_MESSAGE_RATE_LIMITED_MESSAGE } from "@/lib/error-messages"
 import { qk } from "@/lib/query-keys"
@@ -109,7 +110,7 @@ export function OrderMessagesPanel({
         <ErrorState message={getErrorMessage(query.error instanceof ApiError ? query.error.code : null)} onRetry={() => void query.refetch()} />
       ) : messages.length === 0 ? (
         <EmptyState
-          icon={MessagesSquare}
+          icon={MessageSquare}
           title="Belum ada pesan"
           description={viewer.isClient ? "Tulis pesan untuk penyedia tentang pesanan ini." : "Belum ada pesan untuk pesanan ini."}
           className="py-6"
@@ -117,7 +118,7 @@ export function OrderMessagesPanel({
       ) : (
         <div className="flex flex-col gap-4">
           {query.hasNextPage && (
-            <Button
+            <Button icon={ACTION_ICON.muatSebelumnya}
               variant="ghost"
               className="self-center"
               loading={query.isFetchingNextPage}

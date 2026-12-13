@@ -15,6 +15,9 @@
   --muted: #F5F5F4;
   --muted-foreground: #57534E;
   --border: #E7E5E4;
+  /* Usulan D401 (Jasana): garis tab aktif (stone-300), di antara --border yang hampir hilang di atas
+     --muted dan --input yang terlalu tegas. Dekoratif; status aktif dibawa teks dan ketebalan. */
+  --border-strong: #D6D3D1;
   --input: #918A84;
   --disabled-foreground: #A8A29E;
 
@@ -182,6 +185,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-disabled-foreground: var(--disabled-foreground);
@@ -292,6 +296,43 @@
 /* Ruang bawah konten di atas navigasi bawah: 6rem (64 px bar + jarak) ditambah garis home. */
 @utility pb-nav-safe {
   padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+/* Usulan D403: tinggi dialog rincian admin mulai sm. Kepala dan kaki tetap terlihat, isinya digulir
+   lewat DialogBody. Di bawah sm dialog menjadi sheet bawah dengan max-h-dvh. */
+@utility max-h-dialog {
+  max-height: min(48rem, calc(100dvh - 4rem));
+}
+
+/* Usulan D404: kartu yang bisa diklik naik 2 px saat hover dengan bayangan halus. Bayangan ada di
+   pseudo-elemen dan hanya opacity-nya yang berubah, karena DS 12 melarang menganimasikan box-shadow.
+   Hanya untuk perangkat yang bisa hover, supaya hover tidak menempel setelah diketuk di HP. Saat
+   prefers-reduced-motion kartu tidak bergeser dan bayangannya tampil tanpa transisi. */
+@utility card-lift {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 4px 12px -2px rgb(28 25 23 / 0.08), 0 2px 4px -2px rgb(28 25 23 / 0.06);
+    opacity: 0;
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    &:hover::after {
+      opacity: 1;
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    transition: translate 150ms ease-out;
+    &::after {
+      transition: opacity 150ms ease-out;
+    }
+    &:hover {
+      translate: 0 -2px;
+    }
+  }
 }
 
 @layer base {

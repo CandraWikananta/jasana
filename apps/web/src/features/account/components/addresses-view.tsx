@@ -1,7 +1,7 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
-import { MapPin, MapPinCheck, Plus } from "lucide-react"
+import { MapPin, MapPinCheck } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { toast } from "sonner"
@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FormAlert } from "@/features/auth/components/form-alert"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { getErrorMessage, UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { qk } from "@/lib/query-keys"
@@ -68,8 +69,7 @@ export function AddressesView() {
   }
 
   const addButton = (
-    <Button id={ADD_ID} onClick={() => setOpen("new")}>
-      <Plus aria-hidden />
+    <Button icon={ACTION_ICON.tambah} id={ADD_ID} onClick={() => setOpen("new")}>
       Tambah alamat
     </Button>
   )
@@ -183,7 +183,7 @@ function AddressRow({
       </div>
       {showActions && (
         <div className="flex flex-wrap gap-2">
-          <Button id={editId(address.id)} variant="outline" onClick={onEdit}>
+          <Button icon={ACTION_ICON.ubah} id={editId(address.id)} variant="outline" onClick={onEdit}>
             Ubah<span className="sr-only"> {name}</span>
           </Button>
           {!address.is_default && (
@@ -249,7 +249,7 @@ function DeleteDialog({
       }}
     >
       <AlertDialogTrigger asChild>
-        <Button variant="ghost">
+        <Button icon={ACTION_ICON.hapus} variant="ghost">
           Hapus<span className="sr-only"> {nameOf(address)}</span>
         </Button>
       </AlertDialogTrigger>
@@ -276,7 +276,7 @@ function DeleteDialog({
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Batal</AlertDialogCancel>
-          <Button variant="destructive" loading={pending} onClick={() => void confirm()}>
+          <Button icon={ACTION_ICON.hapus} variant="destructive" loading={pending} onClick={() => void confirm()}>
             {pending ? "Menghapus…" : "Hapus alamat"}
           </Button>
         </AlertDialogFooter>

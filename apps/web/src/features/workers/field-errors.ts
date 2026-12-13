@@ -48,6 +48,25 @@ export function describeCheckInError(err: unknown, accuracy: number | null): Fie
   return { title: getErrorMessage(code), lines }
 }
 
+/** Usulan D407: galat lokasi dari "Saya sudah sampai" tampil sebagai toast 8 detik, dua kali toast biasa. */
+export const CHECK_IN_TOAST = { id: "check-in", duration: 8000 } as const
+
+export interface CheckInFeedback {
+  via: "toast" | "banner"
+  notice: FieldNotice
+}
+
+/**
+ * Usulan D407: ke mana galat "Saya sudah sampai" ditampilkan. Galat sesaat yang cukup dicoba lagi (di luar radius
+ * dengan jarak dan batasnya, GPS tak tersedia atau habis waktu, galat server lain) menjadi toast. Izin lokasi
+ * ditolak dan browser tanpa geolokasi tetap banner, karena berisi langkah yang perlu dibaca sambil dikerjakan.
+ */
+export function checkInFeedback(err: unknown, accuracy: number | null): CheckInFeedback {
+  if (err instanceof ApiError) return { via: "toast", notice: describeCheckInError(err, accuracy) }
+  const code = (err as { code?: unknown } | null)?.code
+  return { via: code === 2 || code === 3 ? "toast" : "banner", notice: describeGeoError(err) }
+}
+
 /** 422 dan 429 dari POST /verify (Matriks 2.7). DS 9.2: "Kode salah. Sisa 3 percobaan." */
 export function describeVerifyError(err: unknown): string {
   const code = err instanceof ApiError ? err.code : null

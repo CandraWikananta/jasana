@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form"
 import { LINK_CLASS } from "@/components/shared/link-class"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { qk } from "@/lib/query-keys"
@@ -137,7 +138,7 @@ export function LoginForm() {
           <FieldError id={`${passwordId}-error`} message={errors.password?.message} />
         </div>
 
-        <Button type="submit" size="lg" loading={isSubmitting || redirecting} className="w-full">
+        <Button icon={ACTION_ICON.masuk} type="submit" size="lg" loading={isSubmitting || redirecting} className="w-full">
           {isSubmitting || redirecting ? "Masuk…" : "Masuk"}
         </Button>
       </form>

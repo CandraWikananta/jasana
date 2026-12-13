@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FormAlert } from "@/features/auth/components/form-alert"
 import { useMyWorkers } from "@/features/orders/queries"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import type { OwnerListing } from "@/types/api/listing"
@@ -50,7 +51,7 @@ export function WorkersSection({ listing, onSaved }: { listing: OwnerListing; on
     return (
       <div className="flex flex-col items-start gap-2">
         <p className="text-sm text-muted-foreground">Daftar pekerja gagal dimuat.</p>
-        <Button type="button" variant="outline" size="sm" onClick={() => void workers.refetch()}>
+        <Button icon={ACTION_ICON.ulangi} type="button" variant="outline" size="sm" onClick={() => void workers.refetch()}>
           Coba lagi
         </Button>
       </div>
@@ -100,7 +101,7 @@ export function WorkersSection({ listing, onSaved }: { listing: OwnerListing; on
         </ChoiceList>
       </fieldset>
       <div className="flex flex-col sm:flex-row">
-        <Button type="submit" size="lg" loading={saving}>
+        <Button icon={ACTION_ICON.simpan} type="submit" size="lg" loading={saving}>
           {saving ? "Menyimpan…" : "Simpan pekerja"}
         </Button>
       </div>

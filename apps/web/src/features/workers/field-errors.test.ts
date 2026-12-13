@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { ApiError } from "@/lib/api-client"
-import { describeCheckInError, describeGeoError, describeVerifyError, LOCATION_HOWTO } from "./field-errors"
+import { CHECK_IN_TOAST, checkInFeedback, describeCheckInError, describeGeoError, describeVerifyError, LOCATION_HOWTO } from "./field-errors"
 
 /** Bentuk 422 sejak usulan D385: teks lama tetap ada, angkanya di `value`. */
 const outOfRadius = (distance: number | null = 340, radius = 100) =>
@@ -44,6 +44,32 @@ describe("describeGeoError", () => {
     expect(describeGeoError({ code: 1 })).toEqual({ title: "Lokasimu belum terbaca. Izinkan akses lokasi lalu coba lagi.", lines: [LOCATION_HOWTO] })
     expect(describeGeoError({ code: 3 }).title).toMatch(/tempat terbuka/)
     expect(describeGeoError(new Error("geolocation")).title).toBe("Browser ini tidak bisa membaca lokasi.")
+  })
+})
+
+describe("checkInFeedback (usulan D407)", () => {
+  it("di luar radius menjadi toast berisi jarak, batas, dan saran GPS", () => {
+    expect(checkInFeedback(outOfRadius(), 150)).toEqual({
+      via: "toast",
+      notice: {
+        title: "Kamu masih di luar radius lokasi. Dekati alamat lalu coba lagi.",
+        lines: ["Jarakmu sekitar 340 m dari titik layanan, batasnya 100 m.", "Sinyal GPS kurang akurat (±150 m). Coba di tempat terbuka."],
+      },
+    })
+  })
+  it("GPS tidak tersedia atau habis waktu menjadi toast", () => {
+    expect(checkInFeedback({ code: 2 }, null).via).toBe("toast")
+    expect(checkInFeedback({ code: 3 }, null).via).toBe("toast")
+  })
+  it("izin ditolak dan browser tanpa geolokasi tetap banner", () => {
+    expect(checkInFeedback({ code: 1 }, null)).toEqual({ via: "banner", notice: describeGeoError({ code: 1 }) })
+    expect(checkInFeedback(new Error("geolocation"), null).via).toBe("banner")
+  })
+  it("galat server lain menjadi toast", () => {
+    expect(checkInFeedback(new ApiError(0, null), 5).via).toBe("toast")
+  })
+  it("toast 8 detik dengan id tetap", () => {
+    expect(CHECK_IN_TOAST).toEqual({ id: "check-in", duration: 8000 })
   })
 })
 

@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FormAlert } from "@/features/auth/components/form-alert"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { getErrorMessage, UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { logout } from "@/lib/session"
@@ -139,7 +140,7 @@ function LogoutAllDialog() {
       }}
     >
       <AlertDialogTrigger asChild>
-        <Button variant="outline">Keluar dari semua perangkat</Button>
+        <Button icon={ACTION_ICON.keluar} variant="outline">Keluar dari semua perangkat</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -155,7 +156,7 @@ function LogoutAllDialog() {
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Batal</AlertDialogCancel>
-          <Button variant="destructive" loading={pending} onClick={() => void confirm()}>
+          <Button icon={ACTION_ICON.keluar} variant="destructive" loading={pending} onClick={() => void confirm()}>
             {pending ? "Mengeluarkan…" : "Keluar dari semua"}
           </Button>
         </AlertDialogFooter>

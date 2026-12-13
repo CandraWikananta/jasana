@@ -6,9 +6,11 @@ import { ChevronRight, MapPin, PackageOpen, Store } from "lucide-react"
 import { EmptyState } from "@/components/shared/empty-state"
 import { PageSection } from "@/components/shared/page-section"
 import { RatingSummary } from "@/components/shared/rating-stars"
+import { Reveal } from "@/components/shared/reveal"
 import { Button } from "@/components/ui/button"
 import { getProvider } from "@/features/providers/api"
 import { WorkerApplyPanel, WorkerApplyPanelFallback } from "@/features/workforce/components/worker-apply-panel"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { isNotFound } from "@/lib/api-client"
 import { visitorHeaders } from "@/lib/visitor-headers"
 import { PROVIDER_TYPE_LABEL } from "@/lib/enum-labels"
@@ -79,43 +81,51 @@ export default async function PenyediaPage({ params }: PageProps<"/penyedia/[id]
           </div>
         </header>
 
+        {/* Usulan D406: bagian di bawah lipatan muncul saat digulir. */}
         {provider.bio && (
-          <PageSection title="Tentang penyedia">
-            {/* Konten pengguna dirender sebagai teks (CLAUDE.md jebakan 14). */}
-            <p className="max-w-xl text-base break-words whitespace-pre-line">{provider.bio}</p>
-          </PageSection>
+          <Reveal>
+            <PageSection title="Tentang penyedia">
+              {/* Konten pengguna dirender sebagai teks (CLAUDE.md jebakan 14). */}
+              <p className="max-w-xl text-base break-words whitespace-pre-line">{provider.bio}</p>
+            </PageSection>
+          </Reveal>
         )}
 
-        <PageSection title="Jasa">
-          {provider.listings.length === 0 ? (
-            <EmptyState
-              icon={PackageOpen}
-              title="Belum ada jasa yang tayang"
-              description="Jasa dari penyedia ini akan tampil di sini."
-              className="rounded-lg border border-border bg-card"
-              action={
-                <Button asChild variant="outline">
-                  <Link href="/cari">Cari jasa lain</Link>
-                </Button>
-              }
-            />
-          ) : (
-            // GET /providers/:id hanya membawa id dan judul, jadi belum bisa memakai ListingCard (celah backend).
-            <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-              {provider.listings.map((l) => (
-                <li key={l.id}>
-                  <Link
-                    href={`/listing/${l.id}`}
-                    className="flex min-h-14 items-center justify-between gap-4 px-4 py-3 font-semibold break-words outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                  >
-                    <span className="min-w-0">{l.title}</span>
-                    <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </PageSection>
+        <Reveal>
+          <PageSection title="Jasa">
+            {provider.listings.length === 0 ? (
+              <EmptyState
+                icon={PackageOpen}
+                title="Belum ada jasa yang tayang"
+                description="Jasa dari penyedia ini akan tampil di sini."
+                className="rounded-lg border border-border bg-card"
+                action={
+                  <Button asChild variant="outline">
+                    <Link href="/cari">
+                <ACTION_ICON.cari aria-hidden />
+                Cari jasa lain
+              </Link>
+                  </Button>
+                }
+              />
+            ) : (
+              // GET /providers/:id hanya membawa id dan judul, jadi belum bisa memakai ListingCard (celah backend).
+              <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+                {provider.listings.map((l) => (
+                  <li key={l.id}>
+                    <Link
+                      href={`/listing/${l.id}`}
+                      className="flex min-h-14 items-center justify-between gap-4 px-4 py-3 font-semibold break-words outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    >
+                      <span className="min-w-0">{l.title}</span>
+                      <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </PageSection>
+        </Reveal>
 
         {/* Untuk calon pekerja, bukan pelanggan: panel tenang di akhir halaman. Fallback = render server (W4c). */}
         {provider.accepts_worker_applications && (

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FormAlert } from "@/features/auth/components/form-alert"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { getWorkforceErrorMessage, UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import type { ProviderWorker } from "@/types/api/provider"
@@ -110,7 +111,7 @@ function MappingForm({
           ) : listingsState === "error" ? (
             <div className="flex flex-col items-start gap-2">
               <p className="text-sm text-muted-foreground">Daftar jasa gagal dimuat.</p>
-              <Button type="button" variant="outline" size="sm" onClick={onRetryListings}>
+              <Button icon={ACTION_ICON.ulangi} type="button" variant="outline" size="sm" onClick={onRetryListings}>
                 Coba lagi
               </Button>
             </div>
@@ -132,7 +133,7 @@ function MappingForm({
             Batal
           </Button>
           {/* Tombol kirim punya key sendiri (pelajaran W7b: tombol yang berganti peran dipakai ulang React). */}
-          <Button key="simpan" type="submit" form={`${id}-form`} loading={save.isPending} disabled={listingsState !== "ready"}>
+          <Button icon={ACTION_ICON.simpan} key="simpan" type="submit" form={`${id}-form`} loading={save.isPending} disabled={listingsState !== "ready"}>
             {save.isPending ? "Menyimpan…" : "Simpan jasa"}
           </Button>
         </SheetFooter>

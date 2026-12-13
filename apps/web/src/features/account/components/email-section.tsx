@@ -11,6 +11,7 @@ import { FormAlert } from "@/features/auth/components/form-alert"
 import { PasswordField } from "@/features/auth/components/password-input"
 import { TextField } from "@/features/auth/components/text-field"
 import { keepFieldFocus } from "@/features/auth/keep-field-focus"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { qk } from "@/lib/query-keys"
@@ -103,7 +104,7 @@ export function EmailSection({ me, open, onOpenChange }: SectionProps) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="min-w-0 font-semibold break-words">{me.email}</p>
           {!open && (
-            <Button
+            <Button icon={ACTION_ICON.ubah}
               ref={buttonRef}
               variant="outline"
               className="self-start sm:self-auto"
@@ -191,7 +192,7 @@ function ChangeEmailForm({
         field={register("current_password")}
       />
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button type="submit" size="lg" loading={isSubmitting}>
+        <Button icon={ACTION_ICON.kirimEmail} type="submit" size="lg" loading={isSubmitting}>
           {isSubmitting ? "Mengirim…" : "Kirim link konfirmasi"}
         </Button>
         <Button type="button" size="lg" variant="ghost" disabled={isSubmitting} onClick={onCancel}>

@@ -13,6 +13,7 @@ import { FormAlert } from "@/features/auth/components/form-alert"
 import { TextField } from "@/features/auth/components/text-field"
 import { ChoiceList, ChoiceRow } from "@/components/shared/choice-list"
 import { EVIDENCE_ACCEPT, evidenceHint } from "@/features/orders/evidence"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { KYC_DOCUMENT_LABEL, PROVIDER_TYPE_OWNER_LABEL } from "@/lib/enum-labels"
 import { formatTanggalJam } from "@/lib/time"
@@ -126,7 +127,7 @@ function StateView({
             </ul>
           </div>
           {!formOpen && (
-            <Button variant="outline" className="self-start" onClick={onOpen}>
+            <Button icon={ACTION_ICON.naikTipe} variant="outline" className="self-start" onClick={onOpen}>
               {state.rejection ? "Ajukan naik tipe lagi" : "Ajukan jadi usaha dengan pekerja"}
             </Button>
           )}
@@ -265,7 +266,7 @@ function UpgradeForm({
         <FieldError id={`${id}-file-error`} message={fileError ?? undefined} />
       </fieldset>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button type="submit" loading={busy}>
+        <Button icon={ACTION_ICON.unggah} type="submit" loading={busy}>
           {busy ? "Mengirim…" : documentOnly ? "Kirim dokumen" : "Kirim pengajuan"}
         </Button>
         {onCancel && (

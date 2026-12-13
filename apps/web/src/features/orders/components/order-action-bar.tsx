@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { FormAlert } from "@/features/auth/components/form-alert"
 import { cn } from "@/lib/utils"
+import { ORDER_ACTION_ICON } from "../order-action-icons"
 import { splitBarActions, type OrderAction, type OrderActionId } from "../order-actions"
 
 /** Hasil satu aksi: pesan untuk ditampilkan di dialog (dialog tetap terbuka), atau selesai. */
@@ -86,6 +87,7 @@ export function useActionRunner(onRun: RunAction) {
             <AlertDialogCancel disabled={running !== null}>Kembali</AlertDialogCancel>
             <Button
               variant={confirming.variant === "destructive" ? "destructive" : "primary"}
+              icon={ORDER_ACTION_ICON[confirming.id]}
               loading={running === confirming.id}
               onClick={() => void run(confirming)}
             >
@@ -122,6 +124,7 @@ export function OrderActionBar({ actions, onRun, size = "md" }: { actions: Order
       variant={BUTTON_VARIANT[action.variant]}
       size={size}
       className={className}
+      icon={ORDER_ACTION_ICON[action.id]}
       disabled={!action.enabled || (running !== null && running !== action.id)}
       loading={running === action.id && !action.needsConfirm}
       aria-describedby={action.disabledReason ? noteId : undefined}
@@ -138,6 +141,7 @@ export function OrderActionBar({ actions, onRun, size = "md" }: { actions: Order
       variant={BUTTON_VARIANT[action.variant]}
       size={size}
       className="w-full"
+      icon={ORDER_ACTION_ICON[action.id]}
       disabled={!action.enabled || running !== null}
       aria-describedby={action.disabledReason ? noteId : undefined}
       onClick={() => {

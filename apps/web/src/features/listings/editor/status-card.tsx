@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { FormAlert } from "@/features/auth/components/form-alert"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { getErrorMessage, UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { LISTING_STATUS_META } from "@/lib/enum-labels"
@@ -142,7 +143,7 @@ export function StatusCard({
             </p>
           )}
           {publishable ? (
-            <Button
+            <Button icon={ACTION_ICON.tayangkan}
               size="lg"
               disabled={!ready}
               loading={busy}
@@ -152,7 +153,7 @@ export function StatusCard({
               {busy ? "Menayangkan…" : "Tayangkan"}
             </Button>
           ) : (
-            <Button size="lg" variant="outline" onClick={() => setConfirmOff(true)}>
+            <Button icon={ACTION_ICON.nonaktifkan} size="lg" variant="outline" onClick={() => setConfirmOff(true)}>
               Nonaktifkan
             </Button>
           )}
@@ -174,7 +175,7 @@ export function StatusCard({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Kembali</AlertDialogCancel>
-            <Button loading={busy} onClick={() => void setStatus("INACTIVE")}>
+            <Button icon={ACTION_ICON.nonaktifkan} loading={busy} onClick={() => void setStatus("INACTIVE")}>
               {busy ? "Menonaktifkan…" : "Nonaktifkan"}
             </Button>
           </AlertDialogFooter>
@@ -231,7 +232,7 @@ function DeleteListing({ listing, onSaved }: { listing: OwnerListing; onSaved: (
 
   return (
     <>
-      <Button variant="ghost" className="self-start text-destructive hover:text-destructive" onClick={() => setOpen(true)}>
+      <Button icon={ACTION_ICON.hapus} variant="ghost" className="self-start text-destructive hover:text-destructive" onClick={() => setOpen(true)}>
         Hapus jasa
       </Button>
       <AlertDialog
@@ -258,11 +259,11 @@ function DeleteListing({ listing, onSaved }: { listing: OwnerListing; onSaved: (
           <AlertDialogFooter>
             <AlertDialogCancel disabled={running}>Kembali</AlertDialogCancel>
             {failure?.activeOrders && listing.status === "ACTIVE" ? (
-              <Button loading={deactivating} disabled={running} onClick={() => void deactivate()}>
+              <Button icon={ACTION_ICON.nonaktifkan} loading={deactivating} disabled={running} onClick={() => void deactivate()}>
                 {deactivating ? "Menonaktifkan…" : "Nonaktifkan sekarang"}
               </Button>
             ) : (
-              <Button variant="destructive" loading={remove.isPending} disabled={running} onClick={() => void confirm()}>
+              <Button icon={ACTION_ICON.hapus} variant="destructive" loading={remove.isPending} disabled={running} onClick={() => void confirm()}>
                 {remove.isPending ? "Menghapus…" : "Hapus"}
               </Button>
             )}

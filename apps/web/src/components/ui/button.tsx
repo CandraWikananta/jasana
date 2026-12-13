@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { LoaderCircle } from "lucide-react"
+import { LoaderCircle, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
@@ -8,8 +8,10 @@ import { Slot } from "radix-ui"
 // sama dengan aslinya. State per varian mengikuti tabel DS 6.4, termasuk secondary, ghost, dan
 // destructive yang baru diatur di v2.1. Cincin fokus 2 px berjarak 2 px supaya terlihat di atas
 // tombol hitam, tombol hijau, maupun latar putih.
+// Usulan D405: saat ditekan tombol turun 1 px (DS 6.4) dan mengecil ke 98%. Saat prefers-reduced-motion
+// tanpa transform sama sekali, umpan baliknya tinggal perubahan warna.
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:bg-muted disabled:text-disabled-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:bg-muted disabled:text-disabled-foreground motion-safe:active:scale-98 motion-reduce:transition-colors motion-reduce:active:translate-y-0 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
@@ -45,6 +47,12 @@ type ButtonProps = React.ComponentProps<"button"> &
     asChild?: boolean
     /** Spinner ditambahkan dan tombol dinonaktifkan supaya tidak terkirim dua kali. Label bentuk proses ("Membayar…") dari pemanggil. */
     loading?: boolean
+    /**
+     * Usulan D402: ikon aksi di kiri teks, dari ACTION_ICON (lib/action-icons.ts) supaya satu aksi satu ikon.
+     * Saat `loading` spinner menggantikan ikon, jadi lebar tombol tidak berubah. Tidak dipakai bersama
+     * `asChild`: untuk tautan berbentuk tombol, ikon ditulis di dalam anaknya.
+     */
+    icon?: LucideIcon
   }
 
 function Button({
@@ -53,6 +61,7 @@ function Button({
   size = "md",
   asChild = false,
   loading = false,
+  icon: Icon,
   disabled,
   children,
   ...props
@@ -73,7 +82,7 @@ function Button({
         children
       ) : (
         <>
-          {loading && <LoaderCircle aria-hidden className="motion-safe:animate-spin" />}
+          {loading ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : Icon && <Icon aria-hidden />}
           {children}
         </>
       )}

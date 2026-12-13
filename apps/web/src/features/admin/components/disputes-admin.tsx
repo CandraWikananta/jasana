@@ -24,6 +24,7 @@ import { OrderTimeline } from "@/features/orders/components/order-timeline"
 import { useDispute, useOrder } from "@/features/orders/queries"
 import { errorView, pagesOf, TableSkeleton, When } from "@/features/wallet/components/wallet-tables"
 import { amountOf, digitsOnly } from "@/features/wallet/withdrawal"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError, isNotFound } from "@/lib/api-client"
 import { ADMIN_DISPUTE_FILTER, DISPUTE_CATEGORY_LABEL, DISPUTE_DECISION_LABEL, DISPUTE_STATUS_META, PROVIDER_TYPE_LABEL } from "@/lib/enum-labels"
 import { getErrorMessage } from "@/lib/error-messages"
@@ -354,7 +355,7 @@ function DecisionPanel({ dispute }: { dispute: DisputeDetail }) {
     return (
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">Mulai tinjau supaya kedua pihak tahu komplain sedang diperiksa. Putusan bisa diambil setelahnya.</p>
-        <Button
+        <Button icon={ACTION_ICON.periksa}
           className="self-start"
           size="sm"
           loading={review.isPending}
@@ -533,7 +534,7 @@ function ResolveForm({ dispute }: { dispute: DisputeDetail }) {
         )}
       </div>
 
-      <Button type="submit" disabled={busy} className="self-start">
+      <Button icon={ACTION_ICON.putuskan} type="submit" disabled={busy} className="self-start">
         Putuskan
       </Button>
       <DecisionDialog decision={confirming} onClose={() => setConfirming(null)} />

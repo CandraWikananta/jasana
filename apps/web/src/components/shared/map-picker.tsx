@@ -1,11 +1,11 @@
 "use client"
 
 import type { LeafletMouseEvent, Map as LeafletMapInstance } from "leaflet"
-import { LocateFixed } from "lucide-react"
 import dynamic from "next/dynamic"
 import { useEffect, useEffectEvent, useId, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { getCurrentPoint, MIN_PIN_ZOOM, pickPoint, type Point } from "@/lib/geo"
 
 const LeafletMap = dynamic(() => import("./map/leaflet-map"), {
@@ -82,7 +82,7 @@ export function MapPicker({
 
   return (
     <div className="flex flex-col gap-3">
-      <Button
+      <Button icon={ACTION_ICON.pakaiLokasi}
         ref={ref}
         type="button"
         variant="outline"
@@ -91,7 +91,6 @@ export function MapPicker({
         aria-describedby={errorId}
         onClick={() => void locate()}
       >
-        {geo !== "locating" && <LocateFixed aria-hidden />}
         {geo === "locating" ? "Mencari…" : "Pakai lokasiku"}
       </Button>
       <div className="h-72">

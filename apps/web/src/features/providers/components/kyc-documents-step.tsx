@@ -8,6 +8,7 @@ import { FieldError } from "@/features/auth/components/field-error"
 import { FormAlert } from "@/features/auth/components/form-alert"
 import { ChoiceList, ChoiceRow } from "@/components/shared/choice-list"
 import { EVIDENCE_ACCEPT, evidenceHint } from "@/features/orders/evidence"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { KYC_DOCUMENT_LABEL } from "@/lib/enum-labels"
 import { formatTanggalJam } from "@/lib/time"
 import type { KycDocumentType } from "@/types/api/admin"
@@ -74,7 +75,7 @@ export function KycDocumentsStep({ provider, onEditBusiness }: { provider: Provi
     <div className="flex max-w-2xl flex-col gap-8">
       <div className="flex flex-col gap-3">
         <BusinessSummary provider={provider} />
-        <Button variant="outline" className="self-start" disabled={queue.busy} onClick={onEditBusiness}>
+        <Button icon={ACTION_ICON.ubah} variant="outline" className="self-start" disabled={queue.busy} onClick={onEditBusiness}>
           Ubah data usaha
         </Button>
       </div>
@@ -155,7 +156,7 @@ export function KycDocumentsStep({ provider, onEditBusiness }: { provider: Provi
         )
       })}
 
-      <Button size="lg" className="self-start" loading={queue.busy} onClick={() => void submit()}>
+      <Button icon={ACTION_ICON.unggah} size="lg" className="self-start" loading={queue.busy} onClick={() => void submit()}>
         {queue.busy ? "Mengunggah…" : "Kirim untuk diperiksa"}
       </Button>
     </div>

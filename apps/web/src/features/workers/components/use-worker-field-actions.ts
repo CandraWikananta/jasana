@@ -11,13 +11,13 @@ import { getErrorMessage, getSelfWorkerErrorMessage } from "@/lib/error-messages
 import { getCurrentPoint } from "@/lib/geo"
 import { qk } from "@/lib/query-keys"
 import type { OrderDetail } from "@/types/api/order"
-import { describeCheckInError, describeGeoError, describeVerifyError, type FieldNotice } from "../field-errors"
+import { CHECK_IN_TOAST, checkInFeedback, describeVerifyError, type FieldNotice } from "../field-errors"
 
 /**
  * Handler aksi lapangan penanggung jawab (Matriks 2.3 sampai 2.7). 409 dan 403 berarti order sudah berubah
- * atau penugasan dipindah: toast lalu ambil ulang (Matriks 6, pola useWorkerOfferActions). Hasil check-in
- * dan galat kode tidak memakai toast: keduanya kartu yang bertahan di bawah banner sampai percobaan
- * berikutnya (usulan D324, D329), karena pekerja di lapangan perlu membacanya lagi.
+ * atau penugasan dipindah: toast lalu ambil ulang (Matriks 6, pola useWorkerOfferActions). Galat kode tetap
+ * kartu di bawah input (usulan D329). Galat lokasi check-in menjadi toast 8 detik dengan id tetap, jadi menekan
+ * ulang mengganti toast lama (usulan D407); hanya izin lokasi ditolak yang tetap kartu berisi langkahnya.
  */
 export function useWorkerFieldActions(order: OrderDetail) {
   const client = useQueryClient()
@@ -34,6 +34,16 @@ export function useWorkerFieldActions(order: OrderDetail) {
     void client.invalidateQueries({ queryKey: qk.worker.orders })
     if (err.status === 403) void client.invalidateQueries({ queryKey: qk.me })
     return true
+  }
+
+  function showCheckInFailure(err: unknown, accuracy: number | null) {
+    const { via, notice } = checkInFeedback(err, accuracy)
+    if (via === "banner") {
+      toast.dismiss(CHECK_IN_TOAST.id)
+      setCheckInNotice(notice)
+      return
+    }
+    toast.error(notice.title, { ...CHECK_IN_TOAST, description: notice.lines.length > 0 ? notice.lines.join(" ") : undefined })
   }
 
   async function step(run: () => Promise<OrderDetail>, done: string) {
@@ -54,16 +64,17 @@ export function useWorkerFieldActions(order: OrderDetail) {
       try {
         point = await getCurrentPoint()
       } catch (err) {
-        setCheckInNotice(describeGeoError(err))
+        showCheckInFailure(err, null)
         return
       }
       try {
         await mutation.mutateAsync(() =>
           checkIn(order.id, { latitude: point.lat, longitude: point.lng, accuracy_meters: Number.isFinite(point.accuracy) ? point.accuracy : null }),
         )
+        toast.dismiss(CHECK_IN_TOAST.id)
         toast.success("Kamu sudah tiba di lokasi")
       } catch (err) {
-        if (!orderChanged(err)) setCheckInNotice(describeCheckInError(err, point.accuracy))
+        if (!orderChanged(err)) showCheckInFailure(err, Number.isFinite(point.accuracy) ? point.accuracy : null)
       }
     },
     start: () => step(() => runFieldStep(order.id, "start"), "Pekerjaan dimulai"),

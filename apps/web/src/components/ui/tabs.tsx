@@ -5,10 +5,12 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 import { Tabs as TabsPrimitive } from "radix-ui"
 
-// Bentuk akhir components/ui/tabs.tsx untuk DS v2.1 (Bagian 14). Tab aktif pucat: latar
-// --brand-subtle, teks dan ikon --brand-subtle-foreground 600 (D243), supaya hijau solid hanya
-// milik tombol `now`. Normal teks --foreground 500, hover --muted, fokus --ring. Daftar tab 44 px
-// untuk area sentuh (DS 6.1 dan 11). Varian `line` bawaan shadcn tidak diatur DS, dibiarkan.
+// Tab dan kontrol segmen netral (usulan D401, merevisi D243 khusus tab): wadah --muted (stone-100),
+// tab aktif latar --card dengan garis --border-strong (stone-300), teks dan ikon --foreground 600;
+// tab tidak aktif tanpa garis, teks dan ikon --muted-foreground 500, hover teks --foreground (latar
+// hover dihapus karena sama dengan wadah). Garis aktif hanya dekoratif (sekitar 1,3:1); status aktif
+// dibawa warna teks (17:1 lawan 7:1), ketebalan, latar putih, dan aria-selected. Fokus --ring. Daftar
+// tab 44 px untuk area sentuh (DS 6.1 dan 11). Varian `line` bawaan shadcn tidak diatur DS, dibiarkan.
 function Tabs({
   className,
   orientation = "horizontal",
@@ -69,10 +71,10 @@ function TabsTrigger({
       data-slot="tabs-trigger"
       className={cn(
         // token-check-ignore: selector group-data-[...]/nama bawaan shadcn, bukan nilai arbitrer
-        "relative inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-3 py-1 text-sm font-medium whitespace-nowrap text-foreground transition-colors group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50 group-data-[variant=line]/tabs-list:data-[state=active]:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-3 py-1 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50 group-data-[variant=line]/tabs-list:data-[state=active]:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         // token-check-ignore: selector group-data-[...]/nama bawaan shadcn, bukan nilai arbitrer
-        "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent",
-        "data-[state=active]:bg-brand-subtle data-[state=active]:font-semibold data-[state=active]:text-brand-subtle-foreground [&_svg]:text-muted-foreground data-[state=active]:[&_svg]:text-brand-subtle-foreground",
+        "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:border-transparent group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent",
+        "data-[state=active]:border-border-strong data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-foreground [&_svg]:text-muted-foreground data-[state=active]:[&_svg]:text-foreground",
         // token-check-ignore: selector group-data-[...]/nama bawaan shadcn, bukan nilai arbitrer
         "after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:-bottom-1.25 group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100",
         className

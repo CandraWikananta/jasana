@@ -9,9 +9,9 @@ import { ResetOnLeave } from "@/components/shared/reset-on-leave"
 import { EnumBadge } from "@/components/shared/status-badge"
 import { Button } from "@/components/ui/button"
 import { Pagination } from "@/components/ui/pagination"
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { errorView, pagesOf, TableSkeleton, When } from "@/features/wallet/components/wallet-tables"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { paymentMethodLabel, REFUND_STATUS_META } from "@/lib/enum-labels"
 import { getAdminErrorMessage } from "@/lib/error-messages"
@@ -21,7 +21,16 @@ import type { AdminRefund, RefundSyncResult } from "@/types/api/admin"
 import type { RefundStatus } from "@/types/api/enums"
 import { useAdminRefunds, useCompleteRefund, useSyncRefund } from "../queries"
 import { noteError, REFUND_HINT_LABEL, refundActions } from "../refund-rules"
-import { DecisionDialog, DetailRow, ReasonField, StatusTabs, useQueueParams, type PendingDecision } from "./admin-shared"
+import {
+  AdminDetailDialog,
+  DecisionDialog,
+  DetailRow,
+  ReasonField,
+  StatusTabs,
+  useQueueParams,
+  useRetained,
+  type PendingDecision,
+} from "./admin-shared"
 
 /** Urutan tab: yang perlu tindakan dulu (usulan D375). Bawaan Diajukan. */
 const STATUSES = ["REQUESTED", "PROCESSING", "FAILED", "COMPLETED"] as const satisfies readonly RefundStatus[]
@@ -43,7 +52,7 @@ const SYNC_TOAST: Record<RefundSyncResult["sync"]["outcome"], (r: AdminRefund) =
 
 const orderLabel = (r: AdminRefund) => `pesanan ${r.order_number}`
 
-/** /admin/pengembalian-dana (H202, usulan D375). Sheet dan catatan transfer di dalam ResetOnLeave (D263, D284). */
+/** /admin/pengembalian-dana (H202, usulan D375). Dialog rincian (usulan D403) dan catatan transfer di dalam ResetOnLeave (D263, D284). */
 export function RefundsAdmin() {
   return (
     <ResetOnLeave>
@@ -55,7 +64,7 @@ export function RefundsAdmin() {
 function RefundsView() {
   const { status, page, href, setStatus } = useQueueParams(STATUSES, "REQUESTED")
   const { data, error, isPending, refetch } = useAdminRefunds(status, page)
-  // Salinan baris terpilih: setelah selesai, baris keluar dari tab Diajukan, tapi Sheet tetap menampilkan hasilnya.
+  // Salinan baris terpilih: setelah selesai, baris keluar dari tab Diajukan, tapi dialog tetap menampilkan hasilnya.
   const [selected, setSelected] = useState<AdminRefund | null>(null)
 
   return (
@@ -116,7 +125,7 @@ function RefundsView() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Button variant="outline" size="sm" onClick={() => setSelected(r)}>
+                      <Button variant="outline" size="sm" icon={ACTION_ICON.periksa} onClick={() => setSelected(r)}>
                         Periksa<span className="sr-only">{` pengembalian dana ${orderLabel(r)} ${formatRupiah(r.amount)}`}</span>
                       </Button>
                     </TableCell>
@@ -128,12 +137,12 @@ function RefundsView() {
           <Pagination page={page} totalPages={pagesOf(data.meta?.total)} href={(p) => href({ page: p })} />
         </div>
       )}
-      <RefundSheet refund={selected} onChange={setSelected} />
+      <RefundDialog refund={selected} onChange={setSelected} />
     </div>
   )
 }
 
-function RefundSheet({ refund: r, onChange }: { refund: AdminRefund | null; onChange: (r: AdminRefund | null) => void }) {
+function RefundDialog({ refund, onChange }: { refund: AdminRefund | null; onChange: (r: AdminRefund | null) => void }) {
   const complete = useCompleteRefund()
   const sync = useSyncRefund()
   const [completing, setCompleting] = useState(false)
@@ -141,6 +150,7 @@ function RefundSheet({ refund: r, onChange }: { refund: AdminRefund | null; onCh
   const [noteErr, setNoteErr] = useState<string | null>(null)
   const [decision, setDecision] = useState<PendingDecision | null>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
+  const r = useRetained(refund)
 
   function close() {
     onChange(null)
@@ -149,7 +159,7 @@ function RefundSheet({ refund: r, onChange }: { refund: AdminRefund | null; onCh
     setNoteErr(null)
   }
 
-  if (!r) return <Sheet open={false} />
+  if (!r) return null
   const actions = refundActions(r)
   const busy = complete.isPending || sync.isPending
 
@@ -169,6 +179,7 @@ function RefundSheet({ refund: r, onChange }: { refund: AdminRefund | null; onCh
         </>
       ),
       confirmLabel: "Tandai selesai",
+      icon: ACTION_ICON.tandaiSelesai,
       pendingLabel: "Menyimpan…",
       run: async () => {
         onChange(await complete.mutateAsync([r!.id, note.trim()]))
@@ -189,102 +200,111 @@ function RefundSheet({ refund: r, onChange }: { refund: AdminRefund | null; onCh
     }
   }
 
+  const footer = (actions.canComplete || actions.canSync) && (
+    <>
+      {actions.canSync && (
+        <Button
+          variant="outline"
+          size="sm"
+          icon={ACTION_ICON.periksaStatus}
+          loading={sync.isPending}
+          disabled={busy}
+          onClick={() => void checkStatus()}
+        >
+          {sync.isPending ? "Memeriksa…" : "Periksa status"}
+        </Button>
+      )}
+      {actions.canComplete && !completing && (
+        <Button size="sm" icon={ACTION_ICON.tandaiSelesai} disabled={busy} onClick={() => setCompleting(true)}>
+          Tandai selesai
+        </Button>
+      )}
+      {actions.canComplete && completing && (
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              setCompleting(false)
+              setNoteErr(null)
+            }}
+          >
+            Batal
+          </Button>
+          <Button size="sm" icon={ACTION_ICON.simpan} disabled={busy} onClick={askComplete}>
+            Simpan dan tandai selesai
+          </Button>
+        </>
+      )}
+    </>
+  )
+
   return (
     <>
-      <Sheet open onOpenChange={(open) => !open && !busy && close()}>
-        <SheetContent className="w-full sm:max-w-md">
-          <SheetHeader className="pr-14">
-            <SheetTitle>
-              Pengembalian dana{" "}
-              <span className="tabular-nums" translate="no">
-                {r.order_number}
-              </span>
-            </SheetTitle>
-            <SheetDescription asChild>
-              <div className="flex flex-wrap items-center gap-2">
-                <EnumBadge meta={REFUND_STATUS_META[r.status]} />
-                {actions.hint && <span className="text-sm text-muted-foreground">{REFUND_HINT_LABEL[actions.hint]}</span>}
-              </div>
-            </SheetDescription>
-          </SheetHeader>
-          <div className="flex-1 overflow-y-auto overscroll-contain px-4">
-            <dl className="flex flex-col gap-4">
-              <DetailRow label="Nominal dikembalikan">
-                <MoneyText amount={r.amount} className="text-base font-semibold" />
-              </DetailRow>
-              <DetailRow label="Jenis">{r.type === "FULL" ? "Penuh" : "Sebagian"}</DetailRow>
-              <DetailRow label="Termasuk biaya platform">{r.includes_platform_fee ? "Ya" : "Tidak"}</DetailRow>
-              <DetailRow label="Metode bayar">{paymentMethodLabel(r.payment_method)}</DetailRow>
-              <DetailRow label="Alasan">{r.reason}</DetailRow>
-              <DetailRow label="Diajukan">{formatTanggalJam(r.created_at)}</DetailRow>
-              {r.xendit_refund_id && (
-                <DetailRow label="Referensi gateway">
-                  <span className="break-all" translate="no">
-                    {r.xendit_refund_id}
-                  </span>
-                </DetailRow>
-              )}
-              {r.completed_at && <DetailRow label="Selesai">{formatTanggalJam(r.completed_at)}</DetailRow>}
-              {r.status === "COMPLETED" && <DetailRow label="Diselesaikan lewat">{r.completed_by ? "Transfer manual admin" : "Gateway"}</DetailRow>}
-              {r.completion_note && <DetailRow label="Catatan transfer">{r.completion_note}</DetailRow>}
-            </dl>
-            {r.status === "REQUESTED" && actions.canSync && (
-              <p className="mt-4 text-sm text-muted-foreground">
-                Permintaan ke gateway belum tercatat. Periksa status dulu; kalau belum ada, permintaannya dikirim ulang dengan kunci yang sama,
-                jadi uang tidak kembali dua kali.
-              </p>
-            )}
-            {completing && (
-              <div className="mt-6">
-                <ReasonField
-                  inputRef={noteRef}
-                  label="Catatan transfer"
-                  value={note}
-                  onChange={(v) => {
-                    setNote(v)
-                    if (noteErr && !noteError(v)) setNoteErr(null)
-                  }}
-                  error={noteErr}
-                  disabled={busy}
-                  hint="Misalnya bank, nomor referensi, dan tanggal transfer. Disimpan sebagai bukti, tidak dikirim ke pelanggan."
-                />
-              </div>
-            )}
+      <AdminDetailDialog
+        open={refund !== null}
+        onClose={close}
+        busy={busy}
+        title={
+          <>
+            Pengembalian dana{" "}
+            <span className="tabular-nums" translate="no">
+              {r.order_number}
+            </span>
+          </>
+        }
+        description={
+          <div className="flex flex-wrap items-center gap-2">
+            <EnumBadge meta={REFUND_STATUS_META[r.status]} />
+            {actions.hint && <span className="text-sm text-muted-foreground">{REFUND_HINT_LABEL[actions.hint]}</span>}
           </div>
-          {(actions.canComplete || actions.canSync) && (
-            <SheetFooter className="border-t border-border sm:flex-row sm:justify-end">
-              {actions.canSync && (
-                <Button variant="outline" size="sm" loading={sync.isPending} disabled={busy} onClick={() => void checkStatus()}>
-                  {sync.isPending ? "Memeriksa…" : "Periksa status"}
-                </Button>
-              )}
-              {actions.canComplete && !completing && (
-                <Button size="sm" disabled={busy} onClick={() => setCompleting(true)}>
-                  Tandai selesai
-                </Button>
-              )}
-              {actions.canComplete && completing && (
-                <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => {
-                      setCompleting(false)
-                      setNoteErr(null)
-                    }}
-                  >
-                    Batal
-                  </Button>
-                  <Button size="sm" disabled={busy} onClick={askComplete}>
-                    Simpan dan tandai selesai
-                  </Button>
-                </>
-              )}
-            </SheetFooter>
+        }
+        footer={footer || undefined}
+      >
+        <dl className="flex flex-col gap-4">
+          <DetailRow label="Nominal dikembalikan">
+            <MoneyText amount={r.amount} className="text-base font-semibold" />
+          </DetailRow>
+          <DetailRow label="Jenis">{r.type === "FULL" ? "Penuh" : "Sebagian"}</DetailRow>
+          <DetailRow label="Termasuk biaya platform">{r.includes_platform_fee ? "Ya" : "Tidak"}</DetailRow>
+          <DetailRow label="Metode bayar">{paymentMethodLabel(r.payment_method)}</DetailRow>
+          <DetailRow label="Alasan">{r.reason}</DetailRow>
+          <DetailRow label="Diajukan">{formatTanggalJam(r.created_at)}</DetailRow>
+          {r.xendit_refund_id && (
+            <DetailRow label="Referensi gateway">
+              <span className="break-all" translate="no">
+                {r.xendit_refund_id}
+              </span>
+            </DetailRow>
           )}
-        </SheetContent>
-      </Sheet>
+          {r.completed_at && <DetailRow label="Selesai">{formatTanggalJam(r.completed_at)}</DetailRow>}
+          {r.status === "COMPLETED" && <DetailRow label="Diselesaikan lewat">{r.completed_by ? "Transfer manual admin" : "Gateway"}</DetailRow>}
+          {r.completion_note && <DetailRow label="Catatan transfer">{r.completion_note}</DetailRow>}
+        </dl>
+        {r.status === "REQUESTED" && actions.canSync && (
+          <p className="mt-4 text-sm text-muted-foreground">
+            Permintaan ke gateway belum tercatat. Periksa status dulu; kalau belum ada, permintaannya dikirim ulang dengan kunci yang sama,
+            jadi uang tidak kembali dua kali.
+          </p>
+        )}
+        {completing && (
+          <div className="mt-6">
+            <ReasonField
+              inputRef={noteRef}
+              label="Catatan transfer"
+              value={note}
+              onChange={(v) => {
+                setNote(v)
+                if (noteErr && !noteError(v)) setNoteErr(null)
+              }}
+              error={noteErr}
+              disabled={busy}
+              hint="Misalnya bank, nomor referensi, dan tanggal transfer. Disimpan sebagai bukti, tidak dikirim ke pelanggan."
+            />
+          </div>
+        )}
+      </AdminDetailDialog>
       <DecisionDialog decision={decision} onClose={() => setDecision(null)} />
     </>
   )

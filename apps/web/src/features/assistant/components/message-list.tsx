@@ -1,9 +1,10 @@
 "use client"
 
-import { ArrowDown, CircleAlert, LocateFixed, RotateCw } from "lucide-react"
+import { ArrowDown, CircleAlert } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { getErrorMessage } from "@/lib/error-messages"
 import { loginHref } from "@/lib/safe-next"
 import { cn } from "@/lib/utils"
@@ -189,6 +190,7 @@ function MessageItem({
             <SearchLink />
             <Button asChild variant="ghost">
               <Link href={loginHref(authReturn)} onClick={onAuthLeave}>
+                <ACTION_ICON.masuk aria-hidden />
                 Masuk
               </Link>
             </Button>
@@ -201,12 +203,11 @@ function MessageItem({
               {message.failure!.message}
             </p>
             {kind === "retry" ? (
-              <Button variant="ghost" onClick={() => onRetry(message.content, [message.id])}>
-                <RotateCw aria-hidden />
+              <Button icon={ACTION_ICON.ulangi} variant="ghost" onClick={() => onRetry(message.content, [message.id])}>
                 Kirim lagi
               </Button>
             ) : (
-              <Button variant="ghost" onClick={() => onEdit(message)}>
+              <Button icon={ACTION_ICON.ubah} variant="ghost" onClick={() => onEdit(message)}>
                 Ubah pesan
               </Button>
             )}
@@ -219,7 +220,7 @@ function MessageItem({
             <Button variant="ghost" loading={reloading} onClick={onReload}>
               {reloading ? "Memuat…" : "Muat jawaban"}
             </Button>
-            <Button variant="ghost" onClick={() => onRetry(message.content, [message.id])}>
+            <Button icon={ACTION_ICON.ulangi} variant="ghost" onClick={() => onRetry(message.content, [message.id])}>
               Kirim lagi
             </Button>
           </div>
@@ -234,8 +235,7 @@ function MessageItem({
     return (
       <ConversationNotice message={getErrorMessage("GEMINI_UNAVAILABLE")}>
         {question && (
-          <Button variant="outline" onClick={() => onRetry(question.content, [question.id, message.id])}>
-            <RotateCw aria-hidden />
+          <Button icon={ACTION_ICON.ulangi} variant="outline" onClick={() => onRetry(question.content, [question.id, message.id])}>
             Kirim lagi
           </Button>
         )}
@@ -252,8 +252,7 @@ function MessageItem({
       )}
       {isLast && question && needsLocation(message) && (
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" loading={locating} onClick={() => onSendWithLocation(question.content)}>
-            {!locating && <LocateFixed aria-hidden />}
+          <Button icon={ACTION_ICON.pakaiLokasi} variant="outline" loading={locating} onClick={() => onSendWithLocation(question.content)}>
             {locating ? "Membaca lokasi…" : hasPoint ? "Kirim lagi dengan lokasiku" : "Pakai lokasiku dan kirim lagi"}
           </Button>
           {scope === "account" && (
@@ -270,7 +269,10 @@ function MessageItem({
 function SearchLink({ variant = "outline" }: { variant?: "outline" | "ghost" }) {
   return (
     <Button asChild variant={variant}>
-      <Link href="/cari">Cari jasa</Link>
+      <Link href="/cari">
+              <ACTION_ICON.cari aria-hidden />
+              Cari jasa
+            </Link>
     </Button>
   )
 }

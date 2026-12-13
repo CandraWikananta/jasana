@@ -23,7 +23,8 @@ type Variant = "default" | "compact"
 const STYLE = {
   default: {
     link: "flex-col",
-    photo: "w-full",
+    // Sudut foto mengikuti kartu, karena kartu tidak lagi overflow-hidden (bayangan hover D404 tidak boleh terpotong).
+    photo: "w-full rounded-t-lg",
     body: "gap-2 p-4",
     title: "text-h3",
     distance: "flex",
@@ -31,7 +32,7 @@ const STYLE = {
   },
   compact: {
     link: "gap-3 p-3 @xl:flex-col @xl:gap-0 @xl:p-0",
-    photo: "w-28 shrink-0 self-start rounded-md @xl:w-full @xl:self-auto @xl:rounded-none",
+    photo: "w-28 shrink-0 self-start rounded-md @xl:w-full @xl:self-auto @xl:rounded-b-none @xl:rounded-t-lg",
     body: "gap-1 @xl:gap-2 @xl:p-4",
     title: "text-base @xl:text-h3",
     // DS 6.2: kartu compact hanya memuat rating dan harga.
@@ -45,7 +46,7 @@ const SIZES = {
   compact: "(min-width: 640px) 368px, 112px",
 } as const
 
-const FRAME = "overflow-hidden rounded-lg border border-border bg-card text-card-foreground"
+const FRAME = "rounded-lg border border-border bg-card text-card-foreground"
 
 /** `eager` untuk kartu di atas lipatan, supaya fotonya tidak menunggu lazy load (LCP). */
 export function ListingCard({
@@ -126,7 +127,7 @@ export function ListingCard({
 
   if (actions) {
     return (
-      <article className={FRAME}>
+      <article className={`card-lift ${FRAME}`}>
         <Link href={href} tabIndex={-1} className={`group flex outline-none ${s.link}`}>
           {body}
         </Link>
@@ -140,7 +141,7 @@ export function ListingCard({
   return (
     <Link
       href={href}
-      className={`group flex ${FRAME} outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${s.link}`}
+      className={`group card-lift flex ${FRAME} outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${s.link}`}
     >
       {body}
     </Link>

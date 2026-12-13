@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { getErrorMessage } from "@/lib/error-messages"
 import type { OrderDetail } from "@/types/api/order"
@@ -149,7 +150,7 @@ function OrderList({ area, tab }: { area: ListArea; tab: string }) {
         ))}
       </ul>
       {hasNextPage && (
-        <Button variant="outline" className="self-center" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+        <Button icon={ACTION_ICON.muatLagi} variant="outline" className="self-center" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>
           {isFetchingNextPage ? "Memuat…" : "Muat lebih banyak"}
         </Button>
       )}

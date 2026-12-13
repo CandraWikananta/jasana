@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { FormAlert } from "@/features/auth/components/form-alert"
 import { PasswordField } from "@/features/auth/components/password-input"
 import { keepFieldFocus } from "@/features/auth/keep-field-focus"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { qk } from "@/lib/query-keys"
 import { login, logout } from "@/lib/session"
 import type { Me } from "@/types/api/auth"
@@ -85,7 +86,7 @@ export function PasswordSection({ me, open, onOpenChange }: SectionProps) {
             <p className="min-w-0 text-sm text-muted-foreground">
               Kalau kata sandi diganti, perangkat lain harus masuk lagi.
             </p>
-            <Button ref={buttonRef} variant="outline" className="self-start sm:self-auto" onClick={() => onOpenChange(true)}>
+            <Button icon={ACTION_ICON.ubah} ref={buttonRef} variant="outline" className="self-start sm:self-auto" onClick={() => onOpenChange(true)}>
               Ganti kata sandi
             </Button>
           </div>
@@ -161,7 +162,7 @@ function ChangePasswordForm({
       />
       <PasswordField label="Kata sandi baru" error={errors.new_password?.message} field={register("new_password")} />
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button type="submit" size="lg" loading={isSubmitting}>
+        <Button icon={ACTION_ICON.simpan} type="submit" size="lg" loading={isSubmitting}>
           {isSubmitting ? "Menyimpan…" : "Simpan kata sandi"}
         </Button>
         <Button type="button" size="lg" variant="ghost" disabled={isSubmitting} onClick={onCancel}>

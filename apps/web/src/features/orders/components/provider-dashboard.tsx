@@ -16,6 +16,7 @@ import { useMe } from "@/features/auth/queries"
 import { PublicProfileLink } from "@/features/providers/components/public-profile-link"
 import { RegistrationSummary } from "@/features/providers/components/registration-status"
 import { useMyProvider } from "@/features/providers/queries"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { getErrorMessage } from "@/lib/error-messages"
 import { useRealtimeStatus } from "@/lib/socket"
@@ -178,7 +179,7 @@ function WalletSummary() {
     return (
       <div role="alert" className="flex flex-col items-start gap-2">
         <p className="text-sm text-muted-foreground">{getErrorMessage(wallet.error instanceof ApiError ? wallet.error.code : null)}</p>
-        <Button variant="outline" size="sm" onClick={() => void wallet.refetch()}>
+        <Button icon={ACTION_ICON.ulangi} variant="outline" size="sm" onClick={() => void wallet.refetch()}>
           Coba lagi
         </Button>
       </div>

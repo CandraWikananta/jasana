@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { FormAlert } from "@/features/auth/components/form-alert"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { getErrorMessage, UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { formatAngka } from "@/lib/format"
@@ -131,7 +132,7 @@ export function ReviewForm({
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">Ulasan tidak bisa diubah setelah dikirim.</p>
-          <Button type="submit" loading={create.isPending} className="sm:self-end">
+          <Button icon={ACTION_ICON.kirim} type="submit" loading={create.isPending} className="sm:self-end">
             {create.isPending ? "Mengirim…" : "Kirim ulasan"}
           </Button>
         </div>
@@ -271,7 +272,7 @@ function ReplyForm({ orderId, reviewId }: { orderId: string; reviewId: string })
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">Balasan tampil di halaman jasa dan tidak bisa diubah.</p>
-        <Button type="submit" variant="outline" loading={reply.isPending} className="sm:self-end">
+        <Button icon={ACTION_ICON.kirim} type="submit" variant="outline" loading={reply.isPending} className="sm:self-end">
           {reply.isPending ? "Mengirim…" : "Kirim balasan"}
         </Button>
       </div>

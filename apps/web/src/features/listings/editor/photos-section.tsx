@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { formatAngka } from "@/lib/format"
@@ -249,7 +250,7 @@ function SavedPhotos({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Kembali</AlertDialogCancel>
-            <Button variant="destructive" loading={busy} onClick={() => void confirmRemove()}>
+            <Button icon={ACTION_ICON.hapus} variant="destructive" loading={busy} onClick={() => void confirmRemove()}>
               {busy ? "Menghapus…" : "Hapus foto"}
             </Button>
           </AlertDialogFooter>

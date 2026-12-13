@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { LINK_CLASS } from "@/components/shared/link-class"
 import { Button } from "@/components/ui/button"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { qk } from "@/lib/query-keys"
@@ -146,7 +147,7 @@ export function RegisterForm() {
         />
         <PasswordField error={errors.password?.message} field={register("password")} />
 
-        <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
+        <Button icon={ACTION_ICON.daftar} type="submit" size="lg" loading={isSubmitting} className="w-full">
           {isSubmitting ? "Mendaftar…" : "Daftar"}
         </Button>
       </form>

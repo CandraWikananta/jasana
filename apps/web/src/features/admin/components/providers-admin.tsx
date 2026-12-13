@@ -9,10 +9,10 @@ import { ResetOnLeave } from "@/components/shared/reset-on-leave"
 import { EnumBadge } from "@/components/shared/status-badge"
 import { Button } from "@/components/ui/button"
 import { Pagination } from "@/components/ui/pagination"
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { errorView, pagesOf, TableSkeleton, When } from "@/features/wallet/components/wallet-tables"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { KYC_DOCUMENT_LABEL, KYC_DOCUMENT_STATUS_META, PROVIDER_TYPE_LABEL, VERIFICATION_STATUS_META } from "@/lib/enum-labels"
 import { getErrorMessage } from "@/lib/error-messages"
@@ -21,7 +21,17 @@ import { formatTanggalJam } from "@/lib/time"
 import type { ApplicationDetail } from "@/types/api/admin"
 import type { ProviderVerificationStatus } from "@/types/api/auth"
 import { useApplication, useApplications, useApproveApplication, useDecideTypeUpgrade, useRejectApplication, useTypeUpgrades } from "../queries"
-import { DecisionDialog, DetailRow, ReasonField, reasonError, StatusFilter, useQueueParams, type PendingDecision } from "./admin-shared"
+import {
+  AdminDetailDialog,
+  DecisionDialog,
+  DetailRow,
+  ReasonField,
+  reasonError,
+  StatusFilter,
+  useQueueParams,
+  useRetained,
+  type PendingDecision,
+} from "./admin-shared"
 
 const STATUSES = ["PENDING", "VERIFIED", "REJECTED", "SUSPENDED", "DRAFT"] as const satisfies readonly ProviderVerificationStatus[]
 const OPTIONS = STATUSES.map((s) => ({ value: s, label: VERIFICATION_STATUS_META[s].label }))
@@ -97,7 +107,7 @@ function ApplicationsView() {
                     <EnumBadge meta={VERIFICATION_STATUS_META[a.verification_status]} />
                   </TableCell>
                   <TableCell>
-                    <Button variant="outline" size="sm" onClick={() => setSelected(a.id)}>
+                    <Button variant="outline" size="sm" icon={ACTION_ICON.periksa} onClick={() => setSelected(a.id)}>
                       Periksa<span className="sr-only">{` pendaftaran ${nameOf(a)}`}</span>
                     </Button>
                   </TableCell>
@@ -108,7 +118,7 @@ function ApplicationsView() {
           <Pagination page={params.page} totalPages={pagesOf(data.meta?.total)} href={(p) => params.href({ page: p })} />
         </div>
       )}
-      <ProviderSheet profileId={selected} mode="application" onClose={() => setSelected(null)} />
+      <ProviderDialog profileId={selected} mode="application" onClose={() => setSelected(null)} />
     </div>
   )
 }
@@ -179,7 +189,7 @@ function TypeUpgradesView() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <Button variant="outline" size="sm" onClick={() => setSelected(r.id)}>
+                    <Button variant="outline" size="sm" icon={ACTION_ICON.periksa} onClick={() => setSelected(r.id)}>
                       Periksa<span className="sr-only">{` pengajuan ${nameOf(r)}`}</span>
                     </Button>
                   </TableCell>
@@ -190,21 +200,22 @@ function TypeUpgradesView() {
           <Pagination page={params.page} totalPages={pagesOf(data.meta?.total)} href={(p) => params.href({ page: p })} />
         </div>
       )}
-      <ProviderSheet profileId={selected} mode="type-upgrade" onClose={() => setSelected(null)} />
+      <ProviderDialog profileId={selected} mode="type-upgrade" onClose={() => setSelected(null)} />
     </div>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Sheet bersama
+// Dialog rincian bersama (usulan D403)
 // ---------------------------------------------------------------------------
 
 /**
  * Detail lewat GET /admin/provider-applications/:id, satu-satunya sumber signed URL dokumen (D80), juga untuk
  * perubahan tipe (H201). Dokumen dibuka di tab baru, tidak lewat next/image (aturan web, jebakan 13).
  */
-function ProviderSheet({ profileId, mode, onClose }: { profileId: string | null; mode: "application" | "type-upgrade"; onClose: () => void }) {
-  const detail = useApplication(profileId)
+function ProviderDialog({ profileId, mode, onClose }: { profileId: string | null; mode: "application" | "type-upgrade"; onClose: () => void }) {
+  // Id terakhir tetap dipakai selama dialog menutup, supaya isinya tidak berganti ke kerangka saat animasi keluar.
+  const detail = useApplication(useRetained(profileId))
   const approveApp = useApproveApplication()
   const rejectApp = useRejectApplication()
   const decideType = useDecideTypeUpgrade()
@@ -239,6 +250,7 @@ function ProviderSheet({ profileId, mode, onClose }: { profileId: string | null;
         </p>
       ),
       confirmLabel: upgrade ? "Setujui" : "Verifikasi",
+      icon: ACTION_ICON.setujui,
       pendingLabel: "Menyimpan…",
       run: async () => {
         if (upgrade) await decideType.mutateAsync([profile.id, null])
@@ -260,6 +272,7 @@ function ProviderSheet({ profileId, mode, onClose }: { profileId: string | null;
       title: upgrade ? "Tolak perubahan tipe?" : "Tolak pendaftaran ini?",
       description: <p>{`Alasan dikirim ke ${profile.applicant.full_name}. ${upgrade ? "Tipe usaha tetap Perorangan." : "Pemohon bisa mengunggah ulang dokumen."}`}</p>,
       confirmLabel: "Tolak",
+      icon: ACTION_ICON.tolak,
       pendingLabel: "Menolak…",
       destructive: true,
       run: async () => {
@@ -271,132 +284,134 @@ function ProviderSheet({ profileId, mode, onClose }: { profileId: string | null;
     })
   }
 
+  const footer = p && actionable && (
+    <>
+      {!rejecting ? (
+        <>
+          <Button variant="outline" size="sm" icon={ACTION_ICON.tolak} disabled={busy} onClick={() => setRejecting(true)}>
+            Tolak
+          </Button>
+          <Button size="sm" icon={ACTION_ICON.setujui} disabled={busy || !canApprove} onClick={() => askApprove(p)}>
+            {upgrade ? "Setujui" : "Verifikasi"}
+          </Button>
+        </>
+      ) : (
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              setRejecting(false)
+              setReasonErr(null)
+            }}
+          >
+            Batal
+          </Button>
+          <Button size="sm" icon={ACTION_ICON.tolak} disabled={busy} onClick={() => askReject(p)}>
+            Tolak
+          </Button>
+        </>
+      )}
+    </>
+  )
+
   return (
     <>
-      <Sheet open={profileId !== null} onOpenChange={(open) => !open && !busy && close()}>
-        <SheetContent className="w-full sm:max-w-md">
-          <SheetHeader className="pr-14">
-            <SheetTitle>{p ? nameOf(p) : upgrade ? "Pengajuan perubahan tipe" : "Pendaftaran penyedia"}</SheetTitle>
-            <SheetDescription asChild>
-              <div>{p && <EnumBadge meta={VERIFICATION_STATUS_META[p.verification_status]} />}</div>
-            </SheetDescription>
-          </SheetHeader>
-          <div className="flex flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4">
-            {detail.isPending && (
-              <div className="flex flex-col gap-3" aria-busy="true" aria-label="Memuat rincian">
-                <Skeleton className="h-5 w-40" />
-                <Skeleton className="h-16 w-full" />
-                <Skeleton className="h-16 w-full" />
-              </div>
-            )}
-            {!detail.isPending && !p && (
-              <ErrorState message={getErrorMessage(detail.error instanceof ApiError ? detail.error.code : null)} onRetry={() => void detail.refetch()} />
-            )}
-            {p && (
-              <>
-                <dl className="flex flex-col gap-4">
-                  <DetailRow label="Pemilik">{p.applicant.full_name}</DetailRow>
-                  <DetailRow label="Kontak">
-                    <span className="block">{p.applicant.email}</span>
-                    <span className="block tabular-nums">{p.applicant.phone}</span>
-                  </DetailRow>
-                  <DetailRow label="Tipe">
-                    {upgrade ? `${PROVIDER_TYPE_LABEL[p.provider_type]}, mengajukan ${PROVIDER_TYPE_LABEL.BUSINESS}` : PROVIDER_TYPE_LABEL[p.provider_type]}
-                  </DetailRow>
-                  {p.base_address && <DetailRow label="Lokasi basis">{p.base_address}</DetailRow>}
-                  <DetailRow label="Diperbarui">{formatTanggalJam(p.updated_at)}</DetailRow>
-                  {p.rejection_reason && <DetailRow label="Alasan penolakan sebelumnya">{p.rejection_reason}</DetailRow>}
-                </dl>
-
-                <section aria-labelledby="judul-dokumen" className="flex flex-col gap-2">
-                  <h3 id="judul-dokumen" className="text-sm font-semibold">
-                    {upgrade ? "Dokumen usaha" : "Dokumen"}
-                  </h3>
-                  {docs.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Belum ada dokumen.</p>
-                  ) : (
-                    <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
-                      {docs.map((d) => (
-                        <li key={d.id} className="flex items-center gap-3 px-3 py-2">
-                          <FileText aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-                          <span className="flex min-w-0 flex-1 flex-col gap-1">
-                            <span className="text-sm font-medium">{KYC_DOCUMENT_LABEL[d.document_type]}</span>
-                            <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                              <EnumBadge meta={KYC_DOCUMENT_STATUS_META[d.status]} />
-                              {formatTanggalJam(d.uploaded_at)}
-                            </span>
-                          </span>
-                          {d.signed_url ? (
-                            <Button asChild variant="ghost" size="sm">
-                              <a href={d.signed_url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
-                                Buka
-                                <ExternalLink aria-hidden />
-                                <span className="sr-only">{` ${KYC_DOCUMENT_LABEL[d.document_type]} di tab baru`}</span>
-                              </a>
-                            </Button>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">Berkas tidak bisa dibuka</span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {!upgrade && p.missing_documents.length > 0 && (
-                    <p className="text-sm font-medium text-destructive">
-                      {`Belum lengkap: ${p.missing_documents.map((t) => KYC_DOCUMENT_LABEL[t]).join(", ")}.`}
-                    </p>
-                  )}
-                </section>
-
-                {rejecting && (
-                  <ReasonField
-                    inputRef={reasonRef}
-                    value={reason}
-                    onChange={(v) => {
-                      setReason(v)
-                      if (reasonErr && !reasonError(v)) setReasonErr(null)
-                    }}
-                    error={reasonErr}
-                    disabled={busy}
-                    hint="Alasan dikirim ke pemilik lewat email dan notifikasi."
-                  />
-                )}
-              </>
-            )}
-          </div>
-          {p && actionable && (
-            <SheetFooter className="border-t border-border sm:flex-row sm:justify-end">
-              {!rejecting ? (
-                <>
-                  <Button variant="outline" size="sm" disabled={busy} onClick={() => setRejecting(true)}>
-                    Tolak
-                  </Button>
-                  <Button size="sm" disabled={busy || !canApprove} onClick={() => askApprove(p)}>
-                    {upgrade ? "Setujui" : "Verifikasi"}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => {
-                      setRejecting(false)
-                      setReasonErr(null)
-                    }}
-                  >
-                    Batal
-                  </Button>
-                  <Button size="sm" disabled={busy} onClick={() => askReject(p)}>
-                    Tolak
-                  </Button>
-                </>
-              )}
-            </SheetFooter>
+      {/* Usulan D403: rincian berisi daftar dokumen, jadi dialog lebar (672 px). */}
+      <AdminDetailDialog
+        open={profileId !== null}
+        onClose={close}
+        busy={busy}
+        size="lg"
+        title={p ? nameOf(p) : upgrade ? "Pengajuan perubahan tipe" : "Pendaftaran penyedia"}
+        description={p ? <EnumBadge meta={VERIFICATION_STATUS_META[p.verification_status]} /> : undefined}
+        footer={footer || undefined}
+      >
+        <div className="flex flex-col gap-6">
+          {detail.isPending && (
+            <div className="flex flex-col gap-3" aria-busy="true" aria-label="Memuat rincian">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
+            </div>
           )}
-        </SheetContent>
-      </Sheet>
+          {!detail.isPending && !p && (
+            <ErrorState message={getErrorMessage(detail.error instanceof ApiError ? detail.error.code : null)} onRetry={() => void detail.refetch()} />
+          )}
+          {p && (
+            <>
+              <dl className="flex flex-col gap-4">
+                <DetailRow label="Pemilik">{p.applicant.full_name}</DetailRow>
+                <DetailRow label="Kontak">
+                  <span className="block">{p.applicant.email}</span>
+                  <span className="block tabular-nums">{p.applicant.phone}</span>
+                </DetailRow>
+                <DetailRow label="Tipe">
+                  {upgrade ? `${PROVIDER_TYPE_LABEL[p.provider_type]}, mengajukan ${PROVIDER_TYPE_LABEL.BUSINESS}` : PROVIDER_TYPE_LABEL[p.provider_type]}
+                </DetailRow>
+                {p.base_address && <DetailRow label="Lokasi basis">{p.base_address}</DetailRow>}
+                <DetailRow label="Diperbarui">{formatTanggalJam(p.updated_at)}</DetailRow>
+                {p.rejection_reason && <DetailRow label="Alasan penolakan sebelumnya">{p.rejection_reason}</DetailRow>}
+              </dl>
+
+              <section aria-labelledby="judul-dokumen" className="flex flex-col gap-2">
+                <h3 id="judul-dokumen" className="text-sm font-semibold">
+                  {upgrade ? "Dokumen usaha" : "Dokumen"}
+                </h3>
+                {docs.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Belum ada dokumen.</p>
+                ) : (
+                  <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+                    {docs.map((d) => (
+                      <li key={d.id} className="flex items-center gap-3 px-3 py-2">
+                        <FileText aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+                        <span className="flex min-w-0 flex-1 flex-col gap-1">
+                          <span className="text-sm font-medium">{KYC_DOCUMENT_LABEL[d.document_type]}</span>
+                          <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                            <EnumBadge meta={KYC_DOCUMENT_STATUS_META[d.status]} />
+                            {formatTanggalJam(d.uploaded_at)}
+                          </span>
+                        </span>
+                        {d.signed_url ? (
+                          <Button asChild variant="ghost" size="sm">
+                            <a href={d.signed_url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
+                              Buka
+                              <ExternalLink aria-hidden />
+                              <span className="sr-only">{` ${KYC_DOCUMENT_LABEL[d.document_type]} di tab baru`}</span>
+                            </a>
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Berkas tidak bisa dibuka</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {!upgrade && p.missing_documents.length > 0 && (
+                  <p className="text-sm font-medium text-destructive">
+                    {`Belum lengkap: ${p.missing_documents.map((t) => KYC_DOCUMENT_LABEL[t]).join(", ")}.`}
+                  </p>
+                )}
+              </section>
+
+              {rejecting && (
+                <ReasonField
+                  inputRef={reasonRef}
+                  value={reason}
+                  onChange={(v) => {
+                    setReason(v)
+                    if (reasonErr && !reasonError(v)) setReasonErr(null)
+                  }}
+                  error={reasonErr}
+                  disabled={busy}
+                  hint="Alasan dikirim ke pemilik lewat email dan notifikasi."
+                />
+              )}
+            </>
+          )}
+        </div>
+      </AdminDetailDialog>
       <DecisionDialog decision={decision} onClose={() => setDecision(null)} />
     </>
   )

@@ -14,6 +14,7 @@ import { OptionPicker } from "@/features/orders/components/option-picker"
 import { proposalHref } from "@/features/taxonomy/schemas"
 import { estimateOrderPrice, initialSelection, orderableOptions, type Selection } from "@/features/orders/order-form"
 import { amountOf, digitsOnly } from "@/features/wallet/withdrawal"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { formatDurasi, formatRupiah } from "@/lib/format"
@@ -132,7 +133,7 @@ export function OptionPricesSection({
           </p>
         )}
         <div className="flex flex-col sm:flex-row">
-          <Button type="submit" size="lg" loading={saving}>
+          <Button icon={ACTION_ICON.simpan} type="submit" size="lg" loading={saving}>
             {saving ? "Menyimpan…" : "Simpan harga Pilihan"}
           </Button>
         </div>

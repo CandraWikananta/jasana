@@ -11,14 +11,22 @@ import { ResetOnLeave } from "@/components/shared/reset-on-leave"
 import { EnumBadge } from "@/components/shared/status-badge"
 import { Button } from "@/components/ui/button"
 import { Pagination } from "@/components/ui/pagination"
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { errorView, pagesOf, TableSkeleton, When } from "@/features/wallet/components/wallet-tables"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { REVIEW_VISIBILITY_META } from "@/lib/enum-labels"
 import { formatTanggalJam } from "@/lib/time"
 import type { AdminReview } from "@/types/api/admin"
 import { useAdminReviews, useSetReviewVisibility } from "../queries"
-import { DecisionDialog, DetailRow, StatusFilter, useQueueParams, type PendingDecision } from "./admin-shared"
+import {
+  AdminDetailDialog,
+  DecisionDialog,
+  DetailRow,
+  StatusFilter,
+  useQueueParams,
+  useRetained,
+  type PendingDecision,
+} from "./admin-shared"
 
 // Nilai ?status= dalam bahasa UI, bukan true/false, supaya URL terbaca. Tanpa ?status= = semua ulasan
 // (usulan D baru W7b): moderasi berangkat dari keluhan terhadap ulasan tertentu, bukan antrean.
@@ -138,7 +146,7 @@ function ReviewsView() {
                     <EnumBadge meta={visibilityOf(r)} />
                   </TableCell>
                   <TableCell>
-                    <Button variant="outline" size="sm" onClick={() => setSelected(r)}>
+                    <Button variant="outline" size="sm" icon={ACTION_ICON.periksa} onClick={() => setSelected(r)}>
                       Periksa<span className="sr-only">{` ulasan ${r.client_name} untuk ${r.listing_title}`}</span>
                     </Button>
                   </TableCell>
@@ -149,7 +157,7 @@ function ReviewsView() {
           <Pagination page={page} totalPages={pagesOf(data.meta?.total)} href={(p) => href({ page: p })} />
         </div>
       )}
-      <ReviewSheet
+      <ReviewDialog
         review={selected}
         onChange={setSelected}
         filtered={selected !== null && selected.listing_id === listingId}
@@ -162,8 +170,8 @@ function ReviewsView() {
   )
 }
 
-function ReviewSheet({
-  review: r,
+function ReviewDialog({
+  review,
   onChange,
   filtered,
   onFilterListing,
@@ -176,8 +184,9 @@ function ReviewSheet({
 }) {
   const setVisibility = useSetReviewVisibility()
   const [decision, setDecision] = useState<PendingDecision | null>(null)
+  const r = useRetained(review)
 
-  if (!r) return <Sheet open={false} />
+  if (!r) return null
   const busy = setVisibility.isPending
 
   const ask = () =>
@@ -192,6 +201,7 @@ function ReviewSheet({
               </>
             ),
             confirmLabel: "Sembunyikan",
+            icon: ACTION_ICON.sembunyikan,
             pendingLabel: "Menyembunyikan…",
             destructive: true,
             run: async () => {
@@ -203,6 +213,7 @@ function ReviewSheet({
             title: "Tampilkan ulasan ini?",
             description: <p>Ulasan ini tampil lagi di halaman jasa dan dihitung kembali di rating.</p>,
             confirmLabel: "Tampilkan",
+            icon: ACTION_ICON.tampilkan,
             pendingLabel: "Menampilkan…",
             run: async () => {
               onChange(await setVisibility.mutateAsync([r.id, true]))
@@ -213,66 +224,69 @@ function ReviewSheet({
 
   return (
     <>
-      <Sheet open onOpenChange={(open) => !open && !busy && onChange(null)}>
-        <SheetContent className="w-full sm:max-w-md">
-          <SheetHeader className="pr-14">
-            <SheetTitle>{`Ulasan untuk ${r.listing_title}`}</SheetTitle>
-            <SheetDescription asChild>
-              <div>
-                <EnumBadge meta={visibilityOf(r)} />
-              </div>
-            </SheetDescription>
-          </SheetHeader>
-          <div className="flex-1 overflow-y-auto overscroll-contain px-4">
-            <dl className="flex flex-col gap-4">
-              <DetailRow label="Rating">
-                <RatingStars rating={r.rating} />
-              </DetailRow>
-              <DetailRow label="Komentar">
-                {r.comment ? (
-                  <span className="block font-normal whitespace-pre-line">{r.comment}</span>
-                ) : (
-                  <span className="font-normal text-muted-foreground">Tanpa komentar</span>
-                )}
-              </DetailRow>
-              <DetailRow label="Pelanggan">{r.client_name}</DetailRow>
-              <DetailRow label="Nomor pesanan">
-                <span className="tabular-nums" translate="no">
-                  {r.order_number}
-                </span>
-              </DetailRow>
-              <DetailRow label="Dikirim">{formatTanggalJam(r.created_at)}</DetailRow>
-            </dl>
-            {!filtered && (
-              <Button variant="outline" size="sm" className="mt-4" disabled={busy} onClick={() => onFilterListing(r.listing_id)}>
-                Hanya ulasan jasa ini
-              </Button>
-            )}
-            <section aria-labelledby="balasan-penyedia" className="mt-6 flex flex-col gap-1 rounded-md bg-muted p-3">
-              <h3 id="balasan-penyedia" className="text-sm font-semibold">
-                Balasan penyedia
-                {r.provider_replied_at && <span className="font-normal text-muted-foreground">{` · ${formatTanggalJam(r.provider_replied_at)}`}</span>}
-              </h3>
-              {r.provider_reply ? (
-                <p className="text-sm break-words whitespace-pre-line">{r.provider_reply}</p>
-              ) : (
-                <p className="text-sm text-muted-foreground">Belum dibalas.</p>
-              )}
-            </section>
-          </div>
-          <SheetFooter className="border-t border-border sm:flex-row sm:justify-end">
+      <AdminDetailDialog
+        open={review !== null}
+        onClose={() => onChange(null)}
+        busy={busy}
+        title={`Ulasan untuk ${r.listing_title}`}
+        description={<EnumBadge meta={visibilityOf(r)} />}
+        footer={
+          <>
             {r.is_visible ? (
-              <Button variant="outline" size="sm" disabled={busy} onClick={ask}>
+              <Button variant="outline" size="sm" icon={ACTION_ICON.sembunyikan} disabled={busy} onClick={ask}>
                 Sembunyikan
               </Button>
             ) : (
-              <Button size="sm" disabled={busy} onClick={ask}>
+              <Button size="sm" icon={ACTION_ICON.tampilkan} disabled={busy} onClick={ask}>
                 Tampilkan
               </Button>
             )}
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+          </>
+        }
+      >
+        <dl className="flex flex-col gap-4">
+          <DetailRow label="Rating">
+            <RatingStars rating={r.rating} />
+          </DetailRow>
+          <DetailRow label="Komentar">
+            {r.comment ? (
+              <span className="block font-normal whitespace-pre-line">{r.comment}</span>
+            ) : (
+              <span className="font-normal text-muted-foreground">Tanpa komentar</span>
+            )}
+          </DetailRow>
+          <DetailRow label="Pelanggan">{r.client_name}</DetailRow>
+          <DetailRow label="Nomor pesanan">
+            <span className="tabular-nums" translate="no">
+              {r.order_number}
+            </span>
+          </DetailRow>
+          <DetailRow label="Dikirim">{formatTanggalJam(r.created_at)}</DetailRow>
+        </dl>
+        {!filtered && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-4"
+            icon={ACTION_ICON.saring}
+            disabled={busy}
+            onClick={() => onFilterListing(r.listing_id)}
+          >
+            Hanya ulasan jasa ini
+          </Button>
+        )}
+        <section aria-labelledby="balasan-penyedia" className="mt-6 flex flex-col gap-1 rounded-md bg-muted p-3">
+          <h3 id="balasan-penyedia" className="text-sm font-semibold">
+            Balasan penyedia
+            {r.provider_replied_at && <span className="font-normal text-muted-foreground">{` · ${formatTanggalJam(r.provider_replied_at)}`}</span>}
+          </h3>
+          {r.provider_reply ? (
+            <p className="text-sm break-words whitespace-pre-line">{r.provider_reply}</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">Belum dibalas.</p>
+          )}
+        </section>
+      </AdminDetailDialog>
       <DecisionDialog decision={decision} onClose={() => setDecision(null)} />
     </>
   )

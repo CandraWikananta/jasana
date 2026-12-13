@@ -1,9 +1,10 @@
 "use client"
 
-import { LockKeyhole, RotateCw, ShieldAlert, TimerOff } from "lucide-react"
+import { LockKeyhole, ShieldAlert, TimerOff } from "lucide-react"
 import { Countdown } from "@/components/shared/countdown"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { formatJam } from "@/lib/time"
 import type { VerificationCodeDto } from "@/types/api/order"
 
@@ -44,8 +45,7 @@ export function VerificationCodeDisplay({
         failed && (
           <div role="alert" className="flex flex-col items-start gap-3 text-sm">
             <p className="text-muted-foreground">Kode verifikasi gagal dimuat.</p>
-            <Button variant="outline" onClick={onRetry}>
-              <RotateCw aria-hidden />
+            <Button icon={ACTION_ICON.ulangi} variant="outline" onClick={onRetry}>
               Coba lagi
             </Button>
           </div>

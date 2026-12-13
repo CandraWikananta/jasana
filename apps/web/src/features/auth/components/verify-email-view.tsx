@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { getErrorMessage, retryAfterMessage, UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import { qk } from "@/lib/query-keys"
@@ -136,12 +137,15 @@ function LinkErrorRecovery({
         </FormAlert>
       )}
       {signedIn ? (
-        <Button size="lg" className="w-full" loading={resend.isPending} onClick={() => resend.mutate()}>
+        <Button icon={ACTION_ICON.kirimEmail} size="lg" className="w-full" loading={resend.isPending} onClick={() => resend.mutate()}>
           {resend.isPending ? "Mengirim…" : "Kirim ulang email verifikasi"}
         </Button>
       ) : (
         <Button asChild size="lg" className="w-full">
-          <Link href="/masuk">Masuk</Link>
+          <Link href="/masuk">
+            <ACTION_ICON.masuk aria-hidden />
+            Masuk
+          </Link>
         </Button>
       )}
     </div>

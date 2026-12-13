@@ -1,6 +1,5 @@
 "use client"
 
-import { ArrowDownToLine } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useId, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -11,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { usePublicSettings } from "@/features/settings/queries"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-client"
 import { getErrorMessage } from "@/lib/error-messages"
 import { formatRupiah } from "@/lib/format"
@@ -171,7 +171,7 @@ function WithdrawAction({
     return (
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <p className="text-sm text-destructive">Ketentuan pencairan belum termuat.</p>
-        <Button variant="outline" size="sm" onClick={onRetry}>
+        <Button icon={ACTION_ICON.ulangi} variant="outline" size="sm" onClick={onRetry}>
           Coba lagi
         </Button>
       </div>
@@ -180,14 +180,13 @@ function WithdrawAction({
   const allowed = settings ? canWithdraw({ ...settings, balance_available: wallet.balance_available }) : false
   return (
     <div className="mt-2 flex flex-col items-start gap-2">
-      <Button
+      <Button icon={ACTION_ICON.tarikSaldo}
         ref={buttonRef}
         loading={!settings}
         disabled={!allowed}
         aria-describedby={settings && !allowed ? reasonId : undefined}
         onClick={onOpen}
       >
-        <ArrowDownToLine aria-hidden />
         Tarik saldo
       </Button>
       {settings && !allowed && (

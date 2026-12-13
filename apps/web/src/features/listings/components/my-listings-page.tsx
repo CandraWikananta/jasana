@@ -1,6 +1,6 @@
 "use client"
 
-import { Briefcase, ChevronRight, Plus } from "lucide-react"
+import { Briefcase, ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -12,6 +12,7 @@ import { Pagination } from "@/components/ui/pagination"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { errorView, TableSkeleton } from "@/features/wallet/components/wallet-tables"
+import { ACTION_ICON } from "@/lib/action-icons"
 import { LISTING_STATUS_META, PRICE_UNIT_SUFFIX } from "@/lib/enum-labels"
 import { formatRupiah } from "@/lib/format"
 import type { ListingStatus } from "@/types/api/enums"
@@ -58,7 +59,7 @@ export function MyListingsPage() {
         <h1 className="text-h1 font-bold text-balance">Jasa saya</h1>
         <Button asChild>
           <Link href="/usaha/jasa/baru">
-            <Plus aria-hidden />
+            <ACTION_ICON.tambah aria-hidden />
             Buat jasa
           </Link>
         </Button>
@@ -98,7 +99,10 @@ function ListingsTable({ tab, page, href }: { tab: Tab; page: number; href: (pag
         className="rounded-lg border border-dashed border-border"
         action={
           <Button asChild>
-            <Link href="/usaha/jasa/baru">Buat jasa pertamamu</Link>
+            <Link href="/usaha/jasa/baru">
+              <ACTION_ICON.tambah aria-hidden />
+              Buat jasa pertamamu
+            </Link>
           </Button>
         }
       />
