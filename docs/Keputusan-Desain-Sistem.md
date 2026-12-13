@@ -4,9 +4,9 @@
 **Nama sistem:** Jasana
 **Penyusun:** I Nyoman Gede Candra Wikananta (2305551065)
 **Bidang Keahlian:** Sistem Informasi, Teknologi Informasi, Universitas Udayana
-**Versi:** 2.77
-**Terakhir diperbarui:** 13 Desember 2026 (versi 2.77)
-**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.26 (D241 sampai D413); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung), dan W5 (pesanan sisi usaha, area pekerja, alur lapangan, termasuk uji check-in di iPhone lewat HTTPS), W6 (saldo dan pencairan), W7 (area admin lengkap), dan W4 (pendaftaran penyedia, profil usaha, naik tipe, editor jasa, kelola pekerja, usulan taksonomi). Seluruh fase fitur frontend selesai, begitu juga W9a (pusat notifikasi dan antrean pengembalian dana admin) W9b (pengamanan pra-UAT), W9c1 (perapian hutang kecil), revisi desain R1 (komponen dasar), dan R2 (beranda). Berikutnya perbaikan H259 di `main`, revisi desain R3 (admin), W9c2, W9d, lalu stress test k6 dan UAT
+**Versi:** 2.78
+**Terakhir diperbarui:** 13 Desember 2026 (versi 2.78)
+**Tahap saat ini:** Implementasi backend Fase 0 sampai Fase 10 selesai, data simulasi sudah terisi di Supabase dev. Frontend dibangun ulang di lapisan visual di branch `feat/frontend-v2` dengan Design System v2.26 (D241 sampai D413); logika W0 dan W2 dipertahankan, versi lama diarsipkan di tag `frontend-v1`. Selesai: W0, W1, W2 (lingkup demo), W8, W3 (pemesanan sisi pelanggan, termasuk uji Xendit sandbox ujung ke ujung), dan W5 (pesanan sisi usaha, area pekerja, alur lapangan, termasuk uji check-in di iPhone lewat HTTPS), W6 (saldo dan pencairan), W7 (area admin lengkap), dan W4 (pendaftaran penyedia, profil usaha, naik tipe, editor jasa, kelola pekerja, usulan taksonomi). Seluruh fase fitur frontend selesai, begitu juga W9a (pusat notifikasi dan antrean pengembalian dana admin) W9b (pengamanan pra-UAT), W9c1 (perapian hutang kecil), revisi desain R1 (komponen dasar), dan R2 (beranda); galat koneksi paralel H259 sudah diperbaiki (D414). Berikutnya revisi desain R3 (admin), W9c2, W9d, lalu stress test k6 dan UAT
 
 ---
 
@@ -92,7 +92,12 @@
 | Perapian hutang kecil W9c1 (D388 sampai D400) | 13 | 0 |
 | Revisi desain R1, komponen dasar (D401 sampai D407) | 7 | 0 |
 | Revisi desain R2, beranda (D408 sampai D413) | 6 | 0 |
+| Koneksi basis data (D414) | 1 | 0 |
 | Keputusan terbuka tanpa nomor D (Bagian 7) | | 0 |
+
+**Perubahan pada versi 2.78:**
+
+1. Perbaikan H259: batas kumpulan koneksi Prisma ke pooler Supabase (D414, Bagian 4BS). H259 ditutup. PRD Backend 2.43
 
 **Perubahan pada versi 2.77:**
 
@@ -2815,6 +2820,16 @@ Dari revisi desain R2, 13 Desember 2026. Acuan visualnya mockup yang disetujui p
 
 ---
 
+## 4BS. Keputusan Versi 2.78 (D414): Batas Kumpulan Koneksi ke Pooler Supabase
+
+Dari pemeriksaan H259, 13 Desember 2026. Galat aslinya di log API: `FATAL: (EMAXCONNSESSION) max clients reached in session mode - max clients are limited to pool_size: 15`, muncul di `listing-search.service.ts` saat beberapa `GET /listings` datang bersamaan. Penyebabnya, `DATABASE_URL` memakai pooler Supabase mode sesi (port 5432) yang hanya menerima 15 klien, sedangkan ukuran bawaan kumpulan koneksi Prisma dihitung dari jumlah inti CPU (inti × 2 + 1) dan bisa melebihi 15. Setelah perbaikan, enam permintaan paralel diulang tujuh kali dan seluruhnya 200.
+
+| # | Keputusan | Alasan |
+|---|---|---|
+| D414 | **`DATABASE_URL` diberi `connection_limit=8&pool_timeout=20`.** Kumpulan koneksi Prisma dibatasi 8, di bawah batas 15 klien pooler mode sesi; permintaan yang berlebih mengantre paling lama 20 detik, bukan ditolak. Tetap memakai pooler mode sesi, bukan mode transaksi port 6543 | Perbaikan tanpa mengubah kode dan paling aman menjelang UAT. Sisa slot pooler disediakan untuk Prisma Studio, migrasi, dan skrip seed. Mode transaksi bisa menampung lebih banyak klien, tetapi menuntut `pgbouncer=true` dan perubahan perilaku koneksi yang belum diuji. **Batas 8 koneksi menjadi salah satu faktor kapasitas yang dilaporkan di stress test k6**: di beban tinggi waktu respons naik karena antrean koneksi, bukan galat |
+
+---
+
 ## 5. Alur Sistem End-to-End
 
 ### 5.1 Onboarding
@@ -3599,7 +3614,7 @@ Kolom akses **W** adalah pekerja aktif, yaitu user yang punya baris `provider_wo
 - [ ] **H256** Tautan bergaya tombol yang bukan aksi (Lanjut, Lihat profil, Kembali ke…) sengaja tanpa ikon (D402). Perlu ditegaskan di Design System 5 supaya tidak ditambah setengah-setengah **(baru, R1)**
 - [ ] **H257** "Pakai lokasiku" di beranda belum menawarkan alamat utama bagi pengguna yang sudah masuk (butuh satu permintaan tambahan per kunjungan dan label tombol yang berubah setelah dimuat) **(baru, R2)**
 - [ ] **H258** Cache beranda (D413) tersimpan di memori per proses Next: jasa atau kategori yang baru dinonaktifkan bisa tetap tampil sampai 5 menit, dan deploy dengan beberapa instance tidak berbagi cache **(baru, R2)**
-- [ ] **H259** **Prioritas, sebelum stress test dan UAT.** Beberapa `GET /listings` yang dikirim bersamaan ke API kadang dijawab 500 `INTERNAL_ERROR` (2 dari 5 putaran saat uji cache R2, kategori berbeda-beda), sedangkan permintaan berurutan selalu 200. Dugaan awal berkaitan dengan koneksi Prisma ke pooler Supabase (`DATABASE_URL` memakai pooler mode sesi di port 5432), misalnya batas klien pooler atau prepared statement; galat aslinya perlu dibaca dari log API sebelum diperbaiki. Berdampak ke `/cari` saat banyak pengunjung serentak dan ke bagian kategori beranda. Dikerjakan di `main` **(baru, R2)**
+- [x] **H259** **(ditutup 13 Desember 2026, D414: galatnya EMAXCONNSESSION, batas 15 klien pooler mode sesi)** **Prioritas, sebelum stress test dan UAT.** Beberapa `GET /listings` yang dikirim bersamaan ke API kadang dijawab 500 `INTERNAL_ERROR` (2 dari 5 putaran saat uji cache R2, kategori berbeda-beda), sedangkan permintaan berurutan selalu 200. Dugaan awal berkaitan dengan koneksi Prisma ke pooler Supabase (`DATABASE_URL` memakai pooler mode sesi di port 5432), misalnya batas klien pooler atau prepared statement; galat aslinya perlu dibaca dari log API sebelum diperbaiki. Berdampak ke `/cari` saat banyak pengunjung serentak dan ke bagian kategori beranda. Dikerjakan di `main` **(baru, R2)**
 - [ ] **H260** CSS module belum bisa dipakai di `apps/web`, karena aturan `turbopack.rules["*.css"]` di `next.config` memperlakukan `.module.css` sebagai CSS global. Ilustrasi hero memakai CSS biasa berawalan kelas `hero-ill-`. Data `CATEGORIES` di `dev/ds/data.ts` juga kini tidak dipakai **(baru, R2)**
 - [ ] **H82** Admin fee withdrawal berupa nilai flat yang mengikuti perkiraan biaya payout Xendit **(baru, D84)**. Untuk nominal di atas Rp250.000 biaya sebenarnya sedikit lebih besar dan selisihnya ditanggung platform
 
@@ -3637,7 +3652,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 
 ## 11. Langkah Berikutnya
 
-1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.26 (D241 sampai D413). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304), W5 selesai: W5a pesanan sisi usaha (D305 sampai D314), W5b area pekerja (D315 sampai D322), W5c alur lapangan (D323 sampai D330). W6 saldo dan pencairan selesai (D331 sampai D334). W7 area admin selesai: W7a antrean keputusan (D335 sampai D341) dan W7b pengelolaan platform (D342 sampai D348). W4a pendaftaran penyedia, profil usaha, dan naik tipe selesai (D349 sampai D355). W4b editor jasa selesai (D356 sampai D364). W4c kelola pekerja, lamaran, dan usulan taksonomi selesai (D365 sampai D368), sehingga seluruh fase fitur frontend selesai; selesaikan dua pencairan DISBURSING di jendela Xendit berikutnya (H207). Sebelum demo, jalankan `npm run sim:online`; kalau script sempat mati paksa, jalankan `--pulihkan`. W9a pusat notifikasi dan antrean pengembalian dana selesai (D369 sampai D375), W9b pengamanan pra-UAT selesai (D376 sampai D387; `.env` wajib memuat `RATE_LIMIT_PROFILE=standard`), W9c1 perapian hutang kecil selesai (D388 sampai D400). Revisi desain R1 komponen dasar selesai (D401 sampai D407), R2 beranda selesai (D408 sampai D413). Urutan berikutnya: perbaikan H259 di `main` (GET /listings paralel kadang 500), revisi desain R3 (admin), lalu W9c2 (audit empat state, aksesibilitas, responsif, dan hutang kecil), W9d (gladi skenario UAT), lalu stress test k6 dan UAT. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
+1. Frontend di branch `feat/frontend-v2` (versi lama di tag `frontend-v1`): W0 dan W2 selesai dan dipindah ke Design System v2.26 (D241 sampai D413). W1 selesai (W1a autentikasi, W1b akun, W1c alamat dengan peta). W8 (Asisten) selesai. W3 selesai (W3a sampai W3d, termasuk uji Xendit sandbox ujung ke ujung). Persiapan W5 di `main` selesai (D299 sampai D304), W5 selesai: W5a pesanan sisi usaha (D305 sampai D314), W5b area pekerja (D315 sampai D322), W5c alur lapangan (D323 sampai D330). W6 saldo dan pencairan selesai (D331 sampai D334). W7 area admin selesai: W7a antrean keputusan (D335 sampai D341) dan W7b pengelolaan platform (D342 sampai D348). W4a pendaftaran penyedia, profil usaha, dan naik tipe selesai (D349 sampai D355). W4b editor jasa selesai (D356 sampai D364). W4c kelola pekerja, lamaran, dan usulan taksonomi selesai (D365 sampai D368), sehingga seluruh fase fitur frontend selesai; selesaikan dua pencairan DISBURSING di jendela Xendit berikutnya (H207). Sebelum demo, jalankan `npm run sim:online`; kalau script sempat mati paksa, jalankan `--pulihkan`. W9a pusat notifikasi dan antrean pengembalian dana selesai (D369 sampai D375), W9b pengamanan pra-UAT selesai (D376 sampai D387; `.env` wajib memuat `RATE_LIMIT_PROFILE=standard`), W9c1 perapian hutang kecil selesai (D388 sampai D400). Revisi desain R1 komponen dasar selesai (D401 sampai D407), R2 beranda selesai (D408 sampai D413). `DATABASE_URL` wajib memuat `connection_limit=8&pool_timeout=20` (D414). Urutan berikutnya: revisi desain R3 (admin), lalu W9c2 (audit empat state, aksesibilitas, responsif, dan hutang kecil), W9d (gladi skenario UAT), lalu stress test k6 dan UAT. Sebelum W5, kerjakan H92, H141, dan H150 di `main`. Hutang backend lain di `main`: H124, H125, H140, H142, H143, H145 sampai H148
 2. Fase 9 selesai 17 November 2026 setelah evaluasi tiga run (Bagian 4AB dan 4AG). Fase 10 selesai 17 November 2026 (1.004 test lulus, D177 sampai D203), dengan uji sandbox 10a dan 10b lulus dan uji sandbox 10c dijalankan penyusun. Paralel: penyusun menyusun dataset 30 sampai 50 skenario berlabel (H15, D153) dan mencatat model serta batas kuota project Gemini di AI Studio
 3. Selesai: Fase 8 (15 November 2026, 751 test lulus, D131 sampai D150) beserta uji sandbox payout dan refund. Uji sandbox refund PARTIAL hasil putusan sengketa lulus. Sebelumnya Fase 7 (11 November 2026, 627 test lulus) beserta uji sandbox Xendit sungguhan (12 November 2026), sebelumnya audit hutang teknis (9 November 2026) dan sesi perapian (10 November 2026)
 4. Selesai: data simulasi Bali di Supabase dev (D204 sampai D209)
@@ -3729,6 +3744,7 @@ Sumber: dokumentasi Xendit Payout Webhook Notification dan Handling Webhooks.
 | 2.75 | 9 Desember 2026 | Perapian hutang kecil W9c1: 404 sungguhan lewat proxy (D388), header sesi tertunda (D389), Back di editor jasa (D390), koreksi halaman (D391), Select jadwal (D392), toast di atas sheet HP (D393), durasi dobel (D394), tombol simpan profil (D395), lencana pelamar (D396), rekening dari pencairan terakhir (D397), filter ulasan per jasa (D398), usulkan pilihan Spesifikasi (D399), balas ulasan di area usaha (D400). Sembilan belas hutang ditutup, H247 sampai H252 baru. Design System v2.24 |
 | 2.76 | 13 Desember 2026 | Revisi desain R1, komponen dasar: tab netral (D401), ikon di tombol aksi (D402), rincian admin di Dialog (D403), hover kartu (D404), tekan tombol (D405), muncul saat digulir di halaman publik (D406), galat lokasi check-in sebagai toast (D407). H253 sampai H256 baru. Design System v2.25 |
 | 2.77 | 13 Desember 2026 | Revisi desain R2, beranda: hero "Rute ke tempatmu" (D408), kartu pencarian (D409), ilustrasi kartu pesanan (D410), kartu Asisten (D411), jasa per kategori (D412), cache bersama data beranda (D413). H251 gugur, H253 sebagian, H257 sampai H260 baru. Mockup acuan di `docs/mockup/`. Design System v2.26 |
+| 2.78 | 13 Desember 2026 | Perbaikan H259: `DATABASE_URL` diberi `connection_limit=8&pool_timeout=20` supaya kumpulan koneksi Prisma tidak melebihi batas 15 klien pooler Supabase mode sesi (D414). PRD Backend 2.43 |
 
 ---
 
