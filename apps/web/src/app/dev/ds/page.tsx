@@ -82,7 +82,7 @@ export default function DevDsPage() {
           </p>
         </header>
 
-        <Section id="hero" n={1} title="Hero beranda" desc="Judul berisi fakta (D249). Satu tombol primary per tampilan (P2). Chip kategori radius 10 px, aktif pucat dengan ikon Check.">
+        <Section id="hero" n={1} title="Hero beranda" desc="Revisi R2: judul berisi fakta (D249) dengan sorotan pucat, satu tombol primary per tampilan (P2), sakelar mode bergaya tab netral (D401), dan kartu Asisten dengan contoh pertanyaan radius 10 px.">
           <div className="@container rounded-xl border border-border bg-card px-4 py-4 md:px-6">
             <HeroSearch />
           </div>

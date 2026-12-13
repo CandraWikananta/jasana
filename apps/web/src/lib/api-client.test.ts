@@ -188,6 +188,15 @@ describe("apiFetch dari server: X-Forwarded-For pengunjung", () => {
     expect(warn).toHaveBeenCalledTimes(1)
   })
 
+  it("usulan D413: fetch cache bersama (shared) tidak diperingatkan dan opsinya tidak ikut ke fetch", async () => {
+    vi.stubEnv("NODE_ENV", "development")
+    await apiFetch("/categories", { shared: true })
+    expect(warn).not.toHaveBeenCalled()
+    const [, init] = fetchMock.mock.calls[0]!
+    expect(init as RequestInit & { shared?: boolean }).not.toHaveProperty("shared")
+    expect(new Headers((init as RequestInit).headers).has("x-forwarded-for")).toBe(false)
+  })
+
   it("di browser tidak pernah diperingatkan: browser memanggil API langsung dengan IP-nya sendiri", async () => {
     vi.stubEnv("NODE_ENV", "development")
     installBrowser("")

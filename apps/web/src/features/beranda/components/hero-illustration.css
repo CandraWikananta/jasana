@@ -1,0 +1,289 @@
+/*
+  Usulan D410: animasi ilustrasi kartu pesanan beranda. Satu jam 10 detik untuk semua bagian, hanya transform,
+  opacity, dan stroke-dashoffset (DS 12), sehingga tidak ada layout atau paint besar per frame.
+    0–15 %   pesanan diterima
+    15–55 %  rute tergambar dan pekerja bergerak dengan kecepatan sama (persentase sudut sebanding panjang ruas)
+    56–74 %  pekerja tiba
+    75–96 %  pekerjaan selesai, lalu kembali ke awal
+  Gaya tanpa animasi = keadaan "Pekerja tiba". prefers-reduced-motion mematikan seluruh animasi, jadi ilustrasi
+  diam di keadaan itu. Di luar layar seluruh animasi dijeda bersama (IllustrationMotion), jamnya tetap seirama.
+  Warna hanya lewat token CSS Design System.
+  CSS biasa berawalan hero-ill-, bukan CSS module: aturan turbopack "*.css" di next.config (loader Tailwind)
+  membuat berkas .module.css diperlakukan sebagai CSS global, sehingga impor modulnya kosong.
+*/
+
+.hero-ill-root[data-paused] * {
+  animation-play-state: paused;
+}
+
+.hero-ill-route {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: hero-ill-route 10s linear infinite;
+}
+
+/* Titik pekerja digambar di (0,0) dan dipindah dengan translate (satuan pengguna SVG). */
+.hero-ill-worker-full {
+  transform: translate(450px, 90px);
+  animation: hero-ill-worker-full 10s linear infinite;
+}
+.hero-ill-worker-compact {
+  transform: translate(290px, 40px);
+  animation: hero-ill-worker-compact 10s linear infinite;
+}
+
+.hero-ill-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: hero-ill-ring 1.8s ease-out infinite;
+}
+
+.hero-ill-status1,
+.hero-ill-status2,
+.hero-ill-status4 {
+  opacity: 0;
+}
+.hero-ill-status3 {
+  opacity: 1;
+}
+.hero-ill-status1 {
+  animation: hero-ill-status1 10s linear infinite;
+}
+.hero-ill-status2 {
+  animation: hero-ill-status2 10s linear infinite;
+}
+.hero-ill-status3 {
+  animation: hero-ill-status3 10s linear infinite;
+}
+.hero-ill-status4 {
+  animation: hero-ill-status4 10s linear infinite;
+}
+
+/* Lapisan isi langkah stepper di atas batang abu: yang dianimasikan opacity, bukan background. */
+.hero-ill-step3,
+.hero-ill-step4 {
+  opacity: 1;
+}
+.hero-ill-step5 {
+  opacity: 0;
+}
+.hero-ill-step3 {
+  animation: hero-ill-step3 10s linear infinite;
+}
+.hero-ill-step4 {
+  animation: hero-ill-step4 10s linear infinite;
+}
+.hero-ill-step5 {
+  animation: hero-ill-step5 10s linear infinite;
+}
+
+@keyframes hero-ill-route {
+  0%,
+  15% {
+    stroke-dashoffset: 100;
+  }
+  55%,
+  96% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 100;
+  }
+}
+
+/* Rute penuh: 60,250 → 140,250 → 140,170 → 380,170 → 380,90 → 450,90 (ruas 80, 80, 240, 80, 70). */
+@keyframes hero-ill-worker-full {
+  0% {
+    transform: translate(60px, 250px);
+    opacity: 0;
+  }
+  3%,
+  15% {
+    transform: translate(60px, 250px);
+    opacity: 1;
+  }
+  20.82% {
+    transform: translate(140px, 250px);
+  }
+  26.64% {
+    transform: translate(140px, 170px);
+  }
+  44.09% {
+    transform: translate(380px, 170px);
+  }
+  49.91% {
+    transform: translate(380px, 90px);
+  }
+  55%,
+  96% {
+    transform: translate(450px, 90px);
+    opacity: 1;
+  }
+  99% {
+    transform: translate(450px, 90px);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(60px, 250px);
+    opacity: 0;
+  }
+}
+
+/* Rute ringkas: 24,150 → 96,150 → 96,96 → 236,96 → 236,40 → 290,40 (ruas 72, 54, 140, 56, 54). */
+@keyframes hero-ill-worker-compact {
+  0% {
+    transform: translate(24px, 150px);
+    opacity: 0;
+  }
+  3%,
+  15% {
+    transform: translate(24px, 150px);
+    opacity: 1;
+  }
+  22.66% {
+    transform: translate(96px, 150px);
+  }
+  28.4% {
+    transform: translate(96px, 96px);
+  }
+  43.3% {
+    transform: translate(236px, 96px);
+  }
+  49.26% {
+    transform: translate(236px, 40px);
+  }
+  55%,
+  96% {
+    transform: translate(290px, 40px);
+    opacity: 1;
+  }
+  99% {
+    transform: translate(290px, 40px);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(24px, 150px);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-ill-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-ill-status1 {
+  0%,
+  14% {
+    opacity: 1;
+  }
+  15%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hero-ill-status2 {
+  0%,
+  14% {
+    opacity: 0;
+  }
+  15%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hero-ill-status3 {
+  0%,
+  55% {
+    opacity: 0;
+  }
+  56%,
+  74% {
+    opacity: 1;
+  }
+  75%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hero-ill-status4 {
+  0%,
+  74% {
+    opacity: 0;
+  }
+  75%,
+  96% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes hero-ill-step3 {
+  0%,
+  14% {
+    opacity: 0;
+  }
+  15%,
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hero-ill-step4 {
+  0%,
+  55% {
+    opacity: 0;
+  }
+  56%,
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hero-ill-step5 {
+  0%,
+  74% {
+    opacity: 0;
+  }
+  75%,
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-ill-route,
+  .hero-ill-worker-full,
+  .hero-ill-worker-compact,
+  .hero-ill-ring,
+  .hero-ill-status1,
+  .hero-ill-status2,
+  .hero-ill-status3,
+  .hero-ill-status4,
+  .hero-ill-step3,
+  .hero-ill-step4,
+  .hero-ill-step5 {
+    animation: none;
+  }
+}

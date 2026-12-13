@@ -179,9 +179,9 @@ test.describe("desktop", () => {
   test("contoh di beranda dan pencarian tanpa hasil mengisi kotak tulis tanpa mengirim", async ({ page }) => {
     const mock = await mockChat(page)
     await page.goto("/")
-    await page.getByRole("link", { name: "Motor mogok di Sanur, bisa datang sore ini?" }).click()
+    await page.getByRole("link", { name: "Motor mogok, bisa datang sore ini?" }).click()
     await page.waitForURL((url) => url.pathname === "/asisten")
-    await expect(input(page)).toHaveValue("Motor mogok di Sanur, bisa datang sore ini?")
+    await expect(input(page)).toHaveValue("Motor mogok, bisa datang sore ini?")
     await expect(page).toHaveURL("/asisten")
     expect(mock.created).toBe(0)
     expect(mock.sent).toHaveLength(0)

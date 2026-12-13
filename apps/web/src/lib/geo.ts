@@ -38,17 +38,33 @@ export function haversineMeters(a: Point, b: Point): number {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
+const PRECISE: PositionOptions = { enableHighAccuracy: true, timeout: 10_000 }
+
 /**
  * Lokasi perangkat sekali baca. Ditolak, kehabisan waktu, atau tidak didukung: promise ditolak.
- * `accuracy` dalam meter dari browser, untuk `location_accuracy_m` pesanan.
+ * `accuracy` dalam meter dari browser, untuk `location_accuracy_m` pesanan. Bawaannya presisi tinggi
+ * (titik pesanan); pencarian cukup posisi kasar yang boleh dari cache perangkat (lihat `SEARCH_POSITION`).
  */
-export function getCurrentPoint(): Promise<Point & { accuracy: number }> {
+export function getCurrentPoint(options: PositionOptions = PRECISE): Promise<Point & { accuracy: number }> {
   return new Promise((resolve, reject) => {
     if (!("geolocation" in navigator)) return reject(new Error("geolocation"))
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy }),
       reject,
-      { enableHighAccuracy: true, timeout: 10_000 },
+      options,
     )
   })
+}
+
+/** Opsi GPS untuk pencarian (/cari dan beranda): cepat dan hemat baterai, posisi 5 menit terakhir boleh dipakai. */
+export const SEARCH_POSITION: PositionOptions = { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 }
+
+/**
+ * Jenis kegagalan GPS untuk pesan ke pengguna. Hanya izin ditolak (kode 1) yang butuh langkah lain (mengizinkan
+ * di pengaturan browser); posisi tidak tersedia, timeout, browser tanpa geolokasi, dan halaman non-HTTPS sama-sama
+ * "belum terbaca".
+ */
+export function geoFailureKind(err: unknown): "ditolak" | "gagal" {
+  const code = typeof err === "object" && err !== null && "code" in err ? (err as { code: unknown }).code : null
+  return code === 1 ? "ditolak" : "gagal"
 }

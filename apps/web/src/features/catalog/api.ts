@@ -1,9 +1,9 @@
-import { apiFetch } from "@/lib/api-client"
+import { apiFetch, serverInit, type ServerOrigin } from "@/lib/api-client"
 import type { Attribute, Category, Subcategory } from "@/types/api/catalog"
 
-/** `forwarded`: visitorHeaders() saat dipanggil Server Component (butir 0 W9b); client tidak mengisinya. */
-export function listCategories(forwarded?: HeadersInit) {
-  return apiFetch<Category[]>("/categories", { headers: forwarded })
+/** `origin`: visitorHeaders() (butir 0 W9b) atau "shared" untuk cache beranda (usulan D413); client tidak mengisinya. */
+export function listCategories(origin?: ServerOrigin) {
+  return apiFetch<Category[]>("/categories", serverInit(origin))
 }
 
 export function listAttributes(subcategoryId: string, forwarded?: HeadersInit) {

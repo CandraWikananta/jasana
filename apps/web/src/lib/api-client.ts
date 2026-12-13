@@ -8,7 +8,25 @@ export { ApiError } from "./api-error"
 
 export type QueryParams = Record<string, string | number | boolean | null | undefined>
 
-type ApiInit = RequestInit & { query?: QueryParams }
+type ApiInit = RequestInit & {
+  query?: QueryParams
+  /**
+   * Usulan D413: fetch untuk cache bersama ("use cache", data yang sama untuk semua pengunjung, mis. beranda).
+   * Sengaja tanpa X-Forwarded-For: header pengunjung pertama tidak boleh ikut tersimpan dan dipakai semua orang
+   * (pengecualian sadar D386). Hanya mematikan peringatan dev; tidak dikirim ke fetch.
+   */
+  shared?: boolean
+}
+
+/**
+ * Asal fetch dari Server Component: visitorHeaders() (D386) untuk data per pengunjung, atau "shared" untuk
+ * cache bersama (usulan D413). Client tidak mengisinya.
+ */
+export type ServerOrigin = HeadersInit | "shared"
+
+export function serverInit(origin: ServerOrigin | undefined): Pick<ApiInit, "headers" | "shared"> {
+  return origin === "shared" ? { shared: true } : { headers: origin }
+}
 
 const isBrowser = () => typeof window !== "undefined"
 
@@ -50,8 +68,8 @@ async function send(url: URL, init: RequestInit, bearer: string | null): Promise
  * W9b Bagian 2 butir 0: fetch dari server tanpa X-Forwarded-For membuat seluruh pengunjung berbagi satu
  * batas IP di Express. Peringatan dev saja, supaya Server Component baru tidak lupa memakai visitorHeaders().
  */
-function warnMissingVisitorHeaders(path: string, init: RequestInit): void {
-  if (isBrowser() || process.env.NODE_ENV !== "development") return
+function warnMissingVisitorHeaders(path: string, init: RequestInit, shared: boolean): void {
+  if (shared || isBrowser() || process.env.NODE_ENV !== "development") return
   if (new Headers(init.headers).has("X-Forwarded-For")) return
   console.warn(`[api-client] ${path} dipanggil dari server tanpa X-Forwarded-For. Teruskan visitorHeaders() (W9b butir 0, H128).`)
 }
@@ -68,10 +86,10 @@ async function currentBearer(): Promise<string | null> {
 
 export async function apiFetch<T>(
   path: string,
-  { query, ...init }: ApiInit = {},
+  { query, shared = false, ...init }: ApiInit = {},
 ): Promise<{ data: T; meta?: PaginationMeta }> {
   const url = buildUrl(path, query)
-  warnMissingVisitorHeaders(path, init)
+  warnMissingVisitorHeaders(path, init, shared)
 
   const bearer = await currentBearer()
   let res = await send(url, init, bearer)

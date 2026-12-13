@@ -1,5 +1,5 @@
 import { cache } from "react"
-import { apiFetch } from "@/lib/api-client"
+import { apiFetch, serverInit, type ServerOrigin } from "@/lib/api-client"
 import { ApiError } from "@/lib/api-error"
 import type {
   CreateListingBody,
@@ -15,9 +15,9 @@ import type {
 } from "@/types/api/listing"
 import type { PhotoType } from "./editor/photo-rules"
 
-/** `forwarded`: visitorHeaders() saat dipanggil Server Component (butir 0 W9b); client tidak mengisinya. */
-export function searchListings(params: SearchListingsParams, forwarded?: HeadersInit) {
-  return apiFetch<ListingCard[]>("/listings", { query: { ...params }, headers: forwarded })
+/** `origin`: visitorHeaders() (butir 0 W9b) atau "shared" untuk cache beranda (usulan D413); client tidak mengisinya. */
+export function searchListings(params: SearchListingsParams, origin?: ServerOrigin) {
+  return apiFetch<ListingCard[]>("/listings", { query: { ...params }, ...serverInit(origin) })
 }
 
 // React.cache: generateMetadata dan halaman detail memakai satu fetch per request. `forwarded` dari

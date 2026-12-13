@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { MIN_PIN_ZOOM, pickPoint } from "./geo"
+import { MIN_PIN_ZOOM, pickPoint, geoFailureKind } from "./geo"
 
 const RENON = { lat: -8.6705, lng: 115.2346 }
 
@@ -20,5 +20,16 @@ describe("pickPoint", () => {
 
   it("membulatkan ke enam desimal", () => {
     expect(pickPoint({ lat: -8.67050001234, lng: 115.234600009 }, 18, null)).toEqual(RENON)
+  })
+})
+
+describe("geoFailureKind", () => {
+  it("izin ditolak (kode 1) dibedakan dari kegagalan lain", () => {
+    expect(geoFailureKind({ code: 1, message: "denied" })).toBe("ditolak")
+    expect(geoFailureKind({ code: 2 })).toBe("gagal")
+    expect(geoFailureKind({ code: 3 })).toBe("gagal")
+    // getCurrentPoint menolak dengan Error biasa saat browser tanpa geolokasi.
+    expect(geoFailureKind(new Error("geolocation"))).toBe("gagal")
+    expect(geoFailureKind(null)).toBe("gagal")
   })
 })

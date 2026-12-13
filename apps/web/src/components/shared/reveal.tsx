@@ -3,7 +3,8 @@
 import { useCallback } from "react"
 import { cn } from "@/lib/utils"
 
-// Usulan D406: muncul saat di-scroll, khusus halaman publik (pencarian, detail jasa, profil penyedia).
+// Usulan D406: muncul saat di-scroll, khusus halaman publik (pencarian, detail jasa, profil penyedia, dan sejak R2
+// bagian jasa per kategori di beranda, usulan D412).
 // Hanya elemen yang masih di bawah layar saat dipasang yang disembunyikan, jadi isi SSR dan isi di atas
 // lipatan tidak pernah berkedip. Penanda lewat data-reveal di DOM (bukan state React): tidak ada render
 // ulang, tidak ada hydration mismatch, dan lint React 19 soal setState di efek tidak terlanggar.
