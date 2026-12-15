@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.43 |
+| Versi | 2.44 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -743,6 +743,7 @@ Query parameter `GET /listings`:
 |---|---|---|
 | `q` | string | Kata kunci pada judul dan deskripsi |
 | `category_id`, `subcategory_id` | uuid | Filter kategori |
+| `provider_id` | uuid | Jasa tayang satu penyedia, dengan aturan tayang D96 (D422) |
 | `lat`, `lng`, `radius_km` | number | Filter lokasi. `lat` dan `lng` wajib berpasangan, `radius_km` opsional dan hanya sah kalau ada lokasi (D98) |
 | `available_now` | boolean | Hanya listing yang punya pekerja idle. **Join ke `worker_listings` dan `provider_workers`**, bukan membaca kolom |
 | `booking_mode` | enum | `SCHEDULED` atau `AVAILABLE_NOW` |
@@ -1760,3 +1761,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.41 | 6 Desember 2026 | `recipient_role` di butir notifikasi dan payload `notification:new`, notifikasi ulasan merujuk pesanan (D369, D370, register v2.73) |
 | 2.42 | 7 Desember 2026 | Pembatas baru di 5.5 (D376, D377, D378), signed URL foto khusus penyedia VERIFIED dengan `content_type` dan pemeriksaan isi berkas saat dicatat (D379), env `RATE_LIMIT_PROFILE` (D380), `details[].value` dan `verification_attempts_left` (D385), `display_name` penyedia di kartu dan detail jasa (D382), `attribute_label` di usulan (D384), klaim ulang Asisten 200 (D383). Register v2.74 |
 | 2.43 | 13 Desember 2026 | Catatan koneksi pooler Supabase di 2.4: `connection_limit=8&pool_timeout=20` (D414, register v2.78) |
+| 2.44 | 15 Desember 2026 | Filter `provider_id` di `GET /listings` (D422, register v2.80) |
