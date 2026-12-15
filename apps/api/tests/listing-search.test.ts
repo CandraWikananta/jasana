@@ -12,7 +12,7 @@
  * e-KYC dan pemetaan yang sudah diuji Fase 2 dan 4.
  */
 
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import type { Express } from 'express';
@@ -234,6 +234,48 @@ describe.skipIf(!hasTestDatabase)('pencarian listing', () => {
     expect(beyond.body.meta.total).toBe(3);
   });
 
+  it('D422: provider_id hanya memuat jasa tayang penyedia itu, dengan aturan D96', async () => {
+    const provider = await newProvider();
+    const ramai = await newListing(provider, { orderCount: 9 });
+    const sepi = await newListing(provider, { orderCount: 1 });
+    await newListing(provider, { status: 'DRAFT' });
+    await newListing(provider, { status: 'SUSPENDED' });
+    await newListing(provider, { deletedAt: new Date() });
+    const inactiveSub = await newSubcategory();
+    await prisma.subcategory.update({ where: { id: inactiveSub.id }, data: { isActive: false } });
+    await newListing(provider, { subcategoryId: inactiveSub.id });
+
+    const tetangga = await newProvider();
+    const lain = await newListing(tetangga, { orderCount: 5 });
+    const suspended = await newProvider({ status: 'SUSPENDED' });
+    await newListing(suspended);
+
+    expect(await ids({ provider_id: provider.id, sort: 'popular' })).toEqual([ramai, sepi]);
+    expect(await ids({ provider_id: tetangga.id })).toEqual([lain]);
+    expect(await ids({ provider_id: suspended.id })).toEqual([]);
+    expect(await ids({ provider_id: randomUUID() })).toEqual([]);
+    expect(await ids({ sort: 'popular' })).toEqual([ramai, lain, sepi]);
+  });
+
+  it('D422: provider_id bergabung dengan kategori, paginasi, dan lokasi', async () => {
+    const provider = await newProvider({ base: east(1), radiusKm: 5 });
+    const murah = await newListing(provider, { price: 50000 });
+    const mahal = await newListing(provider, { price: 90000 });
+    const lain = await newSubcategory();
+    const beda = await newListing(provider, { subcategoryId: lain.id, attributes: {}, price: 70000 });
+    await newListing(await newProvider({ base: east(1) }), { price: 60000 });
+
+    expect(await ids({ provider_id: provider.id, category_id: lain.categoryId })).toEqual([beda]);
+
+    const page2 = await search({ provider_id: provider.id, sort: 'price_asc', limit: 2, page: 2 });
+    expect(page2.body.data.map((item: { id: string }) => item.id)).toEqual([mahal]);
+    expect(page2.body.meta).toEqual({ page: 2, limit: 2, total: 3 });
+
+    expect(await ids({ provider_id: provider.id, lat: CLIENT.lat, lng: CLIENT.lng, sort: 'price_asc' })).toEqual([murah, beda, mahal]);
+    // Di luar radius layanan 5 km: penyedia yang sama tidak menghasilkan apa pun (D98).
+    expect(await ids({ provider_id: provider.id, ...north(20) })).toEqual([]);
+  });
+
   it('D98: client wajib di dalam service_radius_km usaha, diukur dari basis', async () => {
     const dekat = await newListing(await newProvider({ base: east(1), radiusKm: 10 }));
     const masuk = await newListing(await newProvider({ base: north(4), radiusKm: 5 }));
@@ -258,6 +300,7 @@ describe.skipIf(!hasTestDatabase)('pencarian listing', () => {
     ['price_min > price_max', { price_min: 10, price_max: 5 }],
     ['sort di luar daftar putih', { sort: 'l.id; DROP TABLE listings' }],
     ['attr tanpa subcategory_id', { 'attr[sumber_air]': 'Dibawa' }],
+    ['provider_id bukan UUID', { provider_id: 'bukan-uuid' }],
   ])('422: %s', async (_name, query) => {
     const res = await search(query);
     expect(res.status).toBe(422);

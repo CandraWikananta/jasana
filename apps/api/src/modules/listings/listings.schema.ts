@@ -133,6 +133,8 @@ export const searchListingsQuerySchema = z
     q: z.string().trim().min(1).max(100).optional(),
     category_id: uuid('category_id').optional(),
     subcategory_id: uuid('subcategory_id').optional(),
+    /** Jasa tayang satu penyedia, untuk profil publiknya (usulan D422, H140). */
+    provider_id: uuid('provider_id').optional(),
     lat: coordinate(90),
     lng: coordinate(180),
     radius_km: queryNumber(z.coerce.number().positive('radius_km harus lebih dari nol').max(999.99).optional()),

@@ -98,6 +98,7 @@ export async function buildSearchSql(query: SearchListingsQuery): Promise<Search
 
   if (query.subcategory_id) conditions.push(Prisma.sql`l.subcategory_id = ${query.subcategory_id}::uuid`);
   if (query.category_id) conditions.push(Prisma.sql`s.category_id = ${query.category_id}::uuid`);
+  if (query.provider_id) conditions.push(Prisma.sql`l.provider_profile_id = ${query.provider_id}::uuid`);
   if (query.price_min !== undefined) conditions.push(Prisma.sql`l.price >= ${query.price_min}::numeric`);
   if (query.price_max !== undefined) conditions.push(Prisma.sql`l.price <= ${query.price_max}::numeric`);
   if (query.booking_mode === 'SCHEDULED') conditions.push(Prisma.sql`l.supports_scheduled`);
