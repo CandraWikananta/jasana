@@ -225,7 +225,7 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/kategori/[id]` | S | `GET /categories/:id/subcategories`, `GET /listings?category_id=` | |
 | `/cari` | K | `GET /listings`, `GET /subcategories/:id/attributes` | Butuh geolokasi browser, jadi Client Component |
 | `/listing/[id]` | S + K | `GET /listings/:id`, `GET /listings/:id/reviews`, `GET /listings/:id/faqs` | Metadata halaman dari judul listing |
-| `/penyedia/[id]` | S + K | `GET /providers/:id`, `POST /providers/:id/worker-applications` | Tombol "Lamar jadi pekerja di sini" membuka Sheet lamaran, `?lamar=1` membukanya otomatis setelah masuk (D365) |
+| `/penyedia/[id]` | S + K | `GET /providers/:id`, `GET /listings?provider_id=…&sort=popular&limit=12` (D431), `POST /providers/:id/worker-applications` | Tombol "Lamar jadi pekerja di sini" membuka Sheet lamaran, `?lamar=1` membukanya otomatis setelah masuk (D365) |
 | `/asisten` | K | `/chat/*` | Versi layar penuh dari widget Asisten |
 
 #### Autentikasi
@@ -250,7 +250,8 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/pesanan/[id]` | `GET /orders/:id`, `/history`, `/messages`, `/payment`, `/verification-code` | Mengikuti `Matriks-UI-Order.md` |
 | `/notifikasi` | `GET /notifications`, `PATCH /notifications/:id/read`, `/read-all` | Satu daftar per akun, juga dirender di `/usaha/notifikasi`, `/pekerja/notifikasi`, `/admin/notifikasi` (D372) |
 | `/akun` | `GET /auth/me`, `PATCH /users/me` | Profil |
-| `/akun/alamat` | CRUD `/users/me/addresses` | Dengan `MapPicker` |
+| `/akun/alamat` | `GET`, `PATCH`, `DELETE /users/me/addresses` | Daftar alamat dengan menu titik tiga (D430) |
+| `/akun/alamat/baru`, `/akun/alamat/[id]/ubah` | `POST`, `PATCH /users/me/addresses` | Halaman formulir alamat dengan `MapPicker` dan combobox wilayah (D427, D429); `?next=/pesan/…` kembali ke formulir pesan |
 | `/akun/keamanan` | `POST /users/me/change-password`, `PATCH /users/me/email`, `DELETE /users/me/email-change`, `GET /auth/sessions`, `POST /auth/logout-all` | |
 
 #### Usaha
@@ -705,7 +706,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W6 | **Selesai**, saldo dan pencairan (register 4BH) | |
 | W7 | **Selesai** (W7a antrean keputusan, W7b pengelolaan platform; register 4BI dan 4BJ) | Antrean refund manual ditunda ke W9 (H202) |
 | W4 | **Selesai** (W4a pendaftaran penyedia, profil usaha, naik tipe; W4b editor jasa; W4c kelola pekerja, lamaran, usulan taksonomi; register 4BK sampai 4BM) | |
-| W9 | W9a selesai (pusat notifikasi, antrean pengembalian dana admin; register 4BN). W9b selesai (pengamanan pra-UAT dan penyesuaian frontend; register 4BO). W9c1 selesai (perapian hutang kecil; register 4BP). Revisi desain R1 selesai (komponen dasar; register 4BQ). R2 selesai (beranda; register 4BR). R3 selesai (admin; register 4BT). Berikutnya R4, W9c2, W9d | |
+| W9 | W9a selesai (pusat notifikasi, antrean pengembalian dana admin; register 4BN). W9b selesai (pengamanan pra-UAT dan penyesuaian frontend; register 4BO). W9c1 selesai (perapian hutang kecil; register 4BP). Revisi desain R1 selesai (komponen dasar; register 4BQ). R2 selesai (beranda; register 4BR). R3 selesai (admin; register 4BT). R4 selesai (akun, alamat, halaman publik; register 4BU). Berikutnya W9c2, W9d | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).
 
