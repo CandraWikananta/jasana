@@ -79,6 +79,8 @@
   /* Jarak toast dari tepi bawah: di atas navigasi bawah HP (64 px + 16 px) ditambah ruang aman (D256). */
   --toast-offset-bottom: calc(5rem + env(safe-area-inset-bottom));
   --toast-offset-right: 1rem;
+  /* Dipakai di HP selama dialog terbuka (D393) dan mulai md (usulan D428). */
+  --toast-offset-top: calc(1rem + env(safe-area-inset-top));
   --assistant-panel-width: 25rem;
 
   /* Usulan D272: tinggi bar yang menempel di bawah layar saat ini. Diisi lewat :has() di bawah, jadi tombol
@@ -90,10 +92,11 @@
   --assistant-fab-clearance: calc(var(--assistant-fab-bottom) + 3.5rem);
 }
 
-/* shortcut: area pekerja tetap punya navigasi bawah mulai md. Atur per area saat toast pertama dipakai di sana (W5). */
+/* Usulan D428: mulai md toast di kanan atas, di bawah header lengket (65 sampai 69 px) supaya lonceng dan menu
+   akun tetap bisa dipakai. --toast-offset-bottom hanya berlaku di bawah md. */
 @media (min-width: 48rem) {
   :root {
-    --toast-offset-bottom: 1.5rem;
+    --toast-offset-top: 5.25rem;
     --toast-offset-right: 1.5rem;
     --assistant-fab-inset: 1.5rem;
     --assistant-fab-bottom: 1.5rem;
@@ -107,7 +110,7 @@
   }
 }
 
-/* Usulan D272: selama tombol Tanya Asisten tampil, toast muncul di atasnya, dan elemen yang difokus tidak
+/* Usulan D272: selama tombol Tanya Asisten tampil, toast di HP muncul di atasnya, dan elemen yang difokus tidak
    tertutup tombol (WCAG 2.4.11). Di detail jasa tombolnya baru tampil mulai lg (bar Pesan). */
 :root:has([data-assistant-launcher="all"]) {
   --toast-offset-bottom: var(--assistant-fab-clearance);
@@ -115,7 +118,6 @@
 }
 @media (min-width: 64rem) {
   :root:has([data-assistant-launcher="lg"]) {
-    --toast-offset-bottom: var(--assistant-fab-clearance);
     scroll-padding-bottom: var(--assistant-fab-clearance);
   }
 }
@@ -165,10 +167,9 @@
   }
 }
 
-/* Panel widget terbuka (md ke atas): toast pindah ke kiri panel, bukan menutupi kotak tulisnya. */
+/* Panel widget terbuka (md ke atas): toast pindah ke kiri panel, karena di layar pendek panel hampir setinggi layar. */
 @media (min-width: 48rem) {
   :root:has([data-assistant-panel]:not([hidden])) {
-    --toast-offset-bottom: 1.5rem;
     --toast-offset-right: calc(var(--assistant-panel-width) + 2.5rem);
   }
 }

@@ -127,22 +127,30 @@ export function RegisterForm() {
           </FormAlert>
         )}
 
-        <TextField label="Nama lengkap" error={errors.full_name?.message} field={register("full_name")} autoComplete="name" />
+        <TextField
+          label="Nama lengkap"
+          error={errors.full_name?.message}
+          field={register("full_name")}
+          placeholder="Made Wirawan…"
+          autoComplete="name"
+        />
         <TextField
           label="Email"
           error={errors.email?.message}
           field={register("email")}
           type="email"
+          placeholder="contoh@gmail.com"
           autoComplete="email"
           autoCapitalize="none"
           spellCheck={false}
         />
         <TextField
           label="Nomor ponsel"
-          hint="Contohnya 0812 3456 7890. Bisa dipakai untuk masuk."
+          hint="Bisa dipakai untuk masuk."
           error={errors.phone?.message}
           field={register("phone")}
           type="tel"
+          placeholder="0812 3456 7890"
           autoComplete="tel"
         />
         <PasswordField error={errors.password?.message} field={register("password")} />

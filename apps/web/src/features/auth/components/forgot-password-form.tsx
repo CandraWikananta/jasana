@@ -109,6 +109,7 @@ export function ForgotPasswordForm() {
           <Input
             id={emailId}
             type="email"
+            placeholder="contoh@gmail.com"
             autoComplete="email"
             autoCapitalize="none"
             spellCheck={false}

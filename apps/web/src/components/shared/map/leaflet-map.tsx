@@ -6,7 +6,9 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { ACTION_ICON } from "@/lib/action-icons"
+import { publicEnv } from "@/lib/env"
 import type { Point } from "@/lib/geo"
+import { tileSource } from "@/lib/map-tiles"
 import { cn } from "@/lib/utils"
 import "./leaflet.css"
 
@@ -20,8 +22,7 @@ export interface MapMarker extends Point {
   kind: MarkerKind
 }
 
-const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-const MAX_ZOOM = 19
+const TILES = tileSource(publicEnv.NEXT_PUBLIC_CARTO_API_KEY)
 
 // Penanda DS 5. Jangkar dalam piksel: ujung pin untuk lokasi layanan, pusat lingkaran untuk dua lainnya.
 const MARKERS: Record<MarkerKind, { anchor: [number, number]; icon: React.ReactNode }> = {
@@ -106,7 +107,7 @@ export default function LeafletMap({
       })
       let loaded = 0
       let errors = 0
-      const tiles = L.tileLayer(TILE_URL, { maxZoom: MAX_ZOOM })
+      const tiles = L.tileLayer(TILES.url, { maxZoom: TILES.maxZoom, subdomains: TILES.subdomains })
       tiles.on("loading", () => {
         loaded = 0
         errors = 0
@@ -190,14 +191,19 @@ export default function LeafletMap({
         </div>
       )}
 
-      <a
-        href="https://www.openstreetmap.org/copyright"
-        target="_blank"
-        rel="noreferrer"
-        className="absolute right-0 bottom-0 z-10 rounded-tl-md rounded-br-md bg-card px-2 py-1 text-xs font-medium text-muted-foreground underline-offset-3 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        © OpenStreetMap contributors
-      </a>
+      <p className="absolute right-0 bottom-0 z-10 flex gap-1 rounded-tl-md rounded-br-md bg-card px-1 text-xs font-medium text-muted-foreground">
+        {TILES.attribution.map(({ label: credit, href }) => (
+          <a
+            key={href}
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-sm px-1 py-1 underline-offset-3 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {credit}
+          </a>
+        ))}
+      </p>
     </div>
   )
 }

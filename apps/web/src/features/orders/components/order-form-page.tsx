@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft, PackageX, Store } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useId, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { Controller, useForm, useWatch, type Resolver } from "react-hook-form"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -35,6 +35,7 @@ import { formatTanggalJam, pilihanJam, pilihanTanggal, tanggalWita, witaToIso } 
 import type { AddressDto } from "@/types/api/address"
 import type { ListingDetail } from "@/types/api/listing"
 import { createOrder } from "../api"
+import { takeOrderDraft } from "../order-draft"
 import {
   estimateDuration,
   estimateOrderPrice,
@@ -142,6 +143,10 @@ function BackToListing({ id }: { id: string }) {
   )
 }
 
+/** Alamat utama, lalu yang pertama, lalu "Lokasi lain" kalau belum ada alamat. */
+const defaultAddressId = (addresses: AddressDto[]) =>
+  addresses.find((a) => a.is_default)?.id ?? addresses[0]?.id ?? OTHER_LOCATION
+
 /** Jangkauan pilihan tanggal (usulan D392). Batas tampilan saja; server tidak membatasi jadwal maksimum. */
 const SCHEDULE_DAYS = 30
 
@@ -191,7 +196,7 @@ function OrderForm({
       booking_mode: modes[0],
       date: "",
       time: "",
-      address_id: addresses.find((a) => a.is_default)?.id ?? addresses[0]?.id ?? OTHER_LOCATION,
+      address_id: defaultAddressId(addresses),
       service_address: "",
       point: null,
       gps: null,
@@ -199,7 +204,17 @@ function OrderForm({
       selected_options: initialSelection(options),
     },
   })
-  const { register, setValue, setError, clearErrors, handleSubmit, formState, control } = form
+  const { register, reset, setValue, setError, clearErrors, handleSubmit, formState, control } = form
+
+  // Kembali dari "Simpan alamat dulu" (usulan D429). Di efek, bukan nilai awal: ResetOnLeave sudah memasang formulir
+  // ini saat halamannya masih tersembunyi, sebelum alamat baru ada. Alamatnya dibaca dari cache dengan alasan sama.
+  useEffect(() => {
+    const draft = takeOrderDraft(queryClient, listing.id)
+    if (!draft) return
+    const saved = queryClient.getQueryData<AddressDto[]>(qk.addresses) ?? []
+    reset({ ...draft, address_id: defaultAddressId(saved) }, { keepDefaultValues: true })
+  }, [queryClient, listing.id, reset])
+
   const values = useWatch({ control }) as OrderFormValues
   const optionErrors = Object.fromEntries(
     Object.entries((formState.errors.selected_options ?? {}) as Record<string, { message?: string } | undefined>).map(([k, v]) => [k, v?.message]),
@@ -397,7 +412,7 @@ function OrderForm({
           </FormSection>
 
           <FormSection number={n("Lokasi")} title="Lokasi">
-            <LocationField form={form} addresses={addresses} />
+            <LocationField form={form} addresses={addresses} listingId={listing.id} />
           </FormSection>
 
           {options.length > 0 && (

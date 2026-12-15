@@ -26,6 +26,13 @@ describe("env (PRD Frontend 9.4)", () => {
     expect(() => parseEnv(serverEnvSchema, { ...validServer, API_INTERNAL_BASE_URL: "/api/v1" })).toThrow(/harus URL lengkap/)
   })
 
+  it("usulan D426: key CARTO boleh kosong, spasi dibuang", () => {
+    const base = { NEXT_PUBLIC_API_BASE_URL: "/api/v1", NEXT_PUBLIC_SOCKET_URL: "/" }
+    expect(parseEnv(publicEnvSchema, base).NEXT_PUBLIC_CARTO_API_KEY).toBeUndefined()
+    expect(parseEnv(publicEnvSchema, { ...base, NEXT_PUBLIC_CARTO_API_KEY: " " }).NEXT_PUBLIC_CARTO_API_KEY).toBeUndefined()
+    expect(parseEnv(publicEnvSchema, { ...base, NEXT_PUBLIC_CARTO_API_KEY: " kunci " }).NEXT_PUBLIC_CARTO_API_KEY).toBe("kunci")
+  })
+
   it("variabel kosong atau hilang membuat aplikasi gagal start", () => {
     expect(() => parseEnv(publicEnvSchema, { NEXT_PUBLIC_API_BASE_URL: "http://x.test" })).toThrow(
       /NEXT_PUBLIC_SOCKET_URL wajib diisi/,

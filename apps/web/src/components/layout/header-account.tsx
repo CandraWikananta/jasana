@@ -20,7 +20,7 @@ import { getCapabilities, type Area } from "@/features/auth/capabilities"
 import { useMe } from "@/features/auth/queries"
 import { ACTION_ICON } from "@/lib/action-icons"
 import { getErrorMessage } from "@/lib/error-messages"
-import { loginHref } from "@/lib/safe-next"
+import { loginHref, registerHref } from "@/lib/safe-next"
 import { isSessionSuspended, logout, refreshSession } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { useSessionStatus } from "@/lib/use-session-status"
@@ -56,14 +56,22 @@ export function HeaderAccount(props: HeaderAccountProps) {
   // usePathname di rute dinamis (/listing/[id]) menghambat prerender Cache Components tanpa batas
   // Suspense. Kerangkanya sama dengan status "unknown", jadi tidak ada loncatan tampilan.
   return (
-    <Suspense fallback={<AccountSkeleton />}>
+    <Suspense fallback={<AccountSkeleton customerLinks={props.customerLinks} />}>
       <HeaderAccountInner {...props} />
     </Suspense>
   )
 }
 
-function AccountSkeleton() {
-  return <Skeleton className="ml-auto h-11 w-24" />
+/** Daftar (header publik, usulan D424) tidak muat bersama logo di layar yang sangat sempit. */
+const REGISTER_VISIBILITY = "max-[360px]:hidden"
+
+function AccountSkeleton({ customerLinks = false }: { customerLinks?: boolean }) {
+  return (
+    <div className="ml-auto flex items-center gap-2">
+      <Skeleton className="h-11 w-20" />
+      {customerLinks && <Skeleton className={cn("h-11 w-20", REGISTER_VISIBILITY)} />}
+    </div>
+  )
 }
 
 function HeaderAccountInner({ customerLinks = false, size = "md", notificationsHref }: HeaderAccountProps) {
@@ -71,13 +79,22 @@ function HeaderAccountInner({ customerLinks = false, size = "md", notificationsH
   const pathname = usePathname()
 
   const view = headerAccountView(status, status === "guest" && isSessionSuspended())
-  if (view === "skeleton") return <AccountSkeleton />
+  if (view === "skeleton") return <AccountSkeleton customerLinks={customerLinks} />
   if (view === "retry") return <ResumeButton />
   if (view === "login") {
+    // Tanpa ikon (usulan D424): dua tombol bersebelahan ini sudah jelas dari katanya. Daftar berwarna primary di
+    // setiap halaman publik, pengecualian tercatat dari satu primary per tampilan.
     return (
-      <Button asChild variant="outline" className="ml-auto">
-        <Link href={pathname === "/" ? "/masuk" : loginHref(pathname)}><ACTION_ICON.masuk aria-hidden />Masuk</Link>
-      </Button>
+      <div className="ml-auto flex items-center gap-2">
+        <Button asChild variant="outline">
+          <Link href={pathname === "/" ? "/masuk" : loginHref(pathname)}>Masuk</Link>
+        </Button>
+        {customerLinks && (
+          <Button asChild className={REGISTER_VISIBILITY}>
+            <Link href={pathname === "/" ? "/daftar" : registerHref(pathname)}>Daftar</Link>
+          </Button>
+        )}
+      </div>
     )
   }
   return (
@@ -106,7 +123,7 @@ function ResumeButton() {
   return (
     <Button icon={ACTION_ICON.ulangi} variant="outline" className="ml-auto" loading={pending} onClick={resume}>
       <span className="sr-only">Layanan sedang tidak tersedia. </span>
-      {pending ? "Menyambungkanâ€¦" : "Coba lagi"}
+      {pending ? "Menyambungkan…" : "Coba lagi"}
     </Button>
   )
 }
@@ -171,7 +188,7 @@ function AccountMenu({ size }: { size: "md" | "lg" }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel className="flex flex-col gap-0.5">
-          <span className="truncate font-semibold">{me?.full_name ?? "Memuatâ€¦"}</span>
+          <span className="truncate font-semibold">{me?.full_name ?? "Memuat…"}</span>
           {me && <span className="truncate text-xs text-muted-foreground">{me.email}</span>}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

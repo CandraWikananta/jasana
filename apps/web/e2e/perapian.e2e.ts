@@ -418,13 +418,15 @@ test("H151: di 390 px toast pindah ke atas selama dialog terbuka, kembali ke baw
     },
   })
   await open(page, "/akun/alamat")
-  await page.getByRole("button", { name: "Jadikan utama Kantor" }).click()
+  await page.getByRole("button", { name: "Aksi alamat Kantor" }).click()
+  await page.getByRole("menuitem", { name: "Jadikan utama" }).click()
   const toast = page.locator("[data-sonner-toast]").filter({ hasText: "jadi alamat utama" })
   await expect(toast).toBeVisible()
   const before = (await toast.boundingBox())!
   expect(before.y).toBeGreaterThan(844 / 2)
 
-  await page.getByRole("button", { name: "Hapus Rumah" }).click()
+  await page.getByRole("button", { name: "Aksi alamat Rumah" }).click()
+  await page.getByRole("menuitem", { name: "Hapus" }).click()
   const dialog = page.getByRole("alertdialog")
   await expect(dialog).toBeVisible()
   await expect.poll(async () => (await toast.boundingBox())?.y ?? 999).toBeLessThan(844 / 2)

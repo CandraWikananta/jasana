@@ -1,10 +1,10 @@
 "use client"
 
-import { ChevronRight, Ellipsis, type LucideIcon } from "lucide-react"
-import { Fragment, useRef } from "react"
+import { ChevronRight } from "lucide-react"
+import { Fragment } from "react"
+import { RowMenu } from "@/components/shared/row-menu"
 import { EnumBadge } from "@/components/shared/status-badge"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ACTION_ICON } from "@/lib/action-icons"
 import { ATTRIBUTE_ROLE_LABEL, ATTRIBUTE_TYPE_LABEL, PRICING_MODE_LABEL } from "@/lib/enum-labels"
@@ -288,46 +288,5 @@ function EmptyChild({ level, text, actionLabel, context, onAdd }: { level: 1 | 2
         </Indent>
       </TableCell>
     </TableRow>
-  )
-}
-
-interface MenuItem {
-  label: string
-  icon: LucideIcon
-  run: () => void
-}
-
-/**
- * Menu titik tiga untuk baris dengan lebih dari dua aksi. Dialog dibuka di onCloseAutoFocus, setelah menu benar-
- * benar tertutup dan fokus kembali ke pemicunya: membuka Dialog langsung dari item menu Radix bisa meninggalkan
- * pointer-events: none di body, dan dialog kehilangan pemicu untuk tujuan fokus saat ditutup.
- */
-function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
-  const pending = useRef<(() => void) | null>(null)
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={label}>
-          <Ellipsis aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        onCloseAutoFocus={() => {
-          const run = pending.current
-          pending.current = null
-          run?.()
-        }}
-      >
-        {items.map((item) => (
-          <DropdownMenuItem key={item.label} onSelect={() => {
-              pending.current = item.run
-            }}>
-            <item.icon aria-hidden />
-            {item.label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }

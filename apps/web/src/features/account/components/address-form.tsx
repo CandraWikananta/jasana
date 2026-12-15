@@ -22,6 +22,7 @@ import {
   toAddressInput,
   type AddressFormValues,
 } from "../schemas"
+import { RegionFields, type PendingRegion } from "./region-fields"
 
 export function AddressForm({
   address,
@@ -39,27 +40,26 @@ export function AddressForm({
   const [formError, setFormError] = useState<string | null>(null)
   const id = useId()
   const formErrorRef = useRef<HTMLDivElement>(null)
+  const pendingRegion = useRef<PendingRegion | null>(null)
 
+  const form = useForm<AddressFormValues>({
+    resolver: zodResolver(addressFormSchema),
+    mode: "onTouched",
+    defaultValues: toAddressFormValues(address),
+  })
   const {
     control,
     register,
     handleSubmit,
     setError,
-    setFocus,
     formState: { errors, isSubmitting },
-  } = useForm<AddressFormValues>({
-    resolver: zodResolver(addressFormSchema),
-    mode: "onTouched",
-    defaultValues: toAddressFormValues(address),
-  })
-
-  useEffect(() => setFocus("label"), [setFocus])
+  } = form
 
   useEffect(() => {
     if (formError) formErrorRef.current?.focus()
   }, [formError])
 
-  const onSubmit = handleSubmit(async (values) => {
+  const save = handleSubmit(async (values) => {
     if (!values.point) return
     setFormError(null)
     const input = toAddressInput(values, values.point)
@@ -73,6 +73,17 @@ export function AddressForm({
     }
     await onSaved(saved)
   })
+
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    // Ketikan wilayah yang belum dipilih: diambil kalau cocok, selain itu ditolak supaya tidak hilang diam-diam.
+    const pending = pendingRegion.current
+    if (pending && !pending.settle()) {
+      event.preventDefault()
+      setError(pending.level, { message: "Pilih dari daftar, atau kosongkan." }, { shouldFocus: true })
+      return
+    }
+    void save(event)
+  }
 
   return (
     <form
@@ -91,7 +102,7 @@ export function AddressForm({
 
       <TextField
         label="Nama alamat (opsional)"
-        hint="Contohnya Rumah atau Kantor."
+        placeholder="Rumah…"
         error={errors.label?.message}
         field={register("label")}
         autoComplete="off"
@@ -105,6 +116,7 @@ export function AddressForm({
           id={`${id}-line`}
           rows={3}
           autoComplete="street-address"
+          placeholder="Jl. Tukad Badung No. 10, Renon…"
           aria-invalid={errors.address_line ? true : undefined}
           aria-describedby={describedBy(`${id}-line-hint`, errors.address_line && `${id}-line-error`)}
           {...register("address_line")}
@@ -138,28 +150,17 @@ export function AddressForm({
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <TextField
-          label="Kecamatan (opsional)"
-          error={errors.district?.message}
-          field={register("district")}
-          autoComplete="address-level3"
-        />
-        <TextField
-          label="Kota atau kabupaten (opsional)"
-          error={errors.city?.message}
-          field={register("city")}
-          autoComplete="address-level2"
-        />
-        <TextField
-          label="Provinsi (opsional)"
-          error={errors.province?.message}
-          field={register("province")}
-          autoComplete="address-level1"
+        <RegionFields
+          form={form}
+          onPending={(pending) => {
+            pendingRegion.current = pending
+          }}
         />
         <TextField
           label="Kode pos (opsional)"
           error={errors.postal_code?.message}
           field={register("postal_code")}
+          placeholder="80226"
           inputMode="numeric"
           autoComplete="postal-code"
         />

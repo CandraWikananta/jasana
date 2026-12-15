@@ -6,8 +6,15 @@
 export const TOAST_TOP_NARROW = "(max-width: 639.98px)"
 export const TOAST_TOP_SELECTOR = '[data-toast-top][data-state="open"]'
 
-export type ToastPosition = "bottom-right" | "top-center"
+/**
+ * Usulan D428: mulai md toast di kanan atas, di bawah header, karena kanan bawah milik tombol dan panel Asisten.
+ * Titik hentinya sama dengan titik henti --toast-offset-* di globals.css.
+ */
+export const TOAST_DESKTOP = "(min-width: 48rem)"
 
-export function toastPlacement(modalOpenOnNarrow: boolean): ToastPosition {
-  return modalOpenOnNarrow ? "top-center" : "bottom-right"
+export type ToastPosition = "bottom-right" | "top-center" | "top-right"
+
+export function toastPlacement({ desktop, narrowModal }: { desktop: boolean; narrowModal: boolean }): ToastPosition {
+  if (desktop) return "top-right"
+  return narrowModal ? "top-center" : "bottom-right"
 }

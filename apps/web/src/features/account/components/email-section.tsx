@@ -181,6 +181,7 @@ function ChangeEmailForm({
         error={errors.new_email?.message}
         field={register("new_email")}
         type="email"
+        placeholder="contoh@gmail.com"
         autoComplete="email"
         autoCapitalize="none"
         spellCheck={false}

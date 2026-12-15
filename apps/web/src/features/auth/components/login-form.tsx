@@ -107,6 +107,7 @@ export function LoginForm() {
             // Satu isian untuk email atau nomor ponsel: bukan type="email". "username" dipasangkan pengelola kata
             // sandi dengan current-password (DS 6.1b, baris Identitas masuk).
             type="text"
+            placeholder="contoh@gmail.com atau 0812…"
             inputMode="email"
             autoComplete="username"
             autoCapitalize="none"

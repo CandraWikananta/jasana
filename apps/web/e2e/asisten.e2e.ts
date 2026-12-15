@@ -201,7 +201,8 @@ test.describe("tamu", () => {
       await say(page, "halo")
       await expect(page.getByText("Batas percakapan tamu sudah tercapai")).toBeVisible()
       await expect(input(page)).toHaveCount(0)
-      await expect(page.getByRole("link", { name: "Daftar" })).toHaveAttribute("href", "/daftar?next=%2Fasisten")
+      // Header tamu juga punya Daftar (usulan D424), jadi dibatasi ke isi halaman.
+      await expect(page.getByRole("main").getByRole("link", { name: "Daftar" })).toHaveAttribute("href", "/daftar?next=%2Fasisten")
       await expect(page.getByRole("status").filter({ hasText: "Batas percakapan" })).toBeFocused()
     })
   }

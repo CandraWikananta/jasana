@@ -35,6 +35,8 @@ export interface SearchListingsParams {
   q?: string
   category_id?: string
   subcategory_id?: string
+  /** Jasa satu penyedia, dengan aturan tayang yang sama (D422). */
+  provider_id?: string
   lat?: number
   lng?: number
   radius_km?: number

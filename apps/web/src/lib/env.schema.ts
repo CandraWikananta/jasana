@@ -43,6 +43,12 @@ export const isRelativeBase = (value: string) => value.startsWith("/")
 export const publicEnvSchema = z.object({
   NEXT_PUBLIC_API_BASE_URL: publicUrl("NEXT_PUBLIC_API_BASE_URL"),
   NEXT_PUBLIC_SOCKET_URL: publicUrl("NEXT_PUBLIC_SOCKET_URL"),
+  // Satu-satunya variabel yang boleh kosong (usulan D426): tanpa key, peta memakai ubin OpenStreetMap.
+  NEXT_PUBLIC_CARTO_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => value || undefined),
 })
 
 export const serverEnvSchema = z.object({

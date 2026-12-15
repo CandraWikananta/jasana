@@ -77,7 +77,7 @@ export async function mockApi(page: Page, opts: { me?: unknown; handlers?: Recor
   await page.route("**/api/session/refresh", (route) => route.fulfill({ json: { success: true, data: { access_token: "uji", expires_in: 900 } } }))
   await page.route("**/socket.io/**", () => undefined)
   // Ubin peta tidak dibutuhkan, dan jangan ke jaringan luar.
-  await page.route(/tile\.openstreetmap\.org/, (route) => route.abort())
+  await page.route(/tile\.openstreetmap\.org|basemaps\.cartocdn\.com/, (route) => route.abort())
   await page.route("**/api/v1/**", (route: Route) => {
     const request = route.request()
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS })

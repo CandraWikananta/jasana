@@ -2,11 +2,12 @@
 
 import { useQueryClient } from "@tanstack/react-query"
 import { MapPin, MapPinCheck } from "lucide-react"
+import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
-import { flushSync } from "react-dom"
 import { toast } from "sonner"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
+import { RowMenu } from "@/components/shared/row-menu"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -15,7 +16,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -28,11 +28,10 @@ import { qk } from "@/lib/query-keys"
 import type { AddressDto } from "@/types/api/address"
 import { deleteAddress, updateAddress } from "../api"
 import { useAddresses } from "../queries"
-import { AddressForm } from "./address-form"
 import { SettingsSection } from "./settings-section"
 
 const ADD_ID = "tambah-alamat"
-const editId = (id: string) => `ubah-alamat-${id}`
+const menuId = (id: string) => `menu-alamat-${id}`
 const focusById = (id: string) => document.getElementById(id)?.focus()
 
 const GONE_MESSAGE = "Alamat ini sudah tidak ada."
@@ -41,42 +40,19 @@ const messageOf = (error: unknown) => (error instanceof ApiError ? error.message
 /** Alamat tanpa nama dikenali dari teksnya. */
 const nameOf = (address: AddressDto) => address.label ?? address.address_line
 
+/** Daftar alamat (usulan D429, D430). Menambah dan mengubah punya halaman sendiri. */
 export function AddressesView() {
   const queryClient = useQueryClient()
   const { data, error, isPending, refetch } = useAddresses()
-  // Satu formulir terbuka, supaya paling banyak satu tombol primary di layar (DS P2).
-  const [open, setOpen] = useState<"new" | (string & {}) | null>(null)
-  // D263: formulir ditutup saat halaman ditinggalkan, karena Next menyimpan halaman lama tersembunyi.
-  useEffect(() => () => setOpen(null), [])
-
   const reload = () => queryClient.invalidateQueries({ queryKey: qk.addresses })
 
-  function close(focusId: string) {
-    flushSync(() => setOpen(null))
-    focusById(focusId)
-  }
-
-  async function handleSaved(saved: AddressDto) {
-    await reload()
-    close(editId(saved.id))
-    toast.success("Alamat tersimpan.")
-  }
-
-  function handleGone() {
-    toast.error(GONE_MESSAGE)
-    close(ADD_ID)
-    void reload()
-  }
-
   const addButton = (
-    <Button icon={ACTION_ICON.tambah} id={ADD_ID} onClick={() => setOpen("new")}>
-      Tambah alamat
+    <Button asChild>
+      <Link id={ADD_ID} href="/akun/alamat/baru">
+        <ACTION_ICON.tambah aria-hidden />
+        Tambah alamat
+      </Link>
     </Button>
-  )
-  const newForm = (
-    <div className="p-4 md:p-6">
-      <AddressForm address={null} onSaved={handleSaved} onGone={handleGone} onCancel={() => close(ADD_ID)} />
-    </div>
   )
 
   return (
@@ -89,44 +65,22 @@ export function AddressesView() {
           onRetry={() => void refetch()}
         />
       ) : data.length === 0 ? (
-        open === "new" ? (
-          newForm
-        ) : (
-          <EmptyState
-            icon={MapPin}
-            title="Belum ada alamat"
-            description="Simpan alamat rumah atau kantormu, jadi tidak perlu diisi lagi saat memesan."
-            action={addButton}
-          />
-        )
+        <EmptyState
+          icon={MapPin}
+          title="Belum ada alamat"
+          description="Simpan alamat rumah atau kantormu, jadi tidak perlu diisi lagi saat memesan."
+          action={addButton}
+        />
       ) : (
         <>
           <ul className="divide-y divide-border">
             {data.map((address) => (
               <li key={address.id} className="p-4 md:px-6">
-                {open === address.id ? (
-                  <div className="md:py-2">
-                    <AddressForm
-                      address={address}
-                      onSaved={handleSaved}
-                      onGone={handleGone}
-                      onCancel={() => close(editId(address.id))}
-                    />
-                  </div>
-                ) : (
-                  <AddressRow
-                    address={address}
-                    isOnly={data.length === 1}
-                    showActions={open === null}
-                    onEdit={() => setOpen(address.id)}
-                    onChanged={reload}
-                  />
-                )}
+                <AddressRow address={address} isOnly={data.length === 1} onChanged={reload} />
               </li>
             ))}
           </ul>
-          {open === null && <div className="border-t border-border p-4 md:px-6">{addButton}</div>}
-          {open === "new" && <div className="border-t border-border">{newForm}</div>}
+          <div className="border-t border-border p-4 md:px-6">{addButton}</div>
         </>
       )}
     </SettingsSection>
@@ -136,17 +90,14 @@ export function AddressesView() {
 function AddressRow({
   address,
   isOnly,
-  showActions,
-  onEdit,
   onChanged,
 }: {
   address: AddressDto
   isOnly: boolean
-  showActions: boolean
-  onEdit: () => void
   onChanged: () => Promise<void>
 }) {
   const [pending, setPending] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const name = nameOf(address)
   const area = [address.district, address.city, address.province, address.postal_code].filter(Boolean).join(", ")
 
@@ -156,8 +107,6 @@ function AddressRow({
       await updateAddress(address.id, { is_default: true })
       await onChanged()
       toast.success(`${address.label ?? "Alamat ini"} jadi alamat utama.`)
-      // Tombolnya hilang bersama tanda utama yang lama, jadi fokus pindah ke sebelahnya.
-      focusById(editId(address.id))
     } catch (error) {
       toast.error(isGone(error) ? GONE_MESSAGE : messageOf(error))
       if (isGone(error)) void onChanged()
@@ -167,9 +116,9 @@ function AddressRow({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex items-start justify-between gap-2">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1">
           <h3 className="min-w-0 text-base font-semibold break-words">{name}</h3>
           {address.is_default && (
             <Badge tone="outline">
@@ -181,20 +130,19 @@ function AddressRow({
         {address.label && <p className="max-w-lg text-sm break-words">{address.address_line}</p>}
         {area && <p className="max-w-lg text-sm break-words text-muted-foreground">{area}</p>}
       </div>
-      {showActions && (
-        <div className="flex flex-wrap gap-2">
-          <Button icon={ACTION_ICON.ubah} id={editId(address.id)} variant="outline" onClick={onEdit}>
-            Ubah<span className="sr-only"> {name}</span>
-          </Button>
-          {!address.is_default && (
-            <Button variant="outline" loading={pending} onClick={() => void makeDefault()}>
-              {pending ? "Menyimpan…" : "Jadikan utama"}
-              <span className="sr-only"> {name}</span>
-            </Button>
-          )}
-          <DeleteDialog address={address} isOnly={isOnly} onDeleted={onChanged} />
-        </div>
-      )}
+      <RowMenu
+        id={menuId(address.id)}
+        label={`Aksi alamat ${name}`}
+        busy={pending}
+        items={[
+          { label: "Ubah", icon: ACTION_ICON.ubah, href: `/akun/alamat/${address.id}/ubah` },
+          ...(address.is_default
+            ? []
+            : [{ label: "Jadikan utama", icon: ACTION_ICON.jadikanUtama, run: () => void makeDefault() }]),
+          { label: "Hapus", icon: ACTION_ICON.hapus, run: () => setDeleting(true) },
+        ]}
+      />
+      <DeleteDialog address={address} isOnly={isOnly} open={deleting} setOpen={setDeleting} onDeleted={onChanged} />
     </div>
   )
 }
@@ -202,13 +150,16 @@ function AddressRow({
 function DeleteDialog({
   address,
   isOnly,
+  open,
+  setOpen,
   onDeleted,
 }: {
   address: AddressDto
   isOnly: boolean
+  open: boolean
+  setOpen: (open: boolean) => void
   onDeleted: () => Promise<void>
 }) {
-  const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const failureRef = useRef<HTMLDivElement>(null)
@@ -248,17 +199,11 @@ function DeleteDialog({
         setOpen(next)
       }}
     >
-      <AlertDialogTrigger asChild>
-        <Button icon={ACTION_ICON.hapus} variant="ghost">
-          Hapus<span className="sr-only"> {nameOf(address)}</span>
-        </Button>
-      </AlertDialogTrigger>
       <AlertDialogContent
         onCloseAutoFocus={(event) => {
-          if (!deleted.current) return
-          // Baris dan tombol pemicunya ikut hilang.
+          // Dibuka dari menu, jadi dialog tidak punya pemicu sendiri. Setelah terhapus, barisnya ikut hilang.
           event.preventDefault()
-          focusById(ADD_ID)
+          focusById(deleted.current ? ADD_ID : menuId(address.id))
         }}
       >
         <AlertDialogHeader>
@@ -289,16 +234,13 @@ function AddressSkeleton() {
   return (
     <div className="divide-y divide-border" aria-busy="true" aria-label="Memuat alamat">
       {[0, 1].map((i) => (
-        <div key={i} className="flex flex-col gap-4 p-4 md:px-6">
-          <div className="flex flex-col gap-0.5">
-            <Skeleton className="h-7 w-32" />
+        <div key={i} className="flex items-start justify-between gap-2 p-4 md:px-6">
+          <div className="flex flex-1 flex-col gap-0.5">
+            <Skeleton className="my-2 h-7 w-32" />
             <Skeleton className="h-5 w-full max-w-72" />
             <Skeleton className="h-5 w-full max-w-64" />
           </div>
-          <div className="flex gap-2">
-            <Skeleton className="h-11 w-20" />
-            <Skeleton className="h-11 w-20" />
-          </div>
+          <Skeleton className="size-11" />
         </div>
       ))}
     </div>

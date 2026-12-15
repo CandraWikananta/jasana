@@ -5,4 +5,5 @@ import { parseEnv, publicEnvSchema } from "./env.schema"
 export const publicEnv = parseEnv(publicEnvSchema, {
   NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
   NEXT_PUBLIC_SOCKET_URL: process.env.NEXT_PUBLIC_SOCKET_URL,
+  NEXT_PUBLIC_CARTO_API_KEY: process.env.NEXT_PUBLIC_CARTO_API_KEY,
 })

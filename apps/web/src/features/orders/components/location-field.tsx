@@ -1,13 +1,16 @@
 "use client"
 
+import { useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useId } from "react"
 import { useWatch, type UseFormReturn } from "react-hook-form"
 import { MapPicker } from "@/components/shared/map-picker"
 import { LINK_CLASS } from "@/components/shared/link-class"
 import { Textarea } from "@/components/ui/textarea"
+import { newAddressHref } from "@/features/account/address-return"
 import { describedBy, FieldError, FieldHint } from "@/features/auth/components/field-error"
 import type { AddressDto } from "@/types/api/address"
+import { saveOrderDraft } from "../order-draft"
 import { OTHER_LOCATION, type OrderFormValues } from "../order-form"
 import { ChoiceList, ChoiceRow } from "@/components/shared/choice-list"
 import { ERROR_FOCUS_ATTR } from "./option-picker"
@@ -16,7 +19,16 @@ import { ERROR_FOCUS_ATTR } from "./option-picker"
  * Lokasi layanan (PRD 5.3 langkah 3): alamat tersimpan, atau "Lokasi lain" lewat MapPicker yang
  * sudah memuat tombol "Pakai lokasiku". Sumber lokasi diturunkan saat kirim (toCreateOrderBody).
  */
-export function LocationField({ form, addresses }: { form: UseFormReturn<OrderFormValues>; addresses: AddressDto[] }) {
+export function LocationField({
+  form,
+  addresses,
+  listingId,
+}: {
+  form: UseFormReturn<OrderFormValues>
+  addresses: AddressDto[]
+  listingId: string
+}) {
+  const queryClient = useQueryClient()
   const id = useId()
   const { control, setValue, register, formState } = form
   const addressId = useWatch({ control, name: "address_id" })
@@ -59,10 +71,15 @@ export function LocationField({ form, addresses }: { form: UseFormReturn<OrderFo
       ) : (
         <p className="text-sm text-muted-foreground">
           Belum ada alamat tersimpan.{" "}
-          <Link href="/akun/alamat" className={LINK_CLASS}>
-            Simpan alamat di Akun
+          {/* Isian formulir dititipkan, lalu dipulihkan saat kembali (usulan D429). */}
+          <Link
+            href={newAddressHref(listingId)}
+            onClick={() => saveOrderDraft(queryClient, listingId, form.getValues())}
+            className={LINK_CLASS}
+          >
+            Simpan alamat dulu
           </Link>{" "}
-          supaya pesanan berikutnya lebih cepat.
+          supaya pesanan berikutnya lebih cepat. Isianmu di halaman ini tidak hilang.
         </p>
       )}
       <FieldError id={`${id}-choice`} message={choiceError} />

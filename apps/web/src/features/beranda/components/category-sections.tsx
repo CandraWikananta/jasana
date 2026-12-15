@@ -4,6 +4,7 @@ import { PackageOpen, type LucideIcon } from "lucide-react"
 import { EmptyState } from "@/components/shared/empty-state"
 import { LINK_CLASS } from "@/components/shared/link-class"
 import { ListingCard, ListingCardSkeleton } from "@/components/shared/listing-card"
+import { LISTING_ROW, LISTING_ROW_ITEM } from "@/components/shared/listing-row"
 import { Reveal } from "@/components/shared/reveal"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api-client"
@@ -14,13 +15,7 @@ import { getBerandaCatalog } from "../catalog"
 import { CARDS_PER_SECTION, sectionHref, type CategorySection } from "../sections"
 import { SectionsError } from "./sections-error"
 
-// Usulan D412: jasa per kategori menggantikan "Jasa populer". Di HP satu baris kartu yang digeser mendatar
-// (kartu 80% lebar supaya kartu berikutnya terlihat sebagai petunjuk geser); mulai sm grid 2 kolom, mulai lg 4.
-// Padding vertikal baris geser memberi ruang untuk naik 2 px dan bayangan hover D404, yang kalau tidak
-// terpotong oleh overflow-x.
-const ROW =
-  "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 py-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4"
-const ITEM = "grid w-4/5 shrink-0 snap-start sm:w-auto"
+// Usulan D412: jasa per kategori menggantikan "Jasa populer".
 
 export async function CategorySections() {
   // Render saat request, bukan saat next build: build tidak butuh API hidup. Cache bersama tetap berlaku (D413).
@@ -55,9 +50,9 @@ function Section({ section, icon: Icon }: { section: CategorySection; icon: Luci
             Lihat semua<span className="sr-only"> jasa {section.name}</span>
           </Link>
         </div>
-        <ul className={ROW}>
+        <ul className={LISTING_ROW}>
           {section.listings.map((listing) => (
-            <li key={listing.id} className={ITEM}>
+            <li key={listing.id} className={LISTING_ROW_ITEM}>
               <ListingCard listing={listing} />
             </li>
           ))}
@@ -78,9 +73,9 @@ export function CategorySectionsSkeleton() {
         </div>
         <Skeleton className="h-5 w-20" />
       </div>
-      <div className={ROW}>
+      <div className={LISTING_ROW}>
         {Array.from({ length: CARDS_PER_SECTION }, (_, i) => (
-          <div key={i} className={ITEM}>
+          <div key={i} className={LISTING_ROW_ITEM}>
             <ListingCardSkeleton />
           </div>
         ))}

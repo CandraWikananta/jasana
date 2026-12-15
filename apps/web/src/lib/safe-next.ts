@@ -18,3 +18,7 @@ export function safeNext(value: string | null | undefined): string | null {
 export function loginHref(next: string): string {
   return `/masuk?next=${encodeURIComponent(next)}`
 }
+
+export function registerHref(next: string): string {
+  return `/daftar?next=${encodeURIComponent(next)}`
+}
