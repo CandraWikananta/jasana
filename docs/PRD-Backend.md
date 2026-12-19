@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 2.44 |
+| Versi | 2.45 |
 | Penyusun | I Nyoman Gede Candra Wikananta (2305551065) |
 | Program Studi | Teknologi Informasi, Universitas Udayana |
 | Bidang Keahlian | Sistem Informasi |
@@ -197,7 +197,7 @@ Setiap modul berisi `*.routes.ts`, `*.controller.ts`, `*.service.ts`, `*.schema.
 | Staging / demo | Supabase project dev | Test mode | Dipakai untuk UAT responden |
 | Pengujian beban | PostgreSQL lokal untuk data massal, Supabase project dev untuk data simulasi ukuran sedang | Test mode (webhook di-mock) | Data massal `seed:simulasi --bulk` hanya di basis data lokal (usulan D207). Lihat `docs/Data-Simulasi.md` |
 
-**Koneksi ke Supabase (D414).** `DATABASE_URL` memakai pooler mode sesi (port 5432) yang dibatasi 15 klien, jadi URL-nya wajib memuat `?connection_limit=8&pool_timeout=20`. Tanpa itu, permintaan paralel bisa ditolak dengan `EMAXCONNSESSION` dan berakhir 500. Batas 8 koneksi ikut dilaporkan sebagai faktor kapasitas di uji beban.
+**Koneksi ke Supabase (D414, D432).** Runtime memakai pooler mode transaksi (port 6543): `DATABASE_URL` wajib memuat `?pgbouncer=true&connection_limit=10&pool_timeout=20`. `pgbouncer=true` diperlukan karena mode transaksi tidak mendukung prepared statement, dan batas 10 koneksi membuat permintaan berlebih mengantre, bukan ditolak. Perintah `prisma migrate` dan `studio` memakai `MIGRATE_DATABASE_URL` (mode sesi atau koneksi langsung, port 5432) lewat `packages/database/scripts/with-migrate-url.mjs`; nilai di shell menang atas `.env`. Mode sesi tidak dipakai untuk runtime karena batas 15 kliennya habis oleh koneksi yatim setiap kali `tsx watch` me-restart API di Windows. Batas koneksi ikut dilaporkan sebagai faktor kapasitas di uji beban.
 
 Produksi komersial di luar cakupan penelitian.
 
@@ -1762,3 +1762,4 @@ Tidak menyangkut aturan bisnis, dibentuk oleh middleware bersama pada Fase 0.
 | 2.42 | 7 Desember 2026 | Pembatas baru di 5.5 (D376, D377, D378), signed URL foto khusus penyedia VERIFIED dengan `content_type` dan pemeriksaan isi berkas saat dicatat (D379), env `RATE_LIMIT_PROFILE` (D380), `details[].value` dan `verification_attempts_left` (D385), `display_name` penyedia di kartu dan detail jasa (D382), `attribute_label` di usulan (D384), klaim ulang Asisten 200 (D383). Register v2.74 |
 | 2.43 | 13 Desember 2026 | Catatan koneksi pooler Supabase di 2.4: `connection_limit=8&pool_timeout=20` (D414, register v2.78) |
 | 2.44 | 15 Desember 2026 | Filter `provider_id` di `GET /listings` (D422, register v2.80) |
+| 2.45 | 20 Desember 2026 | Koneksi Supabase di 2.4: runtime lewat pooler mode transaksi 6543, migrasi lewat `MIGRATE_DATABASE_URL` 5432 (D432, register v2.81) |
