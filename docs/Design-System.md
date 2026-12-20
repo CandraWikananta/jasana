@@ -2,7 +2,7 @@
 
 **Artefak frontend 2 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 2.28 (disetujui)**, 6 Desember 2026
+**Versi 2.29 (disetujui)**, 6 Desember 2026
 
 Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: warna, tipografi, jarak, komponen, label status, format angka dan waktu, serta glosarium. Tujuannya satu: **empat area (publik dan client, usaha, pekerja, admin) terlihat dan terbaca seperti satu produk**, walaupun dibangun dalam belasan sesi Claude Code yang terpisah.
 
@@ -97,11 +97,11 @@ Artinya selalu **terpilih, aktif, atau sedang terjadi**. Tidak pernah untuk stat
 
 | Token | Nilai | Pemakaian |
 |---|---|---|
-| `--brand` **(Jasana)** | `#22C55E` | Isi solid: tombol aksi mode Sekarang (Ambil, Terima), titik live, garis badge Sekarang, garis stepper yang sudah dilewati |
+| `--brand` **(Jasana)** | `#22C55E` | Isi solid: tombol aksi mode Sekarang (Ambil, Terima), titik live, garis badge Sekarang |
 | `--brand-foreground` **(Jasana)** | `#1C1917` | Teks dan ikon di atas `--brand`. **Selalu hitam, tidak pernah putih** (putih di atas hijau terang hanya 2,28:1) |
 | `--brand-hover` **(Jasana)** | `#16A34A` | Hover dan pressed elemen `--brand` yang bisa ditekan. **Trek dan garis switch menyala** (3,30:1 terhadap kartu dan thumb putih, D244) |
 | `--brand-strong` **(Jasana)** | `#15803D` | Teks hijau di atas terang: tautan, ikon tautan, tautan aktif di header publik |
-| `--brand-subtle` **(Jasana)** | `#DCFCE7` | Latar pucat: **menu sidebar dan navigasi bawah** (D243; tab aktif dipindah ke gaya netral D401), chip filter aktif, opsi terpilih, lingkaran stepper selesai, avatar inisial, lencana angka di item yang tidak aktif |
+| `--brand-subtle` **(Jasana)** | `#DCFCE7` | Latar pucat: **menu sidebar dan navigasi bawah** (D243; tab aktif dipindah ke gaya netral D401), chip filter aktif, opsi terpilih, avatar inisial, lencana angka di item yang tidak aktif |
 | `--brand-subtle-foreground` **(Jasana)** | `#166534` | Teks dan ikon di atas `--brand-subtle` |
 | `--brand-glow` **(Jasana)** | `rgba(34, 197, 94, 0.2)` | Lingkaran cahaya 4 px di sekitar titik live |
 
@@ -318,6 +318,7 @@ Dasar komponen dari **shadcn/ui** (disalin ke `src/components/ui`, berbasis Radi
 | Ukuran tombol | `sm` 36 px, `md` **44 px** (bawaan), `lg` 48 px, `icon` **44 x 44 px** | `md` sama tinggi dengan input (44 px), jadi kotak cari dan tombolnya sejajar. **`sm` hanya di area usaha dan admin** (desktop, dipakai dengan mouse), tidak di area publik, pelanggan, dan pekerja (D252). **Area pekerja memakai `lg`** untuk seluruh aksi lapangan. **`icon`** (D257) untuk tombol berisi ikon saja (Menu, Notifikasi): persegi 44 px, ikon 20 px, wajib punya nama aksesibel lewat `aria-label` atau teks `sr-only`. Jangan menimpa ukuran tombol lewat `className` untuk membuat tombol ikon |
 | `Input`, `Textarea` | | Label selalu terlihat di atas input. Placeholder bukan pengganti label, berisi contoh isian nyata dan diakhiri "…". Saat error: garis `--destructive`, `aria-invalid`, pesan `body-sm` 500 berwarna `--destructive` dengan ikon 16 px, dihubungkan lewat `aria-describedby`. Atribut field mengikuti Bagian 6.1b |
 | Placeholder contoh (D423) | | Contoh isian nyata di formulir akun dan auth. Contoh berformat utuh (email, nomor HP, kode pos) tanpa akhiran "…"; contoh terpotong (alamat) tetap "…". Isian kata sandi tanpa contoh, hanya petunjuk |
+| Placeholder combobox (D439) | | Combobox memakai ajakan "Pilih …" (misalnya "Pilih Provinsi"), bukan contoh isian |
 | `Combobox` wilayah (D427) | berjenjang | Provinsi, kota/kabupaten, kecamatan. Isian bisa diketik, pola WAI-ARIA (`aria-activedescendant`, panah, Home/End, Enter, Esc), opsi 44 px, jumlah hasil diumumkan, `autoComplete="off"` supaya saran browser tidak menutupi daftar. Isian anak nonaktif sampai induknya dipilih |
 | `Tooltip` (D425) | | Pelengkap aria-label pada tombol ikon saja, misalnya pensil "Ubah" di kartu profil. Tidak pernah menjadi satu-satunya penjelas |
 | Chip filter | pilihan, `removable` | Radius 10 px, tinggi 44 px. **Pilihan** (di panel filter): tidak aktif latar `--card`, garis `--input`, teks 500, hover `--muted`; aktif pucat (Bagian 6.4) dengan ikon `Check`. **`removable`** (D253): baris filter aktif di atas hasil pencarian, latar `--brand-subtle`, teks `--brand-subtle-foreground` 600, ikon `X` 16 px di kanan, seluruh chip satu tombol dengan `aria-label` "Hapus filter {label}", hover `--brand-subtle` dengan garis `--brand-subtle-foreground` |
@@ -335,6 +336,7 @@ Dasar komponen dari **shadcn/ui** (disalin ke `src/components/ui`, berbasis Radi
 | `Table` / `DataTable` | | Area usaha dan admin. Header `caption` kapital, angka uang rata kanan dan `tabular-nums`. (D333) Di HP tabel bergulir mendatar di dalam region yang bisa difokus, tanpa varian kartu; dipasangkan dengan `Pagination` 20 baris. Baris Total memakai `TableFooter`, angkanya dari server (D346) |
 | `Skeleton` | | Mengikuti bentuk konten yang dimuat, bukan blok abu-abu tunggal |
 | `Toast` (sonner) | sukses, error, info | Pesan maksimal satu kalimat. Mulai 768 px di kanan atas di bawah header; di bawah 768 px di bawah (D428). Galat lokasi check-in tampil 8 detik dengan id tetap dan baris keterangan jarak (D407). Posisi bawah tengah di HP, kanan bawah di desktop. Jarak bawah lewat `--toast-offset-bottom`, supaya tidak menutupi navigasi bawah |
+| `Stepper` (D433) | selesai, aktif, berikutnya | Lingkaran bernomor 32 px dihubungkan garis. Selesai dan aktif: latar `--primary`, nomor `--primary-foreground`; berikutnya: garis tepi `--border-strong`, nomor `--muted-foreground`. Garis yang sudah dilewati `--primary`, lainnya `--border`. Label aktif tebal 600. Tetap nomor, tanpa `Check`. Langkah yang bisa dibuka berupa tombol dengan area sentuh 44 px; langkah aktif `aria-current="step"` dan teks "Langkah x dari n: {label}". Di kontainer sempit hanya nomor ditambah teks keterangan itu |
 | `Alert` / banner | success, info, warning, destructive, neutral (D281) | Banner status di atas halaman detail order (Bagian 1.4b) |
 | `Badge` | nada `warning`, `info`, `success`, `destructive`, `neutral` (lihat Bagian 7), `outline` (latar `--card`, garis `--border`, teks `--muted-foreground`), dan `now` (latar `--card`, garis `--brand`, titik live, teks `--foreground` 600) | Selalu teks + ikon atau titik. Teks `caption` 12 px bobot 600, tinggi 28 px |
 | `Avatar`, `Tooltip`, `Popover`, `Accordion`, `Pagination`, `Breadcrumb` | | Sesuai bawaan |
@@ -409,8 +411,8 @@ Hijau terang punya tiga intensitas. **Solid hanya untuk aksi mode Sekarang**. Pe
 | Intensitas | Bentuk | Dipakai untuk |
 |---|---|---|
 | **Solid** | Latar `--brand`, teks dan ikon `--brand-foreground` (hitam), tebal 600, radius 10 px | Tombol varian `now` (Ambil, Terima). Switch menyala memakai solid `--brand-hover` (D244) |
-| **Pucat** | Latar `--brand-subtle`, teks dan ikon `--brand-subtle-foreground` | Menu sidebar aktif dan item navigasi bawah aktif (keduanya tebal 600). Tab aktif memakai gaya netral D401. Chip filter aktif dengan ikon `Check`, opsi terpilih di formulir (ditambah garis 2 px `--brand`), lingkaran stepper selesai dengan ikon `Check`, avatar inisial, lencana angka di item tidak aktif (tebal 700) |
-| **Garis** | Garis atau titik `--brand` saja | Titik live, garis badge Sekarang, cincin langkah stepper aktif, garis stepper yang sudah dilewati, garis input kode yang sedang diisi |
+| **Pucat** | Latar `--brand-subtle`, teks dan ikon `--brand-subtle-foreground` | Menu sidebar aktif dan item navigasi bawah aktif (keduanya tebal 600). Tab aktif memakai gaya netral D401. Chip filter aktif dengan ikon `Check`, opsi terpilih di formulir (ditambah garis 2 px `--brand`), avatar inisial, lencana angka di item tidak aktif (tebal 700) |
+| **Garis** | Garis atau titik `--brand` saja | Titik live, garis badge Sekarang, garis input kode yang sedang diisi |
 
 **Menu sidebar dan navigasi:**
 
@@ -997,3 +999,4 @@ Untuk sesi Claude Code yang memindahkan kode W0 dan W2 ke v2.1. Struktur kompone
 | 2.26 | 13 Desember 2026 | Dari revisi desain R2 (beranda). Contoh judul fakta kini judul hero statis "Jasa panggilan yang datang ke tempatmu, sekarang atau sesuai jadwal" dengan sorotan `--brand-subtle` (D408). Komponen domain baru di `features/beranda`: kartu pencarian hero dengan sakelar mode bergaya tab netral (D409), ilustrasi kartu pesanan berulang 10 detik yang dijeda di luar layar dan diam saat prefers-reduced-motion, pengecualian Gerak bagian 12 untuk animasi yang membawa cerita produk (D410), kartu Asisten di atas panel `--brand-subtle` dengan chip ikon `--card` (D411). Mockup acuan di `docs/mockup/` |
 | 2.27 | 13 Desember 2026 | Dari revisi desain R3 (admin). Baris komponen baru di 6.1: Dialog formulir admin (D419), Popover (D420), Chart (D415, D416), dan tabel bertingkat (D418). Format baru `formatRupiahRingkas` dan `formatTanggalPendek`. Grafik tanpa animasi masuk (Gerak bagian 12) |
 | 2.28 | 15 Desember 2026 | Dari revisi desain R4. Placeholder contoh dan pengecualian akhiran "…" (D423), tombol Masuk outline dan Daftar primary tanpa ikon di header tamu sebagai pengecualian satu primary per tampilan, dan penegasan bahwa tautan navigasi bergaya tombol tidak diberi ikon (D424, H256), Tooltip (D425), tile peta CARTO dengan atribusi (D426), Combobox wilayah (D427), posisi toast desktop (D428), menu baris titik tiga sebagai komponen bersama (D430) |
+| 2.29 | 20 Desember 2026 | Dari revisi desain R5. Stepper bernomor dengan `--primary` menggantikan aturan stepper lama di Bagian 2 dan 6.4 (D433), dan placeholder combobox "Pilih …" (D439) |

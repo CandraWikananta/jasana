@@ -251,7 +251,7 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/notifikasi` | `GET /notifications`, `PATCH /notifications/:id/read`, `/read-all` | Satu daftar per akun, juga dirender di `/usaha/notifikasi`, `/pekerja/notifikasi`, `/admin/notifikasi` (D372) |
 | `/akun` | `GET /auth/me`, `PATCH /users/me` | Profil |
 | `/akun/alamat` | `GET`, `PATCH`, `DELETE /users/me/addresses` | Daftar alamat dengan menu titik tiga (D430) |
-| `/akun/alamat/baru`, `/akun/alamat/[id]/ubah` | `POST`, `PATCH /users/me/addresses` | Halaman formulir alamat dengan `MapPicker` dan combobox wilayah (D427, D429); `?next=/pesan/…` kembali ke formulir pesan |
+| `/akun/alamat/baru`, `/akun/alamat/[id]/ubah` | (dialihkan) | Dialihkan ke `/akun/alamat`; tambah dan ubah alamat lewat modal di `/akun/alamat` dan di formulir pesan (D438) |
 | `/akun/keamanan` | `POST /users/me/change-password`, `PATCH /users/me/email`, `DELETE /users/me/email-change`, `GET /auth/sessions`, `POST /auth/logout-all` | |
 
 #### Usaha
@@ -262,10 +262,10 @@ Kolom render: **S** Server Component, **K** Client Component.
 | `/usaha` | `GET /orders`, `GET /providers/me/wallet` | Pesanan masuk, tawaran Available Now realtime, ringkasan saldo |
 | `/usaha/pesanan`, `/usaha/pesanan/[id]` | `GET /orders`, `POST /orders/:id/accept`, `/reject`, `PATCH /orders/:id/assignment`, `PUT /orders/:id/crew` | |
 | `/usaha/jasa` | `GET /providers/me/listings` | Termasuk DRAFT dan INACTIVE (D91) |
-| `/usaha/jasa/baru`, `/usaha/jasa/[id]` | `POST`, `GET`, `PATCH /providers/me/listings[/:id]`, `PUT .../option-prices`, `POST` dan `DELETE .../photos`, `PUT .../photos/order` (D356), `PUT .../faqs`, `PUT .../workers` | Editor bertahap dengan simpan per bagian (Bagian 5.9, D358) |
+| `/usaha/jasa/baru`, `/usaha/jasa/[id]` | `POST`, `GET`, `PATCH /providers/me/listings[/:id]`, `PUT .../option-prices`, `POST` dan `DELETE .../photos`, `PUT .../photos/order` (D356), `PUT .../faqs`, `PUT .../workers` | Editor lima langkah dengan Stepper dan simpan per langkah (Bagian 5.9, D437) |
 | `/usaha/pekerja` | `GET /providers/me/workers` dan aksinya | Hanya BUSINESS. INDIVIDUAL melihat ajakan naik tipe (D47). Tab Pelamar dan Aktif di `?tab=` (D366) |
 | `/usaha/saldo` | `GET /providers/me/wallet`, `/wallet/transactions`, `POST`/`GET /providers/me/withdrawals` | |
-| `/usaha/usulan` | `POST /taxonomy-requests`, `GET /taxonomy-requests/mine` | Formulir di Sheet dengan prefill `?jenis=&kategori=&sub=&isian=` dari editor jasa (D368) |
+| `/usaha/usulan` | `POST /taxonomy-requests`, `GET /taxonomy-requests/mine` | Formulir di Dialog dengan prefill `?jenis=&kategori=&sub=&isian=` dari editor jasa (D368, D440) |
 | `/usaha/notifikasi` | `GET /notifications` | Daftar yang sama dengan `/notifikasi` dalam layout usaha, terbuka juga sebelum usaha terverifikasi (D372) |
 | `/usaha/profil` | `GET /providers/me`, `PATCH /providers/me`, `POST /providers/me/type-upgrade`, `POST /providers/me/kyc-documents` (dokumen naik tipe) | Nama usaha, bio, alamat dan lokasi basis, radius layanan, naik tipe. PATCH dan naik tipe hanya untuk usaha VERIFIED |
 
@@ -410,6 +410,8 @@ Selama status `ON_THE_WAY`, posisi dikirim lewat event `order:location_update` (
 | 3. Dokumen | KTP dan swafoto dengan KTP. BUSINESS ditambah NPWP atau izin usaha. Sertifikat opsional (D355) | Satu unggahan per jenis dokumen, multipart (FE12). JPEG, PNG, atau PDF, batas ukuran dari `kyc_document_max_size_mb` (D332). Pratinjau gambar sebelum kirim (D352). Tidak ada tombol kirim di backend: status menjadi PENDING otomatis begitu dokumen wajib lengkap |
 | 4. Status | PENDING: "Sedang diperiksa admin". REJECTED: alasan penolakan dan cara memperbaiki. VERIFIED: ke `/usaha`. SUSPENDED: status ditangguhkan | Perbaikan setelah REJECTED berarti mengajukan ulang (`POST /providers/apply`) lalu mengunggah ulang dokumen wajib, karena dokumen putaran lama tidak dihitung |
 
+**Bentuk sejak R5.** Empat langkah dengan Stepper dalam kartu tengah (D433, D434). Berkas dokumen menunggu di antrean halaman sampai tombol Kirim, lalu diunggah dengan dokumen opsional lebih dulu dan dokumen wajib terakhir (D435). Setelah terkirim muncul toast dan langkah Status (D436).
+
 Syarat masuk: email sudah diverifikasi (D62).
 
 ### 5.9 Editor Jasa (`/usaha/jasa/baru`, `/usaha/jasa/[id]`)
@@ -428,6 +430,8 @@ Syarat masuk: email sudah diverifikasi (D62).
 Kalau pilihan yang dibutuhkan tidak tersedia, tautan "Usulkan pilihan" membuka formulir usulan dengan sub-kategori dan atribut sudah terisi.
 
 **Bentuk (register 4BL).** Bagian 1 sampai 3 diisi di `/usaha/jasa/baru` lalu tersimpan sebagai DRAFT; bagian berikutnya di `/usaha/jasa/[id]` dengan tombol simpan per bagian (D358). Isian ditampilkan sebagai baris dalam panel, bukan kartu (D359, D360). Foto diurutkan lewat tombol Naik, Turun, dan "Jadikan utama" (D364). Syarat tayang dihitung di client dengan server sebagai penentu, dan foto bukan syarat (D361). Satuan harga tidak diubah di editor (D363).
+
+**Bentuk sejak R5 (D437).** Lima langkah dengan Stepper dalam kolom tengah: Info jasa, Pilihan dan harga, Foto dan FAQ, Pekerja (khusus usaha dengan pekerja), Tayangkan. Semua bagian tetap terpasang, setiap langkah punya tombol Simpan, dan "Simpan dan lanjut" muncul kalau langkah aktif punya perubahan. Menggantikan susunan halaman di atas.
 
 ### 5.10 Kelola Pekerja (`/usaha/pekerja`)
 
@@ -706,7 +710,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W6 | **Selesai**, saldo dan pencairan (register 4BH) | |
 | W7 | **Selesai** (W7a antrean keputusan, W7b pengelolaan platform; register 4BI dan 4BJ) | Antrean refund manual ditunda ke W9 (H202) |
 | W4 | **Selesai** (W4a pendaftaran penyedia, profil usaha, naik tipe; W4b editor jasa; W4c kelola pekerja, lamaran, usulan taksonomi; register 4BK sampai 4BM) | |
-| W9 | W9a selesai (pusat notifikasi, antrean pengembalian dana admin; register 4BN). W9b selesai (pengamanan pra-UAT dan penyesuaian frontend; register 4BO). W9c1 selesai (perapian hutang kecil; register 4BP). Revisi desain R1 selesai (komponen dasar; register 4BQ). R2 selesai (beranda; register 4BR). R3 selesai (admin; register 4BT). R4 selesai (akun, alamat, halaman publik; register 4BU). Berikutnya W9c2, W9d | |
+| W9 | W9a selesai (pusat notifikasi, antrean pengembalian dana admin; register 4BN). W9b selesai (pengamanan pra-UAT dan penyesuaian frontend; register 4BO). W9c1 selesai (perapian hutang kecil; register 4BP). Revisi desain R1 selesai (komponen dasar; register 4BQ). R2 selesai (beranda; register 4BR). R3 selesai (admin; register 4BT). R4 selesai (akun, alamat, halaman publik; register 4BU). R5 selesai (pendaftaran penyedia, editor jasa, alamat, usulan; register 4BW). Berikutnya W9c2, W9d | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).
 
