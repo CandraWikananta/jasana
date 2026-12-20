@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/components/shared/file-dropzone.tsx"
+        ],
+        "createdAt": "2026-12-20T03:39:53.280Z",
+        "reason": "Claude triage: Thumbnail sets img.src via ref callback to a local object URL (D352) with onError icon fallback; not a missing src"
+      }
+    ]
+  }
+}

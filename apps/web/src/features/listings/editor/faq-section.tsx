@@ -20,7 +20,7 @@ import type { ApiError } from "@/lib/api-error"
 import { formatAngka } from "@/lib/format"
 import type { OwnerListing } from "@/types/api/listing"
 import { putListingFaqs } from "../api"
-import { useReportDirty } from "./unsaved-guard"
+import { useRegisterSave, useReportDirty } from "./unsaved-guard"
 
 // Batas teks mengikuti listings.schema.ts faqsSchema.
 const QUESTION_MAX = 200
@@ -76,18 +76,31 @@ export function FaqSection({ listing, onSaved }: { listing: OwnerListing; onSave
     if (formError) formErrorRef.current?.focus()
   }, [formError])
 
-  const submit = handleSubmit(async (values) => {
+  /** true kalau tersimpan atau tidak ada yang perlu disimpan; dipakai tombol Simpan dan "Simpan dan lanjut" (R5). */
+  async function save(values: FaqValues): Promise<boolean> {
     setFormError(null)
     if (!isDirty) {
       toast("Belum ada perubahan untuk disimpan.")
-      return
+      return true
     }
     try {
       await onSaved(await putListingFaqs(listing.id, values.faqs.map((f) => ({ question: f.question.trim(), answer: f.answer.trim() }))))
       toast.success("FAQ disimpan.")
+      return true
     } catch (error) {
       setFormError(applyFormError(error, mapFaqError(limit), setError))
+      return false
     }
+  }
+  const submit = handleSubmit(async (values) => {
+    await save(values)
+  })
+  useRegisterSave("faq", async () => {
+    let ok = false
+    await handleSubmit(async (values) => {
+      ok = await save(values)
+    })()
+    return ok
   })
 
   return (

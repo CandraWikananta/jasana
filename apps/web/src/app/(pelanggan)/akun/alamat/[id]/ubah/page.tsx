@@ -1,9 +1,6 @@
-import type { Metadata } from "next"
-import { EditAddressPage } from "@/features/account/components/address-form-page"
+import { redirect } from "next/navigation"
 
-export const metadata: Metadata = { title: "Ubah alamat" }
-
-export default async function UbahAlamatPage({ params }: PageProps<"/akun/alamat/[id]/ubah">) {
-  const { id } = await params
-  return <EditAddressPage id={id} />
+/** Usulan D438 (R5): ubah alamat pindah ke modal di /akun/alamat. Rute lama hanya pengalih untuk tautan lama. */
+export default function UbahAlamatPage() {
+  redirect("/akun/alamat")
 }

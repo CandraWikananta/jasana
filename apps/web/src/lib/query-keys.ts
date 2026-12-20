@@ -7,8 +7,6 @@ export const qk = {
   addresses: ["addresses"] as const,
   /** Daftar wilayah satu provinsi dari /wilayah/<kode>.json (usulan D427). */
   regions: (provinceCode: string | null) => ["regions", provinceCode] as const,
-  /** Titipan isian formulir pesan selama menambah alamat (usulan D429). Bukan data server. */
-  orderDraft: (listingId: string) => ["order-draft", listingId] as const,
   orders: {
     all: ["orders"] as const,
     lists: ["orders", "list"] as const,

@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft, PackageX, Store } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import { useId, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { Controller, useForm, useWatch, type Resolver } from "react-hook-form"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -35,7 +35,6 @@ import { formatTanggalJam, pilihanJam, pilihanTanggal, tanggalWita, witaToIso } 
 import type { AddressDto } from "@/types/api/address"
 import type { ListingDetail } from "@/types/api/listing"
 import { createOrder } from "../api"
-import { takeOrderDraft } from "../order-draft"
 import {
   estimateDuration,
   estimateOrderPrice,
@@ -204,16 +203,7 @@ function OrderForm({
       selected_options: initialSelection(options),
     },
   })
-  const { register, reset, setValue, setError, clearErrors, handleSubmit, formState, control } = form
-
-  // Kembali dari "Simpan alamat dulu" (usulan D429). Di efek, bukan nilai awal: ResetOnLeave sudah memasang formulir
-  // ini saat halamannya masih tersembunyi, sebelum alamat baru ada. Alamatnya dibaca dari cache dengan alasan sama.
-  useEffect(() => {
-    const draft = takeOrderDraft(queryClient, listing.id)
-    if (!draft) return
-    const saved = queryClient.getQueryData<AddressDto[]>(qk.addresses) ?? []
-    reset({ ...draft, address_id: defaultAddressId(saved) }, { keepDefaultValues: true })
-  }, [queryClient, listing.id, reset])
+  const { register, setValue, setError, clearErrors, handleSubmit, formState, control } = form
 
   const values = useWatch({ control }) as OrderFormValues
   const optionErrors = Object.fromEntries(
@@ -412,7 +402,7 @@ function OrderForm({
           </FormSection>
 
           <FormSection number={n("Lokasi")} title="Lokasi">
-            <LocationField form={form} addresses={addresses} listingId={listing.id} />
+            <LocationField form={form} addresses={addresses} />
           </FormSection>
 
           {options.length > 0 && (

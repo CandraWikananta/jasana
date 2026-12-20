@@ -126,9 +126,15 @@ export default function LeafletMap({
       next.setView(viewRef.current.center, viewRef.current.zoom)
       tiles.addTo(next)
       tilesRef.current = tiles
+      // R5: peta di dalam Dialog atau sheet bawah dibuat saat kotaknya masih beranimasi atau berubah ukuran, dan
+      // Leaflet hanya mengukur sekali. Ukur ulang setiap kali kotaknya berubah; pusat tetap, jadi titik di bawah
+      // pin MapPicker tidak bergeser.
+      const resize = new ResizeObserver(() => next.invalidateSize({ animate: false }))
+      resize.observe(box)
       setMap(next)
       onMap?.(next)
       return () => {
+        resize.disconnect()
         onMap?.(null)
         setMap(null)
         tilesRef.current = null

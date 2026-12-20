@@ -1,16 +1,14 @@
 "use client"
 
-import { useQueryClient } from "@tanstack/react-query"
-import Link from "next/link"
-import { useId } from "react"
+import { useId, useState } from "react"
 import { useWatch, type UseFormReturn } from "react-hook-form"
 import { MapPicker } from "@/components/shared/map-picker"
-import { LINK_CLASS } from "@/components/shared/link-class"
+import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { newAddressHref } from "@/features/account/address-return"
+import { AddressDialog } from "@/features/account/components/address-dialog"
 import { describedBy, FieldError, FieldHint } from "@/features/auth/components/field-error"
+import { ACTION_ICON } from "@/lib/action-icons"
 import type { AddressDto } from "@/types/api/address"
-import { saveOrderDraft } from "../order-draft"
 import { OTHER_LOCATION, type OrderFormValues } from "../order-form"
 import { ChoiceList, ChoiceRow } from "@/components/shared/choice-list"
 import { ERROR_FOCUS_ATTR } from "./option-picker"
@@ -18,18 +16,18 @@ import { ERROR_FOCUS_ATTR } from "./option-picker"
 /**
  * Lokasi layanan (PRD 5.3 langkah 3): alamat tersimpan, atau "Lokasi lain" lewat MapPicker yang
  * sudah memuat tombol "Pakai lokasiku". Sumber lokasi diturunkan saat kirim (toCreateOrderBody).
+ * Tambah alamat membuka modal yang sama dengan /akun/alamat (usulan D438): pengguna tidak meninggalkan halaman,
+ * jadi isian pesan tetap utuh, dan alamat baru langsung terpilih setelah tersimpan.
  */
 export function LocationField({
   form,
   addresses,
-  listingId,
 }: {
   form: UseFormReturn<OrderFormValues>
   addresses: AddressDto[]
-  listingId: string
 }) {
-  const queryClient = useQueryClient()
   const id = useId()
+  const [adding, setAdding] = useState(false)
   const { control, setValue, register, formState } = form
   const addressId = useWatch({ control, name: "address_id" })
   const point = useWatch({ control, name: "point" })
@@ -69,19 +67,22 @@ export function LocationField({
           />
         </ChoiceList>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          Belum ada alamat tersimpan.{" "}
-          {/* Isian formulir dititipkan, lalu dipulihkan saat kembali (usulan D429). */}
-          <Link
-            href={newAddressHref(listingId)}
-            onClick={() => saveOrderDraft(queryClient, listingId, form.getValues())}
-            className={LINK_CLASS}
-          >
-            Simpan alamat dulu
-          </Link>{" "}
-          supaya pesanan berikutnya lebih cepat. Isianmu di halaman ini tidak hilang.
-        </p>
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-sm text-muted-foreground">
+            Belum ada alamat tersimpan. Simpan alamat supaya pesanan berikutnya lebih cepat, atau tentukan lokasinya di peta
+            di bawah.
+          </p>
+          <Button type="button" variant="outline" icon={ACTION_ICON.tambah} onClick={() => setAdding(true)}>
+            Tambah alamat
+          </Button>
+        </div>
       )}
+      <AddressDialog
+        open={adding}
+        onOpenChange={setAdding}
+        address={null}
+        onSaved={(saved) => setValue("address_id", saved.id, { shouldValidate: touched })}
+      />
       <FieldError id={`${id}-choice`} message={choiceError} />
 
       {other && (

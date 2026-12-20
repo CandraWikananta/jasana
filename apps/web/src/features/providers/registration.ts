@@ -103,3 +103,22 @@ export function upgradeState(provider: ProviderDetail): UpgradeState {
     .sort((a, b) => Date.parse(b.reviewed_at!) - Date.parse(a.reviewed_at!))[0]
   return { kind: "idle", rejection: rejected ? { note: rejected.note, at: rejected.reviewed_at! } : null }
 }
+
+/**
+ * Urutan unggah tombol Kirim (R5): dokumen opsional (sertifikat) lebih dulu, dokumen wajib paling akhir. Backend
+ * memindahkan DRAFT ke PENDING begitu dokumen wajib terakhir masuk, jadi unggahan sesudahnya terjadi saat
+ * pendaftaran sudah diperiksa admin. Urutan antar dokumen wajib mengikuti urutan isian.
+ */
+export function uploadOrder<T extends Pick<DocumentSlot, "requirement">>(slots: readonly T[]): T[] {
+  return [...slots.filter((slot) => slot.requirement === null), ...slots.filter((slot) => slot.requirement !== null)]
+}
+
+/** Isian wajib yang sudah siap: dokumennya sudah di server, atau berkasnya terpilih dan siap dikirim. */
+export function requiredReady(
+  slots: readonly DocumentSlot[],
+  documents: readonly KycDocument[],
+  staged: (slot: DocumentSlot["id"]) => boolean,
+): { ready: number; total: number } {
+  const required = slots.filter((slot) => slot.requirement !== null)
+  return { ready: required.filter((slot) => uploadedFor(slot, documents) || staged(slot.id)).length, total: required.length }
+}

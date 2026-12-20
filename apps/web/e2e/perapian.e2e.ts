@@ -455,6 +455,8 @@ test("H230: isian Spesifikasi SELECT punya tautan Usulkan pilihan, NUMBER tidak"
     },
   })
   await open(page, `/usaha/jasa/${id}`)
+  // Editor berlangkah (R5, usulan D437): Spesifikasi ada di langkah Info jasa.
+  await page.getByRole("navigation", { name: "Langkah jasa" }).getByRole("button", { name: /^Langkah 1,/ }).click()
   const links = page.getByRole("link", { name: /^Usulkan pilihan/ }).filter({ visible: true })
   await expect(links).toHaveCount(1)
   await expect(links).toHaveAccessibleName("Usulkan pilihan untuk Merek")

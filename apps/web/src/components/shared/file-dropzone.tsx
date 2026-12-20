@@ -137,8 +137,7 @@ function FileRow({
   disabled?: boolean
   preview?: boolean
 }) {
-  const isPdf = item.file.type === "application/pdf" || /\.pdf$/i.test(item.file.name)
-  const isImage = !isPdf && (item.file.type === "image/jpeg" || item.file.type === "image/png")
+  const { isPdf, isImage } = fileKind(item.file)
   const Icon = isPdf ? FileText : ImageIcon
   return (
     <li className="flex items-center gap-3 px-3 py-2">
@@ -194,11 +193,17 @@ function FileRow({
   )
 }
 
+/** Jenis berkas untuk ikon dan pratinjau. Tebakan dari browser, bukan pemeriksaan isi (itu tugas server). */
+export function fileKind(file: File): { isPdf: boolean; isImage: boolean } {
+  const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name)
+  return { isPdf, isImage: !isPdf && (file.type === "image/jpeg" || file.type === "image/png") }
+}
+
 /**
  * Pratinjau dari object URL. Dibuat dan dilepas lewat ref callback (React 19 menjalankan cleanup-nya saat
  * berkas berganti atau gambar dilepas), jadi tanpa state dan tetap benar saat StrictMode memanggilnya dua kali.
  */
-function Thumbnail({ file }: { file: File }) {
+export function Thumbnail({ file, className }: { file: File; className?: string }) {
   // Jenis dari browser hanya tebakan dari ekstensi: berkas teks bernama .jpg gagal dimuat, jadi kembali ke ikon.
   const [broken, setBroken] = useState(false)
   const attach = useCallback(
@@ -210,7 +215,7 @@ function Thumbnail({ file }: { file: File }) {
     },
     [file],
   )
-  if (broken) return <ImageIcon aria-hidden className="size-10 shrink-0 p-2.5 text-muted-foreground" />
+  if (broken) return <ImageIcon aria-hidden className={cn("size-10 shrink-0 p-2.5 text-muted-foreground", className)} />
   return (
     // eslint-disable-next-line @next/next/no-img-element -- object URL lokal milik browser, bukan berkas dari server
     <img
@@ -219,7 +224,7 @@ function Thumbnail({ file }: { file: File }) {
       width={40}
       height={40}
       onError={() => setBroken(true)}
-      className="size-10 shrink-0 rounded-sm border border-border object-cover"
+      className={cn("size-10 shrink-0 rounded-sm border border-border object-cover", className)}
     />
   )
 }

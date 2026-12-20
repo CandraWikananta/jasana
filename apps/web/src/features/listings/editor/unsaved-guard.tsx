@@ -27,7 +27,17 @@ interface DirtyContext {
    * sentinel dulu, supaya riwayat tidak menyisakan langkah Back yang kembali ke editor.
    */
   release: () => Promise<void>
+  /** Dipakai useRegisterSave. Mengembalikan pelepas pendaftaran. */
+  registerSave: (section: EditorSection, save: SectionSave) => () => void
+  /**
+   * "Simpan dan lanjut" (R5, usulan D437): simpan bagian-bagian itu berurutan lewat fungsi simpan miliknya sendiri,
+   * berhenti di yang pertama gagal. true kalau semuanya tersimpan.
+   */
+  saveSections: (sections: readonly EditorSection[]) => Promise<boolean>
 }
+
+/** Menjalankan simpan satu bagian seperti tombol Simpan-nya; true kalau tersimpan atau memang tidak ada yang perlu disimpan. */
+export type SectionSave = () => Promise<boolean>
 
 const Ctx = createContext<DirtyContext | null>(null)
 
@@ -35,6 +45,19 @@ export function useEditorDirty(): DirtyContext {
   const ctx = useContext(Ctx)
   if (!ctx) throw new Error("useEditorDirty di luar UnsavedGuard")
   return ctx
+}
+
+/**
+ * Daftarkan fungsi simpan satu bagian untuk "Simpan dan lanjut". Fungsi terbaru selalu dipakai (lewat ref), jadi
+ * pendaftaran tidak berulang setiap render.
+ */
+export function useRegisterSave(section: EditorSection, save: SectionSave) {
+  const { registerSave } = useEditorDirty()
+  const latest = useRef(save)
+  useEffect(() => {
+    latest.current = save
+  })
+  useEffect(() => registerSave(section, () => latest.current()), [registerSave, section])
 }
 
 /** Laporkan status belum-disimpan satu bagian. Bagian yang dilepas otomatis dianggap bersih. */
@@ -89,6 +112,21 @@ export function UnsavedGuard({ children }: { children: React.ReactNode }) {
 
   const report = useCallback((section: EditorSection, dirty: boolean) => {
     setDirtyMap((map) => (Boolean(map[section]) === dirty ? map : { ...map, [section]: dirty }))
+  }, [])
+
+  const saves = useRef(new Map<EditorSection, SectionSave>())
+  const registerSave = useCallback((section: EditorSection, save: SectionSave) => {
+    saves.current.set(section, save)
+    return () => {
+      if (saves.current.get(section) === save) saves.current.delete(section)
+    }
+  }, [])
+  const saveSections = useCallback(async (sections: readonly EditorSection[]) => {
+    for (const section of sections) {
+      const save = saves.current.get(section)
+      if (!save || !(await save())) return false
+    }
+    return true
   }, [])
 
   const pushSentinel = useCallback(() => {
@@ -174,7 +212,7 @@ export function UnsavedGuard({ children }: { children: React.ReactNode }) {
     }
   }, [guarding])
 
-  const value = useMemo(() => ({ dirty, report, release }), [dirty, report, release])
+  const value = useMemo(() => ({ dirty, report, release, registerSave, saveSections }), [dirty, report, release, registerSave, saveSections])
 
   return (
     <Ctx.Provider value={value}>

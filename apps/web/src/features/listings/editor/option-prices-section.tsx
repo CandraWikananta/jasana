@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
-import { ChoiceList } from "@/components/shared/choice-list"
+import { ChoiceList, SELECTED_ROW } from "@/components/shared/choice-list"
 import { PriceBreakdown } from "@/components/shared/price-breakdown"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -32,7 +32,7 @@ import {
   type PriceGroupDraft,
   type PriceRowDraft,
 } from "./option-price-rows"
-import { useReportDirty } from "./unsaved-guard"
+import { useRegisterSave, useReportDirty } from "./unsaved-guard"
 
 /**
  * Pilihan dan harga (PRD Frontend 5.9 bagian 4, usulan D360). Pemilik mencentang nilai yang dilayani dan
@@ -55,8 +55,10 @@ export function OptionPricesSection({
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const formErrorRef = useRef<HTMLDivElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
   const dirty = !samePrices(initial.groups, groups)
   useReportDirty("pilihan", dirty)
+  useRegisterSave("pilihan", () => save())
 
   useEffect(() => {
     if (formError) formErrorRef.current?.focus()
@@ -79,31 +81,32 @@ export function OptionPricesSection({
     })
   }
 
-  async function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = event.currentTarget
+  /** true kalau tersimpan atau tidak ada yang perlu disimpan; dipakai tombol Simpan dan "Simpan dan lanjut". */
+  async function save(): Promise<boolean> {
     setFormError(null)
     const found = priceDraftErrors(groups)
     setErrors(found)
     if (Object.keys(found).length > 0) {
-      form.querySelector<HTMLElement>("[aria-invalid='true']")?.focus()
-      return
+      formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus()
+      return false
     }
     if (!dirty) {
       toast("Belum ada perubahan untuk disimpan.")
-      return
+      return true
     }
     setSaving(true)
     try {
       const body = toOptionPricesBody(groups)
       await onSaved(await putOptionPrices(listing.id, body))
       toast.success("Harga Pilihan disimpan.")
+      return true
     } catch (error) {
       if (error instanceof ApiError && error.code === "ATTRIBUTE_VALIDATION_FAILED") {
         const mapped = serverErrors(error, groups)
         setErrors(mapped)
         setFormError(Object.keys(mapped).length > 0 ? "Ada Pilihan yang belum sesuai. Periksa lagi yang ditandai." : error.message)
       } else setFormError(error instanceof ApiError ? error.message : UNKNOWN_ERROR_MESSAGE)
+      return false
     } finally {
       setSaving(false)
     }
@@ -111,7 +114,16 @@ export function OptionPricesSection({
 
   return (
     <div className="flex flex-col gap-8">
-      <form onSubmit={(event) => void save(event)} noValidate aria-label="Pilihan dan harga" className="flex flex-col gap-6">
+      <form
+        ref={formRef}
+        onSubmit={(event) => {
+          event.preventDefault()
+          void save()
+        }}
+        noValidate
+        aria-label="Pilihan dan harga"
+        className="flex flex-col gap-6"
+      >
         {formError && (
           <FormAlert tone="destructive" id={`${id}-form`} ref={formErrorRef}>
             {formError}
@@ -227,7 +239,7 @@ function PriceRow({
     <div
       className={cn(
         "flex flex-col gap-2 px-4 py-3 transition-colors duration-150 sm:flex-row sm:items-center sm:gap-4",
-        row.offered && "bg-brand-subtle ring-2 ring-brand ring-inset",
+        row.offered && SELECTED_ROW,
         row.inactive && "bg-muted",
       )}
     >

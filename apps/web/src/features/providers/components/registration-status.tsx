@@ -1,12 +1,14 @@
 "use client"
 
 import Link from "next/link"
+import { LINK_CLASS } from "@/components/shared/link-class"
 import { EnumBadge } from "@/components/shared/status-badge"
 import { StatusBanner } from "@/components/shared/status-banner"
 import { Button } from "@/components/ui/button"
 import { ACTION_ICON } from "@/lib/action-icons"
 import { KYC_DOCUMENT_LABEL, KYC_DOCUMENT_STATUS_META, PROVIDER_TYPE_OWNER_LABEL } from "@/lib/enum-labels"
 import { formatTanggalJam } from "@/lib/time"
+import { cn } from "@/lib/utils"
 import type { KycDocument } from "@/types/api/admin"
 import type { ProviderDetail, RequiredDocument } from "@/types/api/provider"
 import { rejectedDocuments } from "../registration"
@@ -70,17 +72,39 @@ export function BusinessSummary({ provider }: { provider: ProviderDetail }) {
   )
 }
 
-/** PENDING: konfirmasi pendaftaran terkirim (DS 10, langkah penting punya tampilan sendiri). */
+/**
+ * PENDING: konfirmasi pendaftaran terkirim (DS 10, langkah penting punya tampilan sendiri). Usulan D436: langkah
+ * berikutnya dan jalan keluar dari halaman. Tanpa perkiraan lama pemeriksaan, karena register tidak menetapkannya.
+ * Putusan admin dikirim lewat email dan notifikasi di aplikasi (recordNotificationWithEmail, tipe KYC).
+ */
 export function PendingStatus({ provider, email }: { provider: ProviderDetail; email: string }) {
   const current = provider.documents.filter((doc) => doc.status === "PENDING")
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <StatusBanner tone="warning" title="Sedang diperiksa admin">
-        <p>
-          Pendaftaranmu sudah lengkap dan masuk antrean verifikasi identitas usaha. Hasilnya kami kirim ke{" "}
-          <span className="font-semibold break-words">{email}</span>. Kamu tidak perlu melakukan apa-apa sekarang.
-        </p>
+        <p>Pendaftaranmu sudah lengkap dan masuk antrean verifikasi identitas usaha. Kamu tidak perlu melakukan apa-apa sekarang.</p>
       </StatusBanner>
+      <section className="flex flex-col gap-3" aria-labelledby="judul-langkah-berikutnya">
+        <h2 id="judul-langkah-berikutnya" className="text-h3 font-semibold">
+          Langkah berikutnya
+        </h2>
+        <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm">
+          <li>Admin memeriksa data usaha dan dokumenmu.</li>
+          <li>
+            Hasilnya kami kirim lewat email ke <span className="font-semibold break-words">{email}</span> dan notifikasi di
+            Jasana.
+          </li>
+          <li>Setelah disetujui, kamu bisa membuat jasa dan menerima pesanan.</li>
+        </ol>
+        <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:gap-4">
+          <Button asChild size="lg" className="sm:self-start">
+            <Link href="/">Kembali ke beranda</Link>
+          </Button>
+          <Link href="/cari" className={cn(LINK_CLASS, "self-center py-3 text-sm sm:self-auto")}>
+            Jelajahi jasa
+          </Link>
+        </div>
+      </section>
       <BusinessSummary provider={provider} />
       <section className="flex flex-col gap-3" aria-labelledby="judul-dokumen-terkirim">
         <h2 id="judul-dokumen-terkirim" className="text-h3 font-semibold">
@@ -97,7 +121,7 @@ export function RejectedStatus({ provider, onFix }: { provider: ProviderDetail; 
   const rejected = rejectedDocuments(provider.documents)
   const needsBusinessDoc = provider.provider_type === "BUSINESS"
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <StatusBanner tone="destructive" title="Pendaftaran ditolak">
         {provider.rejection_reason ? (
           <p className="break-words">Alasan dari admin: {provider.rejection_reason}</p>

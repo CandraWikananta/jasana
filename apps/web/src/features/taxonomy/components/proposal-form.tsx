@@ -8,7 +8,7 @@ import { ChoiceList, ChoiceRow } from "@/components/shared/choice-list"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
 import { applyFormError } from "@/features/account/form-error"
 import { Field } from "@/features/admin/components/catalog-forms"
@@ -51,7 +51,10 @@ export const BOOKING_SUGGESTION_LABEL: Record<BookingSuggestion, string> = {
 const NONE = "__belum-tahu__"
 const numeric = { inputMode: "numeric", autoComplete: "off", className: "tabular-nums" } as const
 
-/** Formulir usulan di Sheet (usulan D368). Dipasang ulang setiap kali Sheet dibuka, jadi selalu mulai bersih (D263). */
+/**
+ * Formulir usulan di Dialog (usulan D440, menggantikan Sheet D368). Dipasang ulang setiap kali dibuka, jadi selalu
+ * mulai bersih (D263). Kepala dan kaki dialog tetap terlihat, isinya digulir.
+ */
 export function ProposalForm({
   prefill,
   onCancel,
@@ -92,82 +95,78 @@ export function ProposalForm({
 
   return (
     <>
-      <SheetHeader className="pr-14">
-        <SheetTitle>Buat usulan</SheetTitle>
-        <SheetDescription>Admin meninjau usulanmu. Keputusan dan catatannya tampil di halaman Usulan.</SheetDescription>
-      </SheetHeader>
-      <form
-        id={`${id}-form`}
-        onSubmit={(e) => void submit(e)}
-        noValidate
-        aria-label="Usulan"
-        className="flex flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 pb-4"
-      >
-        {formError && (
-          <FormAlert tone="destructive" ref={formErrorRef}>
-            {formError}
-          </FormAlert>
-        )}
-        <Controller
-          control={control}
-          name="request_type"
-          render={({ field, fieldState }) => (
-            <fieldset className="flex flex-col gap-2" aria-describedby={fieldState.error ? `${id}-type-error` : undefined}>
-              <legend className="mb-2 text-sm font-medium">Apa yang ingin kamu usulkan?</legend>
-              <ChoiceList>
-                {REQUEST_TYPES.map((t, i) => (
-                  <ChoiceRow
-                    key={t}
-                    type="radio"
-                    name={`${id}-type`}
-                    value={t}
-                    checked={field.value === t}
-                    onChange={() => field.onChange(t)}
-                    title={TAXONOMY_REQUEST_TYPE_LABEL[t]}
-                    description={TYPE_DESCRIPTION[t]}
-                    inputRef={i === 0 ? field.ref : undefined}
-                  />
-                ))}
-              </ChoiceList>
-              <FieldError id={`${id}-type-error`} message={fieldState.error?.message} />
-            </fieldset>
+      <DialogHeader>
+        <DialogTitle>Buat usulan</DialogTitle>
+        <DialogDescription>Admin meninjau usulanmu. Keputusan dan catatannya tampil di halaman Usulan.</DialogDescription>
+      </DialogHeader>
+      <DialogBody>
+        <form id={`${id}-form`} onSubmit={(e) => void submit(e)} noValidate aria-label="Usulan" className="flex flex-col gap-6">
+          {formError && (
+            <FormAlert tone="destructive" ref={formErrorRef}>
+              {formError}
+            </FormAlert>
           )}
-        />
-
-        {type === "NEW_SUBCATEGORY" && <SubcategoryFields control={control} register={register} errors={errors} />}
-        {(type === "NEW_ATTRIBUTE" || type === "NEW_ATTRIBUTE_OPTION") && (
-          <ContextFields
+          <Controller
             control={control}
-            errors={errors}
-            withAttribute={type === "NEW_ATTRIBUTE_OPTION"}
-            onCategory={(next) => {
-              setValue("category_id", next)
-              setValue("subcategory_id", "")
-              setValue("attribute_key", "")
-            }}
-            onSubcategory={() => setValue("attribute_key", "")}
+            name="request_type"
+            render={({ field, fieldState }) => (
+              <fieldset className="flex flex-col gap-2" aria-describedby={fieldState.error ? `${id}-type-error` : undefined}>
+                <legend className="mb-2 text-sm font-medium">Apa yang ingin kamu usulkan?</legend>
+                <ChoiceList>
+                  {REQUEST_TYPES.map((t, i) => (
+                    <ChoiceRow
+                      key={t}
+                      type="radio"
+                      name={`${id}-type`}
+                      value={t}
+                      checked={field.value === t}
+                      onChange={() => field.onChange(t)}
+                      title={TAXONOMY_REQUEST_TYPE_LABEL[t]}
+                      description={TYPE_DESCRIPTION[t]}
+                      inputRef={i === 0 ? field.ref : undefined}
+                    />
+                  ))}
+                </ChoiceList>
+                <FieldError id={`${id}-type-error`} message={fieldState.error?.message} />
+              </fieldset>
+            )}
           />
-        )}
-        {type === "NEW_ATTRIBUTE" && <AttributeFields control={control} register={register} errors={errors} />}
-        {type === "NEW_ATTRIBUTE_OPTION" && (
-          <>
-            <Field label="Nilai baru" hint="Tulis persis seperti yang biasa dipakai pelanggan." error={errors.proposed_name?.message}>
-              {(p) => <Input {...p} {...register("proposed_name")} maxLength={OPTION_NAME_MAX} autoComplete="off" placeholder="Misalnya Sofa L…" />}
-            </Field>
-            <Field label="Alasan (opsional)" error={errors.reason?.message}>
-              {(p) => <Textarea {...p} {...register("reason")} rows={3} maxLength={TEXT_MAX} autoComplete="off" />}
-            </Field>
-          </>
-        )}
-      </form>
-      <SheetFooter className="flex-row justify-end border-t border-border">
+  
+          {type === "NEW_SUBCATEGORY" && <SubcategoryFields control={control} register={register} errors={errors} />}
+          {(type === "NEW_ATTRIBUTE" || type === "NEW_ATTRIBUTE_OPTION") && (
+            <ContextFields
+              control={control}
+              errors={errors}
+              withAttribute={type === "NEW_ATTRIBUTE_OPTION"}
+              onCategory={(next) => {
+                setValue("category_id", next)
+                setValue("subcategory_id", "")
+                setValue("attribute_key", "")
+              }}
+              onSubcategory={() => setValue("attribute_key", "")}
+            />
+          )}
+          {type === "NEW_ATTRIBUTE" && <AttributeFields control={control} register={register} errors={errors} />}
+          {type === "NEW_ATTRIBUTE_OPTION" && (
+            <>
+              <Field label="Nilai baru" hint="Tulis persis seperti yang biasa dipakai pelanggan." error={errors.proposed_name?.message}>
+                {(p) => <Input {...p} {...register("proposed_name")} maxLength={OPTION_NAME_MAX} autoComplete="off" placeholder="Misalnya Sofa L…" />}
+              </Field>
+              <Field label="Alasan (opsional)" error={errors.reason?.message}>
+                {(p) => <Textarea {...p} {...register("reason")} rows={3} maxLength={TEXT_MAX} autoComplete="off" />}
+              </Field>
+            </>
+          )}
+        </form>
+      </DialogBody>
+      <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
           Batal
         </Button>
         <Button icon={ACTION_ICON.kirim} type="submit" form={`${id}-form`} loading={isSubmitting}>
           {isSubmitting ? "Mengirim…" : "Kirim usulan"}
         </Button>
-      </SheetFooter>
+      </DialogFooter>
     </>
   )
 }

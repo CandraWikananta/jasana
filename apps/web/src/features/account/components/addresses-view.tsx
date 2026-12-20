@@ -2,7 +2,6 @@
 
 import { useQueryClient } from "@tanstack/react-query"
 import { MapPin, MapPinCheck } from "lucide-react"
-import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -28,6 +27,7 @@ import { qk } from "@/lib/query-keys"
 import type { AddressDto } from "@/types/api/address"
 import { deleteAddress, updateAddress } from "../api"
 import { useAddresses } from "../queries"
+import { AddressDialog } from "./address-dialog"
 import { SettingsSection } from "./settings-section"
 
 const ADD_ID = "tambah-alamat"
@@ -40,18 +40,23 @@ const messageOf = (error: unknown) => (error instanceof ApiError ? error.message
 /** Alamat tanpa nama dikenali dari teksnya. */
 const nameOf = (address: AddressDto) => address.label ?? address.address_line
 
-/** Daftar alamat (usulan D429, D430). Menambah dan mengubah punya halaman sendiri. */
+/** Daftar alamat (usulan D430). Tambah dan ubah lewat modal (usulan D438, menggantikan halaman D429). */
 export function AddressesView() {
   const queryClient = useQueryClient()
   const { data, error, isPending, refetch } = useAddresses()
   const reload = () => queryClient.invalidateQueries({ queryKey: qk.addresses })
+  // undefined = tertutup, null = alamat baru.
+  const [editing, setEditing] = useState<AddressDto | null | undefined>(undefined)
+  // Pemicu terakhir, karena saat fokus dikembalikan modal sudah tertutup dan `editing` sudah kosong.
+  const opener = useRef<string>(ADD_ID)
+  const open = (address: AddressDto | null) => {
+    opener.current = address ? menuId(address.id) : ADD_ID
+    setEditing(address)
+  }
 
   const addButton = (
-    <Button asChild>
-      <Link id={ADD_ID} href="/akun/alamat/baru">
-        <ACTION_ICON.tambah aria-hidden />
-        Tambah alamat
-      </Link>
+    <Button id={ADD_ID} icon={ACTION_ICON.tambah} onClick={() => open(null)}>
+      Tambah alamat
     </Button>
   )
 
@@ -76,13 +81,20 @@ export function AddressesView() {
           <ul className="divide-y divide-border">
             {data.map((address) => (
               <li key={address.id} className="p-4 md:px-6">
-                <AddressRow address={address} isOnly={data.length === 1} onChanged={reload} />
+                <AddressRow address={address} isOnly={data.length === 1} onChanged={reload} onEdit={() => open(address)} />
               </li>
             ))}
           </ul>
           <div className="border-t border-border p-4 md:px-6">{addButton}</div>
         </>
       )}
+      <AddressDialog
+        open={editing !== undefined}
+        onOpenChange={(open) => !open && setEditing(undefined)}
+        address={editing ?? null}
+        // Dibuka dari menu baris yang sudah tertutup: fokus kembali ke pemicu menunya, atau ke Tambah alamat.
+        returnFocus={() => document.getElementById(opener.current) ?? document.getElementById(ADD_ID)}
+      />
     </SettingsSection>
   )
 }
@@ -91,10 +103,12 @@ function AddressRow({
   address,
   isOnly,
   onChanged,
+  onEdit,
 }: {
   address: AddressDto
   isOnly: boolean
   onChanged: () => Promise<void>
+  onEdit: () => void
 }) {
   const [pending, setPending] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -135,7 +149,7 @@ function AddressRow({
         label={`Aksi alamat ${name}`}
         busy={pending}
         items={[
-          { label: "Ubah", icon: ACTION_ICON.ubah, href: `/akun/alamat/${address.id}/ubah` },
+          { label: "Ubah", icon: ACTION_ICON.ubah, run: onEdit },
           ...(address.is_default
             ? []
             : [{ label: "Jadikan utama", icon: ACTION_ICON.jadikanUtama, run: () => void makeDefault() }]),

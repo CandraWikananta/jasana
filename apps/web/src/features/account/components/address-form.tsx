@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { MapPicker } from "@/components/shared/map-picker"
 import { Button } from "@/components/ui/button"
+import { DialogBody, DialogFooter } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
 import { describedBy, FieldError, FieldHint } from "@/features/auth/components/field-error"
 import { FormAlert } from "@/features/auth/components/form-alert"
@@ -24,6 +25,10 @@ import {
 } from "../schemas"
 import { RegionFields, type PendingRegion } from "./region-fields"
 
+/**
+ * Isi modal alamat (usulan D438, menggantikan halaman D429): bagian tengah digulir, tombol di kaki dialog yang
+ * selalu terlihat. Hanya dipakai di dalam AddressDialog.
+ */
 export function AddressForm({
   address,
   onSaved,
@@ -75,6 +80,9 @@ export function AddressForm({
   })
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    // Portal Dialog tetap meneruskan event React ke leluhurnya: dari formulir pesan, submit ini akan ikut
+    // mengirim <form> pesan kalau tidak dihentikan di sini.
+    event.stopPropagation()
     // Ketikan wilayah yang belum dipilih: diambil kalau cocok, selain itu ditolak supaya tidak hilang diam-diam.
     const pending = pendingRegion.current
     if (pending && !pending.settle()) {
@@ -92,88 +100,89 @@ export function AddressForm({
       noValidate
       aria-label={address ? "Ubah alamat" : "Tambah alamat"}
       aria-describedby={formError ? `${id}-form` : undefined}
-      className="flex max-w-xl flex-col gap-5"
+      className="flex min-h-0 flex-1 flex-col"
     >
-      {formError && (
-        <FormAlert tone="destructive" id={`${id}-form`} ref={formErrorRef}>
-          {formError}
-        </FormAlert>
-      )}
+      <DialogBody className="flex flex-col gap-5">
+        {formError && (
+          <FormAlert tone="destructive" id={`${id}-form`} ref={formErrorRef}>
+            {formError}
+          </FormAlert>
+        )}
 
-      <TextField
-        label="Nama alamat (opsional)"
-        placeholder="Rumah…"
-        error={errors.label?.message}
-        field={register("label")}
-        autoComplete="off"
-      />
-
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-line`} className="text-sm font-medium">
-          Alamat lengkap
-        </label>
-        <Textarea
-          id={`${id}-line`}
-          rows={3}
-          autoComplete="street-address"
-          placeholder="Jl. Tukad Badung No. 10, Renon…"
-          aria-invalid={errors.address_line ? true : undefined}
-          aria-describedby={describedBy(`${id}-line-hint`, errors.address_line && `${id}-line-error`)}
-          {...register("address_line")}
-        />
-        {/* Snapshot pesanan hanya menyalin teks ini (orders.service serviceLocation). */}
-        <FieldHint id={`${id}-line-hint`}>
-          Tulis jalan, nomor, dan daerahnya. Teks ini yang dilihat pekerja.
-        </FieldHint>
-        <FieldError id={`${id}-line-error`} message={errors.address_line?.message} />
-      </div>
-
-      <div role="group" aria-labelledby={`${id}-point`} className="flex flex-col gap-1.5">
-        <p id={`${id}-point`} className="text-sm font-medium">
-          Titik lokasi
-        </p>
-        <Controller
-          control={control}
-          name="point"
-          render={({ field }) => (
-            <MapPicker
-              label="Peta titik lokasi alamat"
-              value={field.value}
-              onChange={field.onChange}
-              ref={field.ref}
-              invalid={Boolean(errors.point)}
-              errorId={errors.point && `${id}-point-error`}
-            />
-          )}
-        />
-        <FieldError id={`${id}-point-error`} message={errors.point?.message} />
-      </div>
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <RegionFields
-          form={form}
-          onPending={(pending) => {
-            pendingRegion.current = pending
-          }}
-        />
         <TextField
-          label="Kode pos (opsional)"
-          error={errors.postal_code?.message}
-          field={register("postal_code")}
-          placeholder="80226"
-          inputMode="numeric"
-          autoComplete="postal-code"
+          label="Nama alamat (opsional)"
+          placeholder="Rumah…"
+          error={errors.label?.message}
+          field={register("label")}
+          autoComplete="off"
         />
-      </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Button icon={ACTION_ICON.simpan} type="submit" size="lg" loading={isSubmitting}>
-          {isSubmitting ? "Menyimpan…" : "Simpan alamat"}
-        </Button>
-        <Button type="button" size="lg" variant="ghost" disabled={isSubmitting} onClick={onCancel}>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-line`} className="text-sm font-medium">
+            Alamat lengkap
+          </label>
+          <Textarea
+            id={`${id}-line`}
+            rows={3}
+            autoComplete="street-address"
+            placeholder="Jl. Tukad Badung No. 10, Renon…"
+            aria-invalid={errors.address_line ? true : undefined}
+            aria-describedby={describedBy(`${id}-line-hint`, errors.address_line && `${id}-line-error`)}
+            {...register("address_line")}
+          />
+          {/* Snapshot pesanan hanya menyalin teks ini (orders.service serviceLocation). */}
+          <FieldHint id={`${id}-line-hint`}>
+            Tulis jalan, nomor, dan daerahnya. Teks ini yang dilihat pekerja.
+          </FieldHint>
+          <FieldError id={`${id}-line-error`} message={errors.address_line?.message} />
+        </div>
+
+        <div role="group" aria-labelledby={`${id}-point`} className="flex flex-col gap-1.5">
+          <p id={`${id}-point`} className="text-sm font-medium">
+            Titik lokasi
+          </p>
+          <Controller
+            control={control}
+            name="point"
+            render={({ field }) => (
+              <MapPicker
+                label="Peta titik lokasi alamat"
+                value={field.value}
+                onChange={field.onChange}
+                ref={field.ref}
+                invalid={Boolean(errors.point)}
+                errorId={errors.point && `${id}-point-error`}
+              />
+            )}
+          />
+          <FieldError id={`${id}-point-error`} message={errors.point?.message} />
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <RegionFields
+            form={form}
+            onPending={(pending) => {
+              pendingRegion.current = pending
+            }}
+          />
+          <TextField
+            label="Kode pos (opsional)"
+            error={errors.postal_code?.message}
+            field={register("postal_code")}
+            placeholder="80226"
+            inputMode="numeric"
+            autoComplete="postal-code"
+          />
+        </div>
+      </DialogBody>
+      <DialogFooter>
+        <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
           Batal
         </Button>
-      </div>
+        <Button icon={ACTION_ICON.simpan} type="submit" loading={isSubmitting}>
+          {isSubmitting ? "Menyimpan…" : "Simpan alamat"}
+        </Button>
+      </DialogFooter>
     </form>
   )
 }

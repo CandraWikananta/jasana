@@ -30,6 +30,11 @@ export interface UploadOutcome {
  * Antrean unggah dokumen verifikasi identitas usaha: satu berkas per isian, satu request per berkas,
  * berurutan (pola antrean bukti komplain, usulan D297). Jenis dicek di client hanya untuk kenyamanan (FE12);
  * batas ukuran dari GET /settings `kyc_document_max_size_mb` hanya untuk teks (D332), penolakannya tetap 413.
+ *
+ * R5 (usulan D435): dipasang di induk halaman pendaftaran, jadi berkas terpilih selamat saat pemilik pindah ke
+ * langkah data usaha lalu kembali. Berkasnya tetap hanya di memori tab. Urutan unggah ditentukan pemanggil
+ * (uploadOrder); unggahan BERHENTI di kegagalan pertama, supaya dokumen wajib terakhir tidak terkirim sebelum
+ * yang lain, dan berkas yang belum terkirim tetap di antrean untuk Kirim berikutnya.
  */
 export function useKycUpload() {
   const refresh = useRefreshProvider()
@@ -94,6 +99,7 @@ export function useKycUpload() {
             error: code === "PAYLOAD_TOO_LARGE" ? tooLargeMessage(maxMb) : getErrorMessage(code),
             retryable: !(code && FINAL.has(code)),
           })
+          break
         }
       }
       if (changed) {

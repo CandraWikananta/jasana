@@ -23,7 +23,7 @@ import { formatAngka } from "@/lib/format"
 import type { ListingPhoto, OwnerListing } from "@/types/api/listing"
 import { addListingPhoto, createPhotoUploadUrl, deleteListingPhoto, putPhotoToStorage, reorderListingPhotos } from "../api"
 import { isPhotoType, movePhoto, PHOTO_ACCEPT, PHOTO_MAX_MB, photoRecordRejection, photoRejection, photoToFront } from "./photo-rules"
-import { useReportDirty } from "./unsaved-guard"
+import { useRegisterSave, useReportDirty } from "./unsaved-guard"
 
 /** Berkas di antrean. `fileUrl` terisi setelah PUT ke Storage berhasil: sejak itu yang diulang hanya pencatatannya. */
 type Queued = UploadItem & { fileUrl?: string }
@@ -44,11 +44,21 @@ export function PhotosSection({ listing, onSaved }: { listing: OwnerListing; onS
   const [running, setRunning] = useState(false)
   const photos = [...listing.photos].sort((a, b) => a.display_order - b.display_order)
   useReportDirty("foto", running || queue.some((item) => item.status === "idle" || Boolean(item.fileUrl)))
+  // "Simpan dan lanjut" (R5): foto langsung diunggah saat dipilih, jadi yang tersisa hanya foto yang belum tercatat
+  // dan bisa diulang. Selama unggahan berjalan, belum bisa lanjut.
+  useRegisterSave("foto", async () => {
+    if (running) {
+      toast("Tunggu unggahan foto selesai dulu.")
+      return false
+    }
+    return run(queue.filter((item) => item.status === "error" && item.retryable !== false))
+  })
 
   const patch = (key: string, next: Partial<Queued>) => setQueue((all) => all.map((item) => (item.key === key ? { ...item, ...next } : item)))
   const drop = (key: string) => setQueue((all) => all.filter((item) => item.key !== key))
 
-  async function process(job: Queued) {
+  /** true kalau fotonya tercatat. */
+  async function process(job: Queued): Promise<boolean> {
     patch(job.key, { status: "uploading", error: undefined })
     let fileUrl = job.fileUrl
     if (!fileUrl) {
@@ -66,31 +76,36 @@ export function PhotosSection({ listing, onSaved }: { listing: OwnerListing; onS
           error: rejected ? `Foto ditolak penyimpanan. Pakai JPG, PNG, atau WebP paling besar ${PHOTO_MAX_MB} MB.` : errorText(error),
           retryable: !rejected,
         })
-        return
+        return false
       }
     }
     try {
       await onSaved(await addListingPhoto(listing.id, fileUrl))
       drop(job.key)
+      return true
     } catch (error) {
       // Isi berkas ditolak server (usulan D379): berkasnya dilepas, dibersihkan cron berkas yatim.
       const rejected = photoRecordRejection(error)
       if (rejected) {
         patch(job.key, { status: "error", fileUrl: undefined, error: rejected, retryable: false })
-        return
+        return false
       }
       patch(job.key, { status: "error", fileUrl, error: `${NOT_RECORDED} ${errorText(error)}`, retryable: true, retryLabel: "Catat lagi" })
+      return false
     }
   }
 
-  async function run(jobs: Queued[]) {
-    if (jobs.length === 0) return
+  /** true kalau seluruh foto antrean itu tercatat. */
+  async function run(jobs: Queued[]): Promise<boolean> {
+    if (jobs.length === 0) return true
     setRunning(true)
+    let ok = true
     try {
-      for (const job of jobs) await process(job)
+      for (const job of jobs) ok = (await process(job)) && ok
     } finally {
       setRunning(false)
     }
+    return ok
   }
 
   function add(files: File[]) {

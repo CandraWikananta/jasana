@@ -8,7 +8,7 @@ import { ResetOnLeave } from "@/components/shared/reset-on-leave"
 import { EnumBadge } from "@/components/shared/status-badge"
 import { Button } from "@/components/ui/button"
 import { Pagination } from "@/components/ui/pagination"
-import { Sheet, SheetContent } from "@/components/ui/sheet"
+import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { errorView } from "@/features/wallet/components/wallet-tables"
 import { ACTION_ICON } from "@/lib/action-icons"
@@ -20,10 +20,10 @@ import { useMyTaxonomyRequests } from "../queries"
 import { parsePrefill } from "../schemas"
 import { ProposalForm } from "./proposal-form"
 
-/** Query prefill yang dihapus saat Sheet ditutup (usulan D368). */
+/** Query prefill yang dihapus saat Dialog ditutup (usulan D368). */
 const PREFILL_KEYS = ["jenis", "kategori", "sub", "isian"]
 
-/** /usaha/usulan (PRD Frontend 4.2, D74, W4c). Formulir di Sheet dibuang saat halaman ditinggal (D263, D284). */
+/** /usaha/usulan (PRD Frontend 4.2, D74, W4c). Formulir di Dialog (usulan D440) dibuang saat halaman ditinggal (D263, D284). */
 export function ProposalsPage() {
   return (
     <ResetOnLeave>
@@ -39,7 +39,7 @@ function ProposalsContent() {
   const prefill = parsePrefill(params)
   const n = Number(params.get("halaman"))
   const page = Number.isInteger(n) && n > 0 ? n : 1
-  // null = belum disentuh pengguna: Sheet terbuka sendiri kalau datang dari tautan editor jasa.
+  // null = belum disentuh pengguna: Dialog terbuka sendiri kalau datang dari tautan editor jasa.
   const [open, setOpen] = useState<boolean | null>(null)
   const isOpen = open ?? prefill !== null
 
@@ -82,11 +82,12 @@ function ProposalsContent() {
         <MyProposals page={page} pageHref={(p) => href({ page: p })} onCreate={() => setOpen(true)} />
       </section>
 
-      <Sheet open={isOpen} onOpenChange={(next) => (next ? setOpen(true) : close(false))}>
-        <SheetContent className="w-full sm:max-w-xl">
+      <Dialog open={isOpen} onOpenChange={(next) => (next ? setOpen(true) : close(false))}>
+        {/* Klik di luar tidak menutup: isian usulan bisa panjang. Tutup lewat Batal, X, atau Escape. */}
+        <DialogContent className="sm:max-h-dialog sm:max-w-2xl" onInteractOutside={(event) => event.preventDefault()}>
           {isOpen && <ProposalForm prefill={open === true ? null : prefill} onCancel={() => close(false)} onSubmitted={() => close(true)} />}
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

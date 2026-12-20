@@ -1,13 +1,9 @@
-import type { Metadata } from "next"
-import { Suspense } from "react"
-import { NewAddressPage } from "@/features/account/components/address-form-page"
+import { redirect } from "next/navigation"
 
-export const metadata: Metadata = { title: "Tambah alamat" }
-
+/**
+ * Usulan D438 (R5): tambah alamat pindah ke modal di /akun/alamat, menggantikan halaman D429. Rute lama tetap
+ * ada sebagai pengalih untuk tautan dan markah lama; `next` dari formulir pesan tidak dipakai lagi.
+ */
 export default function TambahAlamatPage() {
-  return (
-    <Suspense fallback={null}>
-      <NewAddressPage />
-    </Suspense>
-  )
+  redirect("/akun/alamat")
 }

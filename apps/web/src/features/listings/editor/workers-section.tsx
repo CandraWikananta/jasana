@@ -12,7 +12,7 @@ import { ApiError } from "@/lib/api-error"
 import { UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
 import type { OwnerListing } from "@/types/api/listing"
 import { putListingWorkers } from "../api"
-import { useReportDirty } from "./unsaved-guard"
+import { useRegisterSave, useReportDirty } from "./unsaved-guard"
 
 /** Pesan khusus bagian ini; pesan bawaan WORKER_NOT_ASSIGNABLE ditulis untuk konteks penugasan order. */
 const WORKER_ERRORS: Record<string, string> = {
@@ -34,6 +34,7 @@ export function WorkersSection({ listing, onSaved }: { listing: OwnerListing; on
   const formErrorRef = useRef<HTMLDivElement>(null)
   const dirty = JSON.stringify([...picked].sort()) !== JSON.stringify(initial)
   useReportDirty("pekerja", dirty)
+  useRegisterSave("pekerja", () => save())
 
   useEffect(() => {
     if (formError) formErrorRef.current?.focus()
@@ -58,26 +59,36 @@ export function WorkersSection({ listing, onSaved }: { listing: OwnerListing; on
     )
   }
 
-  async function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  /** true kalau tersimpan atau tidak ada yang perlu disimpan; dipakai tombol Simpan dan "Simpan dan lanjut". */
+  async function save(): Promise<boolean> {
     setFormError(null)
     if (!dirty) {
       toast("Belum ada perubahan untuk disimpan.")
-      return
+      return true
     }
     setSaving(true)
     try {
       await onSaved(await putListingWorkers(listing.id, picked))
       toast.success("Pekerja jasa ini disimpan.")
+      return true
     } catch (error) {
       setFormError(error instanceof ApiError ? (WORKER_ERRORS[error.code ?? ""] ?? error.message) : UNKNOWN_ERROR_MESSAGE)
+      return false
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <form onSubmit={(event) => void save(event)} noValidate aria-label="Pekerja jasa ini" className="flex flex-col gap-4">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        void save()
+      }}
+      noValidate
+      aria-label="Pekerja jasa ini"
+      className="flex flex-col gap-4"
+    >
       {formError && (
         <FormAlert tone="destructive" id={`${id}-form`} ref={formErrorRef}>
           {formError}

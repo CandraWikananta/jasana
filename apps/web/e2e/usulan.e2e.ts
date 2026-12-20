@@ -101,6 +101,11 @@ test("daftar kosong, lalu usulan jenis jasa baru terkirim dengan isian yang dike
   await expect(page.getByText("Belum ada usulan")).toBeVisible()
   await page.getByRole("button", { name: "Buat usulan" }).first().click()
   const sheet = page.getByRole("dialog", { name: "Buat usulan" })
+  // Dialog di tengah (usulan D440), bukan Sheet yang menempel di tepi kanan.
+  const box = (await sheet.boundingBox())!
+  const width = page.viewportSize()!.width
+  expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(4)
+  expect(box.width).toBeLessThan(width)
   await sheet.getByRole("button", { name: "Kirim usulan" }).click()
   await expect(sheet).toContainText("Pilih jenis usulan")
   await sheet.getByRole("radio", { name: /Jenis jasa baru/ }).check()
@@ -252,6 +257,8 @@ test("tautan Usulkan pilihan di editor jasa membuka formulir yang sudah terisi",
   }
   await mock(page, { listing })
   await open(page, `/usaha/jasa/${LISTING_ID}`)
+  // Editor berlangkah (R5, usulan D437): tautannya ada di langkah Pilihan dan harga.
+  await page.getByRole("navigation", { name: "Langkah jasa" }).getByRole("button", { name: /^Langkah 2,/ }).click()
   const link = page.getByRole("link", { name: "Usulkan pilihan untuk Paket" })
   await expect(link).toHaveAttribute("href", `/usaha/usulan?jenis=pilihan&sub=${S1}&isian=paket`)
   await link.click()

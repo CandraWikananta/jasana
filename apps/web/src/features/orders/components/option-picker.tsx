@@ -8,7 +8,7 @@ import { FieldError } from "@/features/auth/components/field-error"
 import { formatDelta, formatDurasi } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { repeatsDuration, type OfferedOption, type OptionValue, type Selection } from "../order-form"
-import { ChoiceList, ChoiceRow } from "@/components/shared/choice-list"
+import { ChoiceList, ChoiceRow, SELECTED_ROW } from "@/components/shared/choice-list"
 
 /** Penanda elemen pertama yang difokus saat kirim gagal (DS 10), juga untuk kontrol yang bukan input. */
 export const ERROR_FOCUS_ATTR = "data-error-focus"
@@ -152,7 +152,7 @@ function UnitStepper({
   const canIncrease = max === undefined || (value ?? 0) < max
   return (
     <ChoiceList>
-      <div className={cn("flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-2", value !== undefined && "bg-brand-subtle ring-2 ring-brand ring-inset")}>
+      <div className={cn("flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-2", value !== undefined && SELECTED_ROW)}>
         <div className="flex items-center gap-3">
           <Button
             type="button"

@@ -8,16 +8,8 @@ import { optionDefs } from "./option-price-rows"
 // Tayangkan. Penentunya tetap server: 409 LISTING_HAS_NO_WORKER dan 422 ATTRIBUTE_VALIDATION_FAILED dari
 // PATCH status dipetakan kembali ke daftar ini.
 
-/** Id bagian editor, juga id elemen tujuan tautan dari daftar syarat. */
+/** Bagian editor. Tombol "Buka" di daftar syarat membuka langkah tempat bagian itu berada (stepOf, usulan D437). */
 export type EditorSection = "info" | "pilihan" | "foto" | "faq" | "pekerja"
-
-export const SECTION_ANCHOR: Record<EditorSection, string> = {
-  info: "bagian-info",
-  pilihan: "bagian-pilihan",
-  foto: "bagian-foto",
-  faq: "bagian-faq",
-  pekerja: "bagian-pekerja",
-}
 
 export const SECTION_LABEL: Record<EditorSection, string> = {
   info: "Info jasa",

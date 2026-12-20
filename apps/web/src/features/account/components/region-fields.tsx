@@ -47,7 +47,7 @@ export function RegionFields({
         form={form}
         level="province"
         label="Provinsi (opsional)"
-        placeholder="Bali…"
+        placeholder="Pilih Provinsi"
         options={PROVINCE_NAMES}
         onPending={onPending}
         onPicked={() => clear("city", "district")}
@@ -57,7 +57,7 @@ export function RegionFields({
           form={form}
           level="city"
           label="Kota atau kabupaten (opsional)"
-          placeholder={waiting && regions.isFetching ? "Memuat…" : "Kota Denpasar…"}
+          placeholder={waiting && regions.isFetching ? "Memuat…" : "Pilih Kota atau Kabupaten"}
           options={cities}
           blocked={province === null ? "Pilih provinsi dulu." : waiting ? "" : null}
           onPending={onPending}
@@ -76,7 +76,7 @@ export function RegionFields({
         form={form}
         level="district"
         label="Kecamatan (opsional)"
-        placeholder="Denpasar Selatan…"
+        placeholder="Pilih Kecamatan"
         options={districts}
         blocked={city !== null ? null : waiting ? "" : "Pilih kota atau kabupaten dulu."}
         onPending={onPending}

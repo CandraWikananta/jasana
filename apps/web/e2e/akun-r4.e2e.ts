@@ -42,6 +42,22 @@ const region = (page: Page, name: "Provinsi" | "Kota atau kabupaten" | "Kecamata
 const toastWith = (page: Page, text: string) => page.locator("[data-sonner-toast]").filter({ hasText: text })
 const bodyPointerEvents = (page: Page) => page.evaluate(() => getComputedStyle(document.body).pointerEvents)
 
+// Tambah dan ubah alamat lewat modal (usulan D438, menggantikan halaman D429).
+const addressDialog = (page: Page, title: "Tambah alamat" | "Ubah alamat") => page.getByRole("dialog", { name: title })
+async function openNewAddress(page: Page) {
+  await open(page, "/akun/alamat")
+  await page.getByRole("button", { name: "Tambah alamat" }).click()
+  await expect(addressDialog(page, "Tambah alamat")).toBeVisible()
+  return addressDialog(page, "Tambah alamat")
+}
+async function openEditAddress(page: Page, label: string) {
+  await open(page, "/akun/alamat")
+  await page.getByRole("button", { name: `Aksi alamat ${label}` }).click()
+  await page.getByRole("menuitem", { name: "Ubah" }).click()
+  await expect(addressDialog(page, "Ubah alamat")).toBeVisible()
+  return addressDialog(page, "Ubah alamat")
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Header tamu (usulan D424)
 // ---------------------------------------------------------------------------------------------------------------
@@ -105,7 +121,7 @@ test("profil: dibaca dulu, pensil membuka isian, Batal mengembalikan, Simpan men
 
 test("wilayah: dipilih dengan keyboard, berjenjang, dan mengganti provinsi mengosongkan yang di bawahnya", async ({ page }) => {
   await mockApi(page, { handlers: addressApi([]).handlers })
-  await open(page, "/akun/alamat/baru")
+  await openNewAddress(page)
   const [province, city, district] = [region(page, "Provinsi"), region(page, "Kota atau kabupaten"), region(page, "Kecamatan")]
   await expect(city).toBeDisabled()
   await expect(district).toBeDisabled()
@@ -156,9 +172,9 @@ test("wilayah: dipilih dengan keyboard, berjenjang, dan mengganti provinsi mengo
 test("wilayah: ketikan yang belum dipilih tidak hilang diam-diam saat Simpan ditekan", async ({ page }) => {
   const store = addressApi([address("a1", "Rumah", { is_default: true })])
   const calls = await mockApi(page, { handlers: store.handlers })
-  await open(page, "/akun/alamat/a1/ubah")
+  const dialog = await openEditAddress(page, "Rumah")
   const district = region(page, "Kecamatan")
-  const save = page.getByRole("button", { name: "Simpan alamat" })
+  const save = dialog.getByRole("button", { name: "Simpan alamat" })
 
   await district.fill("Renon")
   await save.click()
@@ -168,7 +184,7 @@ test("wilayah: ketikan yang belum dipilih tidak hilang diam-diam saat Simpan dit
 
   await district.fill("denpasar selatan")
   await save.click()
-  await page.waitForURL("**/akun/alamat")
+  await expect(dialog).toHaveCount(0)
   // "Denpasar" cocok dengan Kota Denpasar, tetapi teks lamanya tidak ditulis ulang.
   expect(calls.bodies["PATCH /users/me/addresses/a1"]![0]).toMatchObject({ district: "Denpasar Selatan", city: "Denpasar", province: "Bali" })
 })
@@ -176,12 +192,12 @@ test("wilayah: ketikan yang belum dipilih tidak hilang diam-diam saat Simpan dit
 test("wilayah: alamat lama yang rancu tetap tampil dan bisa disimpan apa adanya", async ({ page }) => {
   const store = addressApi([address("a1", "Kos", { city: "Bandung", province: "Jawa Barat", district: "Coblong" })])
   const calls = await mockApi(page, { handlers: store.handlers })
-  await open(page, "/akun/alamat/a1/ubah")
+  const dialog = await openEditAddress(page, "Kos")
   await expect(region(page, "Kota atau kabupaten")).toHaveValue("Bandung")
   await expect(page.getByText("Tidak ada di daftar. Biarkan, atau pilih yang sesuai.")).toBeVisible()
   await expect(region(page, "Kecamatan")).toHaveValue("Coblong")
-  await page.getByRole("button", { name: "Simpan alamat" }).click()
-  await page.waitForURL("**/akun/alamat")
+  await dialog.getByRole("button", { name: "Simpan alamat" }).click()
+  await expect(dialog).toHaveCount(0)
   expect(calls.bodies["PATCH /users/me/addresses/a1"]![0]).toMatchObject({ district: "Coblong", city: "Bandung", province: "Jawa Barat" })
 })
 
@@ -190,10 +206,10 @@ test("wilayah: daftar yang gagal dimuat bisa diulang, dan alamat tetap bisa disi
   await mockApi(page, { handlers: store.handlers })
   let broken = true
   await page.route("**/wilayah/*.json", (route) => (broken ? route.abort() : route.continue()))
-  await open(page, "/akun/alamat/a1/ubah")
+  const dialog = await openEditAddress(page, "Rumah")
   await expect(page.getByText("Daftar wilayah belum termuat.")).toBeVisible()
   await expect(region(page, "Kota atau kabupaten")).toHaveValue("Denpasar")
-  await expect(page.getByRole("button", { name: "Simpan alamat" })).toBeEnabled()
+  await expect(dialog.getByRole("button", { name: "Simpan alamat" })).toBeEnabled()
   broken = false
   // Peta punya "Coba lagi" sendiri karena ubinnya diblokir.
   await page.getByRole("alert").filter({ hasText: "Daftar wilayah" }).getByRole("button", { name: "Coba lagi" }).click()
@@ -202,30 +218,36 @@ test("wilayah: daftar yang gagal dimuat bisa diulang, dan alamat tetap bisa disi
 })
 
 // ---------------------------------------------------------------------------------------------------------------
-// Halaman dan menu alamat (usulan D429, D430)
+// Modal dan menu alamat (usulan D438 menggantikan D429, D430)
 // ---------------------------------------------------------------------------------------------------------------
 
 test.describe("alamat", () => {
   test.use({ geolocation: { latitude: -8.6705, longitude: 115.2126 }, permissions: ["geolocation"] })
 
-  test("tambah di halaman sendiri, lalu tampil di daftar dengan toast", async ({ page }) => {
+  test("tambah lewat modal: fokus di dalam modal, klik di luar tidak menutup, lalu tampil di daftar dengan toast", async ({ page }) => {
     await mockApi(page, { handlers: addressApi([]).handlers })
-    await open(page, "/akun/alamat")
-    await page.getByRole("link", { name: "Tambah alamat" }).click()
-    await page.waitForURL("**/akun/alamat/baru")
-    await expect(page.getByRole("heading", { level: 1, name: "Tambah alamat" })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Kembali ke Alamat tersimpan" })).toHaveAttribute("href", "/akun/alamat")
-    await page.getByRole("textbox", { name: /^Nama alamat/ }).fill("Kantor")
-    await page.getByRole("textbox", { name: "Alamat lengkap" }).fill("Jl. Kantor Baru No. 7")
-    await page.getByRole("button", { name: "Pakai lokasiku" }).click()
-    await expect(page.getByText("Titik lokasi sudah ditentukan.")).toBeVisible()
-    await page.getByRole("button", { name: "Simpan alamat" }).click()
-    await page.waitForURL("**/akun/alamat")
+    const dialog = await openNewAddress(page)
+    await expect(page).toHaveURL(/\/akun\/alamat$/)
+    await expect(dialog.locator(":focus")).toHaveCount(1)
+    // Peta ikut terpasang di dalam modal dan berukuran penuh lebar isiannya.
+    const map = dialog.locator(".leaflet-container")
+    await expect(map).toBeVisible()
+    expect((await map.boundingBox())!.width).toBeGreaterThan(200)
+
+    await dialog.getByRole("textbox", { name: /^Nama alamat/ }).fill("Kantor")
+    await page.mouse.click(5, 5)
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole("textbox", { name: "Alamat lengkap" }).fill("Jl. Kantor Baru No. 7")
+    await dialog.getByRole("button", { name: "Pakai lokasiku" }).click()
+    await expect(dialog.getByText("Titik lokasi sudah ditentukan.")).toBeVisible()
+    await dialog.getByRole("button", { name: "Simpan alamat" }).click()
+    await expect(dialog).toHaveCount(0)
     await expect(page.getByRole("heading", { name: "Kantor", exact: true })).toBeVisible()
     await expect(toastWith(page, "Alamat tersimpan.")).toBeVisible()
+    await expect(page.getByRole("button", { name: "Tambah alamat" })).toBeFocused()
   })
 
-  test("dari formulir pesan dan kembali: isian pulih dan alamat baru terpilih", async ({ page }) => {
+  test("dari formulir pesan: modal di halaman yang sama, isian tetap, dan alamat baru langsung terpilih", async ({ page }) => {
     const listing = {
       id: LISTING, subcategory: { id: "sub-1", name: "Tukang Listrik" },
       provider: { id: "60000000-0000-4000-8000-000000000099", display_name: "Usaha Lain", business_name: "Usaha Lain", provider_type: "BUSINESS", rating_average: 0, rating_count: 0 },
@@ -244,15 +266,18 @@ test.describe("alamat", () => {
     await page.getByRole("option", { name: "10.15" }).click()
     await page.getByRole("textbox", { name: /^Catatan untuk pekerja/ }).fill("Pagar hijau")
 
-    await page.getByRole("link", { name: "Simpan alamat dulu" }).click()
-    await page.waitForURL("**/akun/alamat/baru?next=*")
-    await expect(page.getByRole("link", { name: "Kembali ke formulir pesan" })).toHaveAttribute("href", `/pesan/${LISTING}`)
-    await page.getByRole("textbox", { name: "Alamat lengkap" }).fill("Jl. Kantor Baru No. 7")
-    await page.getByRole("button", { name: "Pakai lokasiku" }).click()
-    await expect(page.getByText("Titik lokasi sudah ditentukan.")).toBeVisible()
-    await page.getByRole("button", { name: "Simpan alamat" }).click()
+    const add = page.getByRole("button", { name: "Tambah alamat" })
+    await add.click()
+    const dialog = addressDialog(page, "Tambah alamat")
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole("textbox", { name: "Alamat lengkap" }).fill("Jl. Kantor Baru No. 7")
+    await dialog.getByRole("button", { name: "Pakai lokasiku" }).click()
+    await expect(dialog.getByText("Titik lokasi sudah ditentukan.")).toBeVisible()
+    // Simpan di modal tidak ikut mengirim formulir pesan di belakangnya.
+    await dialog.getByRole("button", { name: "Simpan alamat" }).click()
 
-    await page.waitForURL(`**/pesan/${LISTING}`)
+    await expect(dialog).toHaveCount(0)
+    await expect(page).toHaveURL(new RegExp(`/pesan/${LISTING}$`))
     await expect(page.getByRole("textbox", { name: /^Catatan untuk pekerja/ })).toHaveValue("Pagar hijau")
     await expect(page.getByRole("combobox", { name: "Tanggal" })).toHaveText(date!)
     await expect(page.getByRole("combobox", { name: "Jam" })).toHaveText("10.15")
@@ -261,14 +286,16 @@ test.describe("alamat", () => {
   })
 })
 
-test("id alamat yang tidak ada menampilkan Alamat tidak ditemukan", async ({ page }) => {
+test("rute lama /akun/alamat/baru dan /akun/alamat/[id]/ubah dialihkan ke Alamat tersimpan", async ({ page }) => {
   await mockApi(page, { handlers: addressApi([address("a1", "Rumah")]).handlers })
-  await open(page, "/akun/alamat/tidak-ada/ubah")
-  await expect(page.getByRole("heading", { level: 1, name: "Alamat tidak ditemukan" })).toBeVisible()
-  await expect(page.getByRole("link", { name: "Lihat alamat tersimpan" })).toHaveAttribute("href", "/akun/alamat")
+  for (const path of ["/akun/alamat/baru", "/akun/alamat/a1/ubah"]) {
+    await open(page, path)
+    await page.waitForURL((url) => url.pathname === "/akun/alamat")
+    await expect(page.getByRole("heading", { name: "Rumah", exact: true })).toBeVisible()
+  }
 })
 
-test("menu alamat: Ubah, Jadikan utama, dan Hapus; fokus kembali dan halaman tetap bisa diklik", async ({ page }) => {
+test("menu alamat: Ubah membuka modal terisi, Jadikan utama, dan Hapus; fokus kembali dan halaman tetap bisa diklik", async ({ page }) => {
   const store = addressApi([address("a1", "Rumah", { is_default: true }), address("a2", "Kantor")])
   await mockApi(page, { handlers: store.handlers })
   await open(page, "/akun/alamat")
@@ -277,9 +304,13 @@ test("menu alamat: Ubah, Jadikan utama, dan Hapus; fokus kembali dan halaman tet
 
   await home.click()
   await expect(page.getByRole("menuitem")).toHaveText(["Ubah", "Hapus"])
-  await expect(page.getByRole("menuitem", { name: "Ubah" })).toHaveAttribute("href", "/akun/alamat/a1/ubah")
+  await page.getByRole("menuitem", { name: "Ubah" }).click()
+  const edit = addressDialog(page, "Ubah alamat")
+  await expect(edit.getByRole("textbox", { name: "Alamat lengkap" })).toHaveValue("Jl. Rumah No. 1")
   await page.keyboard.press("Escape")
+  await expect(edit).toHaveCount(0)
   await expect(home).toBeFocused()
+  expect(await bodyPointerEvents(page)).toBe("auto")
 
   await office.click()
   await page.getByRole("menuitem", { name: "Jadikan utama" }).click()
@@ -299,7 +330,7 @@ test("menu alamat: Ubah, Jadikan utama, dan Hapus; fokus kembali dan halaman tet
   await page.getByRole("menuitem", { name: "Hapus" }).click()
   await dialog.getByRole("button", { name: "Hapus alamat" }).click()
   await expect(home).toHaveCount(0)
-  await expect(page.getByRole("link", { name: "Tambah alamat" })).toBeFocused()
+  await expect(page.getByRole("button", { name: "Tambah alamat" })).toBeFocused()
   expect(await bodyPointerEvents(page)).toBe("auto")
 })
 
@@ -367,10 +398,11 @@ test("alamat gagal disimpan: galat tampil di formulir dan isiannya tetap", async
   const store = addressApi([address("a1", "Rumah")])
   store.handlers["PATCH /users/me/addresses/a1"] = (route) => fail(route, 500, "INTERNAL_ERROR")
   await mockApi(page, { handlers: store.handlers })
-  await open(page, "/akun/alamat/a1/ubah")
-  const line = page.getByRole("textbox", { name: "Alamat lengkap" })
+  const dialog = await openEditAddress(page, "Rumah")
+  const line = dialog.getByRole("textbox", { name: "Alamat lengkap" })
   await line.fill("Jl. Pindah No. 9")
-  await page.getByRole("button", { name: "Simpan alamat" }).click()
-  await expect(page.getByRole("form", { name: "Ubah alamat" }).getByRole("alert").first()).toBeVisible()
+  await dialog.getByRole("button", { name: "Simpan alamat" }).click()
+  await expect(dialog.getByRole("form", { name: "Ubah alamat" }).getByRole("alert").first()).toBeVisible()
   await expect(line).toHaveValue("Jl. Pindah No. 9")
+  await expect(dialog).toBeVisible()
 })

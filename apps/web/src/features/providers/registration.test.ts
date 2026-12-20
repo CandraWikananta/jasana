@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { KycDocument } from "@/types/api/admin"
 import type { ProviderDetail } from "@/types/api/provider"
-import { documentSlots, lacksServiceArea, registrationView, uploadedFor, upgradeState } from "./registration"
+import { documentSlots, lacksServiceArea, registrationView, requiredReady, uploadedFor, uploadOrder, upgradeState } from "./registration"
 
 const doc = (over: Partial<KycDocument>): KycDocument => ({
   id: "d1",
@@ -122,5 +122,21 @@ describe("upgradeState (D47, usulan D353)", () => {
       documents: [doc({ document_type: "NPWP", status: "REJECTED", note: "awal", reviewed_at: "2026-12-01T05:00:00.000Z" })],
     })
     expect(upgradeState(p)).toEqual({ kind: "idle", rejection: null })
+  })
+})
+
+describe("uploadOrder (R5)", () => {
+  it("sertifikat lebih dulu, dokumen wajib paling akhir dalam urutan isian", () => {
+    expect(uploadOrder(documentSlots("BUSINESS")).map((s) => s.id)).toEqual(["CERTIFICATE", "KTP", "SELFIE_KTP", "business"])
+    expect(uploadOrder(documentSlots("INDIVIDUAL")).map((s) => s.id)).toEqual(["CERTIFICATE", "KTP", "SELFIE_KTP"])
+  })
+})
+
+describe("requiredReady (R5)", () => {
+  it("menghitung dokumen wajib di server dan berkas terpilih, tanpa sertifikat", () => {
+    const slots = documentSlots("BUSINESS")
+    const documents = [doc({ document_type: "KTP", status: "PENDING" }), doc({ document_type: "SELFIE_KTP", status: "REJECTED" })]
+    expect(requiredReady(slots, documents, () => false)).toEqual({ ready: 1, total: 3 })
+    expect(requiredReady(slots, documents, (id) => id === "business" || id === "CERTIFICATE")).toEqual({ ready: 2, total: 3 })
   })
 })

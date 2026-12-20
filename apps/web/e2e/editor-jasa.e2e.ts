@@ -1,7 +1,8 @@
 import { expect, test, type Page, type Route } from "@playwright/test"
 
 // Editor jasa W4b dengan sesi dan API TIRUAN (page.route): tanpa login, tanpa menulis data. Memeriksa
-// peringatan perubahan belum disimpan (usulan D362) dan isian yang dibuang setelah halaman ditinggal (D263).
+// peringatan perubahan belum disimpan (usulan D362), isian yang dibuang setelah halaman ditinggal (D263), dan langkah
+// editor dengan "Simpan dan lanjut" (R5, usulan D437).
 
 const CORS = {
   "access-control-allow-origin": "http://localhost:3100",
@@ -37,7 +38,13 @@ const LISTING = {
   workers: [],
 }
 
+/** PATCH info jasa: berhasil memantulkan isian, atau gagal 500. Diatur per test. */
+let patchFails = false
+let patched: unknown[] = []
+
 async function mockEditor(page: Page) {
+  patchFails = false
+  patched = []
   await page.context().addCookies([{ name: "jasana_sesi", value: "1", url: "http://localhost:3100" }])
   await page.route("**/api/session/refresh", (route) => route.fulfill({ json: { success: true, data: { access_token: "uji", expires_in: 900 } } }))
   await page.route("**/socket.io/**", () => undefined)
@@ -54,6 +61,12 @@ async function mockEditor(page: Page) {
         worker: { id: "w1", provider_profile_id: "prov", is_owner: true },
       })
     if (path === "/providers/me") return ok({ id: "prov", provider_type: "BUSINESS", verification_status: "VERIFIED", documents: [], missing_documents: [] })
+    if (path === `/providers/me/listings/${ID}` && request.method() === "PATCH") {
+      patched.push(request.postDataJSON())
+      if (patchFails)
+        return route.fulfill({ status: 500, headers: CORS, json: { success: false, error: { code: "INTERNAL_ERROR", message: "x", details: [] } } })
+      return ok({ ...LISTING, ...(request.postDataJSON() as object) })
+    }
     if (path === `/providers/me/listings/${ID}`) return ok(LISTING)
     if (path === "/providers/me/listings") return ok([LISTING], { page: 1, limit: 20, total: 1 })
     if (path === "/subcategories/sub-1/attributes") return ok([])
@@ -62,12 +75,20 @@ async function mockEditor(page: Page) {
   })
 }
 
-async function typeTitle(page: Page) {
+const stepButton = (page: Page, n: number) => page.getByRole("navigation", { name: "Langkah jasa" }).getByRole("button", { name: new RegExp(`^Langkah ${n},`) })
+
+/** Draf tanpa pekerja (dan tanpa isian berharga, jadi syarat Pilihan terpenuhi) dibuka di langkah Pekerja. */
+async function openInfo(page: Page) {
   await page.goto(`/usaha/jasa/${ID}`, { waitUntil: "load" })
-  const title = page.getByRole("textbox", { name: "Judul" })
-  await title.waitFor()
+  await page.getByRole("heading", { level: 2, name: "Pekerja" }).waitFor()
   await page.waitForTimeout(1500)
-  await title.fill(TYPED)
+  await stepButton(page, 1).click()
+  await expect(page.getByRole("heading", { level: 2, name: "Info jasa" })).toBeFocused()
+}
+
+async function typeTitle(page: Page) {
+  await openInfo(page)
+  await page.getByRole("textbox", { name: "Judul" }).fill(TYPED)
 }
 
 test.beforeEach(async ({ page }) => {
@@ -95,7 +116,7 @@ test("tautan internal dicegat selama ada perubahan, lalu isian dibuang setelah d
     .toBe(0)
 })
 
-test("Ctrl+klik dan klik tengah tidak dicegat, tautan bagian di halaman yang sama juga tidak", async ({ page, context }) => {
+test("Ctrl+klik dan klik tengah tidak dicegat, pindah langkah juga tidak", async ({ page, context }) => {
   await typeTitle(page)
   const link = page.getByRole("link", { name: "Saldo" }).filter({ visible: true }).first()
 
@@ -103,7 +124,9 @@ test("Ctrl+klik dan klik tengah tidak dicegat, tautan bagian di halaman yang sam
   await link.click({ modifiers: ["Control"] })
   await (await opened).close()
   await link.click({ button: "middle" })
-  await page.getByRole("link", { name: /^Buka/ }).first().click()
+  await stepButton(page, 5).click()
+  // "Buka" di daftar syarat tayang pindah ke langkahnya, bukan tautan.
+  await page.getByRole("button", { name: /^Buka/ }).first().click()
 
   await page.waitForTimeout(500)
   await expect(page.getByRole("alertdialog")).toHaveCount(0)
@@ -111,9 +134,7 @@ test("Ctrl+klik dan klik tengah tidak dicegat, tautan bagian di halaman yang sam
 })
 
 test("tanpa perubahan tidak ada dialog", async ({ page }) => {
-  await page.goto(`/usaha/jasa/${ID}`, { waitUntil: "load" })
-  await page.getByRole("textbox", { name: "Judul" }).waitFor()
-  await page.waitForTimeout(1500)
+  await openInfo(page)
   await page.getByRole("link", { name: "Jasa saya", exact: true }).filter({ visible: true }).last().click()
   await page.waitForURL((url) => url.pathname === "/usaha/jasa")
   await expect(page.getByRole("alertdialog")).toHaveCount(0)
@@ -150,4 +171,61 @@ test("perubahan dikembalikan: sentinel dilepas, satu Back langsung keluar tanpa 
   await page.goBack()
   await page.waitForURL((url) => url.pathname === "/usaha/jasa")
   await expect(page.getByRole("alertdialog")).toHaveCount(0)
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// Langkah editor (R5, usulan D437)
+// ---------------------------------------------------------------------------------------------------------------
+
+test("langkah: dibuka di langkah wajib pertama yang belum lengkap, bagian lain tersembunyi, isian bertahan saat pindah", async ({ page }) => {
+  await page.goto(`/usaha/jasa/${ID}`, { waitUntil: "load" })
+  const stepper = page.getByRole("navigation", { name: "Langkah jasa" })
+  await expect(page.getByRole("heading", { level: 2, name: "Pekerja" })).toBeVisible()
+  await expect(stepper.locator('[aria-current="step"]')).toContainText("Pekerja")
+  await expect(stepper).toContainText("Langkah 4 dari 5: Pekerja")
+  await expect(stepButton(page, 1)).toHaveAttribute("aria-label", "Langkah 1, Info jasa, selesai")
+  await expect(page.getByRole("textbox", { name: "Judul" })).toBeHidden()
+  await page.waitForTimeout(1500)
+
+  await stepButton(page, 1).click()
+  await expect(page.getByRole("heading", { level: 2, name: "Info jasa" })).toBeFocused()
+  await page.getByRole("textbox", { name: "Judul" }).fill(TYPED)
+  // Pindah lewat stepper saat ada perubahan tetap boleh, dengan penanda di langkah itu.
+  await stepButton(page, 3).click()
+  await expect(page.getByRole("heading", { level: 2, name: "Foto dan FAQ" })).toBeVisible()
+  await expect(page.getByRole("textbox", { name: "Judul" })).toBeHidden()
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
+  await expect(stepButton(page, 1)).toHaveAttribute("aria-label", /belum disimpan/)
+  await expect(stepButton(page, 4)).not.toHaveAttribute("aria-label", /belum disimpan/)
+
+  await stepButton(page, 1).click()
+  await expect(page.getByRole("textbox", { name: "Judul" })).toHaveValue(TYPED)
+  await expect(stepper).toContainText("Langkah 1 dari 5: Info jasa · belum disimpan")
+})
+
+test("Simpan dan lanjut: muncul saat ada perubahan, gagal tetap di langkah itu dengan galat, berhasil pindah ke langkah berikutnya", async ({ page }) => {
+  await openInfo(page)
+  const nav = page.getByRole("navigation", { name: "Pindah langkah" })
+  await expect(nav.getByRole("button", { name: "Berikutnya: Pilihan dan harga" })).toBeVisible()
+  await expect(nav.getByRole("button", { name: "Simpan dan lanjut" })).toHaveCount(0)
+
+  await page.getByRole("textbox", { name: "Judul" }).fill(TYPED)
+  const saveNext = nav.getByRole("button", { name: "Simpan dan lanjut" })
+  await expect(saveNext).toBeVisible()
+  await expect(nav.getByRole("button", { name: /^Berikutnya/ })).toHaveCount(0)
+
+  patchFails = true
+  await saveNext.click()
+  await expect(page.getByRole("form", { name: "Info jasa" }).getByRole("alert").first()).toBeVisible()
+  await expect(page.getByRole("heading", { level: 2, name: "Info jasa" })).toBeVisible()
+  await expect(page.getByRole("textbox", { name: "Judul" })).toHaveValue(TYPED)
+  expect(patched).toHaveLength(1)
+
+  patchFails = false
+  await saveNext.click()
+  await expect(page.getByRole("heading", { level: 2, name: "Pilihan dan harga" })).toBeFocused()
+  expect(patched).toHaveLength(2)
+  expect(patched[1]).toMatchObject({ title: TYPED })
+  await expect(stepButton(page, 1)).not.toHaveAttribute("aria-label", /belum disimpan/)
+  await expect(nav.getByRole("button", { name: "Berikutnya: Foto dan FAQ" })).toBeVisible()
 })

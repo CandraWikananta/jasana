@@ -41,7 +41,7 @@ import {
   toUpdatePatch,
   type InfoFormValues,
 } from "./listing-schemas"
-import { useReportDirty } from "./unsaved-guard"
+import { useRegisterSave, useReportDirty } from "./unsaved-guard"
 
 const MODE_DESCRIPTION = {
   SCHEDULED: "Pelanggan memilih tanggal dan jam kedatangan.",
@@ -116,23 +116,37 @@ export function InfoSection(props: Props) {
     if (formError) formErrorRef.current?.focus()
   }, [formError])
 
-  const submit = handleSubmit(async (values) => {
+  /** true kalau tersimpan atau tidak ada yang perlu disimpan; dipakai tombol Simpan dan "Simpan dan lanjut" (R5). */
+  async function save(values: InfoFormValues): Promise<boolean> {
     setFormError(null)
     try {
       if (props.mode === "create") {
         await props.onSaved(await createListing(toCreateBody(values, defs)))
-        return
+        return true
       }
       const patch = toUpdatePatch(values, props.listing, defs, specChanged(values))
       if (Object.keys(patch).length === 0) {
         toast("Belum ada perubahan untuk disimpan.")
-        return
+        return true
       }
       await props.onSaved(await updateListing(props.listing.id, patch))
       toast.success("Info jasa disimpan.")
+      return true
     } catch (error) {
       setFormError(applyFormError(error, mapInfoFormError, setError))
+      return false
     }
+  }
+  const submit = handleSubmit(async (values) => {
+    await save(values)
+  })
+  useRegisterSave("info", async () => {
+    // handleSubmit tidak mengembalikan hasil, dan isian tidak valid tidak memanggil save sama sekali.
+    let ok = false
+    await handleSubmit(async (values) => {
+      ok = await save(values)
+    })()
+    return ok
   })
 
   const priceSuffix = editListing ? PRICE_UNIT_SUFFIX[editListing.price_unit] : ""

@@ -4,7 +4,6 @@ import { Circle, CircleCheck, ImageOff } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState } from "react"
 import { toast } from "sonner"
-import { EnumBadge } from "@/components/shared/status-badge"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -19,7 +18,6 @@ import { FormAlert } from "@/features/auth/components/form-alert"
 import { ACTION_ICON } from "@/lib/action-icons"
 import { ApiError } from "@/lib/api-error"
 import { getErrorMessage, UNKNOWN_ERROR_MESSAGE } from "@/lib/error-messages"
-import { LISTING_STATUS_META } from "@/lib/enum-labels"
 import { cn } from "@/lib/utils"
 import type { Attribute } from "@/types/api/catalog"
 import type { OwnerListing } from "@/types/api/listing"
@@ -27,7 +25,7 @@ import type { ProviderType } from "@/types/api/provider"
 import { updateListing } from "../api"
 import { useDeleteListing } from "../queries"
 import { OPTIONS_INCOMPLETE } from "./listing-schemas"
-import { canPublish, publishRules, SECTION_ANCHOR } from "./publish-rules"
+import { canPublish, publishRules, type EditorSection } from "./publish-rules"
 import { useEditorDirty } from "./unsaved-guard"
 
 /** Galat PATCH status ke kalimat untuk pemilik. Penentu syarat tetap server (D92). */
@@ -45,21 +43,24 @@ function publishErrorMessage(error: unknown): string {
 }
 
 /**
- * Kartu status dan syarat tayang (PRD Frontend 5.9 bagian 8, usulan D361). Status hanya ACTIVE atau INACTIVE
- * lewat PATCH (D94); PATCH berisi status saja tetap boleh untuk jasa yang perlu dilengkapi (D97).
+ * Isi langkah Tayangkan: status dan syarat tayang (PRD Frontend 5.9 bagian 8, usulan D361; langkah editor D437).
+ * Status hanya ACTIVE atau INACTIVE lewat PATCH (D94); PATCH berisi status saja tetap boleh untuk jasa yang perlu
+ * dilengkapi (D97). Badge status ada di kepala halaman, jadi tidak diulang di sini.
  */
 export function StatusCard({
   listing,
   defs,
   providerType,
   onSaved,
+  onOpenSection,
 }: {
   listing: OwnerListing
   defs: Attribute[] | null
   providerType: ProviderType
   onSaved: (listing: OwnerListing) => Promise<void>
+  /** Membuka langkah tempat syarat itu dipenuhi. */
+  onOpenSection: (section: EditorSection) => void
 }) {
-  const headingId = useId()
   const rulesId = useId()
   const { dirty } = useEditorDirty()
   const rules = publishRules({ listing, defs, providerType, dirty })
@@ -90,13 +91,7 @@ export function StatusCard({
   const publishable = listing.status === "DRAFT" || listing.status === "INACTIVE"
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5 xl:sticky xl:top-24">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={headingId} className="text-h3 font-semibold">
-          Status jasa
-        </h2>
-        <EnumBadge meta={LISTING_STATUS_META[listing.status]} />
-      </div>
+    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
 
       {failure && (
         <FormAlert tone="destructive" ref={failureRef}>
@@ -125,12 +120,13 @@ export function StatusCard({
                     {rule.label}
                   </span>
                   {!rule.met && rule.section && (
-                    <a
-                      href={`#${SECTION_ANCHOR[rule.section]}`}
-                      className="shrink-0 font-medium text-brand-strong underline underline-offset-3 hover:text-brand-subtle-foreground"
+                    <button
+                      type="button"
+                      onClick={() => onOpenSection(rule.section!)}
+                      className="-my-3 shrink-0 cursor-pointer py-3 font-medium text-brand-strong underline underline-offset-3 outline-none hover:text-brand-subtle-foreground focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      Buka<span className="sr-only">{` bagian untuk: ${rule.label}`}</span>
-                    </a>
+                      Buka<span className="sr-only">{` langkah untuk: ${rule.label}`}</span>
+                    </button>
                   )}
                 </li>
               ))}
@@ -181,7 +177,7 @@ export function StatusCard({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </div>
   )
 }
 

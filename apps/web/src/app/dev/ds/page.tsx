@@ -25,6 +25,7 @@ import { ListingCard as SharedListingCard } from "@/components/shared/listing-ca
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { EscrowNote } from "@/components/shared/escrow-note"
+import { Stepper } from "@/components/shared/stepper"
 
 export const metadata: Metadata = { title: "Design System v2.1" }
 
@@ -350,16 +351,18 @@ export default function DevDsPage() {
                   Titik live
                 </span>
                 <ModeBadge mode="AVAILABLE_NOW" />
-                <span className="flex items-center gap-2">
-                  <span className="flex size-8 items-center justify-center rounded-full bg-brand-subtle text-brand-subtle-foreground">
-                    <Check aria-hidden className="size-4" />
-                  </span>
-                  <span className="h-0.5 w-10 bg-brand" aria-hidden />
-                  <span className="flex size-8 items-center justify-center rounded-full border-2 border-brand bg-card text-sm font-bold">2</span>
-                  <span className="h-0.5 w-10 bg-border" aria-hidden />
-                  <span className="flex size-8 items-center justify-center rounded-full border border-input bg-card text-sm font-medium text-muted-foreground">3</span>
-                  <span className="sr-only">Langkah 2 aktif dari 3</span>
-                </span>
+                {/* Stepper R5 (usulan D433): selesai dan aktif --primary bernomor, menggantikan bentuk DS 6.4. */}
+                <div className="w-full max-w-md">
+                  <Stepper
+                    label="Contoh langkah"
+                    steps={[
+                      { id: "satu", label: "Tipe" },
+                      { id: "dua", label: "Profil" },
+                      { id: "tiga", label: "Dokumen" },
+                    ]}
+                    current={1}
+                  />
+                </div>
                 <span className="flex items-center gap-2">
                   <span className="flex size-11 items-center justify-center rounded-md border-2 border-brand bg-card text-lg font-bold ring-3 ring-brand-subtle tabular-nums">4</span>
                   <span className="sr-only">Kotak kode yang sedang diisi</span>
