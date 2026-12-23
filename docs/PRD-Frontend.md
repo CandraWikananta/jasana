@@ -208,7 +208,7 @@ Nama grup rute dalam kurung tidak muncul di URL.
 | Publik | Tamu dan semua pengguna | `/` | Mobile-first | Header dan footer |
 | Pelanggan | Pengguna login | `/pesan`, `/pesanan`, `/akun`, `/notifikasi` | Mobile-first | Header. Di HP: navigasi bawah (Beranda, Cari, Pesanan, Notifikasi, Akun) |
 | Usaha | Pemilik provider, termasuk yang masih mendaftar | `/usaha` | Desktop-first | Sidebar |
-| Pekerja | Pekerja berkeanggotaan ACTIVE | `/pekerja` | **Mobile-only** | Navigasi bawah (Beranda, Tugas, Profil) |
+| Pekerja | Pekerja berkeanggotaan ACTIVE | `/pekerja` | **Mobile-first**, desktop mulai `lg` (D441) | Navigasi bawah (Beranda, Tugas, Profil) di bawah `lg`, sidebar mulai `lg` |
 | Admin | `role = ADMIN` | `/admin` | Desktop | Sidebar |
 
 **Pengalih area.** Menu avatar di header menampilkan area yang dimiliki pengguna saja: "Mode pelanggan", "Usaha saya", "Mode pekerja", "Panel admin". Area terakhir yang dibuka diingat di state aplikasi, bukan di storage.
@@ -710,7 +710,7 @@ Satu fase dikerjakan sampai tuntas sebelum pindah, sama seperti backend. Satu fa
 | W6 | **Selesai**, saldo dan pencairan (register 4BH) | |
 | W7 | **Selesai** (W7a antrean keputusan, W7b pengelolaan platform; register 4BI dan 4BJ) | Antrean refund manual ditunda ke W9 (H202) |
 | W4 | **Selesai** (W4a pendaftaran penyedia, profil usaha, naik tipe; W4b editor jasa; W4c kelola pekerja, lamaran, usulan taksonomi; register 4BK sampai 4BM) | |
-| W9 | W9a selesai (pusat notifikasi, antrean pengembalian dana admin; register 4BN). W9b selesai (pengamanan pra-UAT dan penyesuaian frontend; register 4BO). W9c1 selesai (perapian hutang kecil; register 4BP). Revisi desain R1 selesai (komponen dasar; register 4BQ). R2 selesai (beranda; register 4BR). R3 selesai (admin; register 4BT). R4 selesai (akun, alamat, halaman publik; register 4BU). R5 selesai (pendaftaran penyedia, editor jasa, alamat, usulan; register 4BW). Berikutnya W9c2, W9d | |
+| W9 | W9a selesai (pusat notifikasi, antrean pengembalian dana admin; register 4BN). W9b selesai (pengamanan pra-UAT dan penyesuaian frontend; register 4BO). W9c1 selesai (perapian hutang kecil; register 4BP). Revisi desain R1 selesai (komponen dasar; register 4BQ). R2 selesai (beranda; register 4BR). R3 selesai (admin; register 4BT). R4 selesai (akun, alamat, halaman publik; register 4BU). R5 selesai (pendaftaran penyedia, editor jasa, alamat, usulan; register 4BW). R6 selesai (area pekerja responsif; register 4BX). Berikutnya W9c2, W9d | |
 
 **Kenapa pemesanan sisi pelanggan (W3) sebelum kelola usaha (W4).** Data simulasi backend (`npm run seed:simulasi`, `docs/Data-Simulasi.md`) sudah berisi usaha, jasa, pekerja, order di setiap status, dan akun demo per peran, jadi alur pelanggan bisa dibangun dan diuji lebih dulu. Alur pelanggan juga yang paling banyak respondennya (15 dari 30).
 
