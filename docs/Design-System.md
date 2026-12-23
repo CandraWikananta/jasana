@@ -2,7 +2,7 @@
 
 **Artefak frontend 2 dari 4**
 Platform Jasana, Tugas Akhir I Nyoman Gede Candra Wikananta (2305551065)
-**Versi 2.29 (disetujui)**, 6 Desember 2026
+**Versi 2.30 (disetujui)**, 6 Desember 2026
 
 Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: warna, tipografi, jarak, komponen, label status, format angka dan waktu, serta glosarium. Tujuannya satu: **empat area (publik dan client, usaha, pekerja, admin) terlihat dan terbaca seperti satu produk**, walaupun dibangun dalam belasan sesi Claude Code yang terpisah.
 
@@ -18,7 +18,7 @@ Dokumen ini menetapkan bahasa visual dan bahasa teks seluruh antarmuka Jasana: w
 |---|---|---|
 | P1 | **Jelas dulu, baru menarik** | UAT menilai fungsionalitas, kemudahan, dan kepuasan per aktor (D85). Pengguna harus selalu tahu status pesanannya dan langkah berikutnya tanpa membaca paragraf |
 | P2 | **Satu layar, satu aksi utama** | Paling banyak satu tombol `primary` (hitam) per tampilan. Aksi lain `outline`, `secondary`, atau `ghost`. Pengecualian: tombol `now` di dalam kartu tawaran |
-| P3 | **Pekerja memakai HP di lapangan** | Area pekerja dirancang untuk lebar 390 px, satu tangan, layar terkena matahari: tombol besar, kontras tinggi, teks pendek |
+| P3 | **Pekerja memakai HP di lapangan** | Area pekerja dirancang untuk lebar 390 px, satu tangan, layar terkena matahari: tombol besar, kontras tinggi, teks pendek. Mulai `lg` tampil versi desktop dengan sidebar, dan area sentuh 48 px tetap berlaku (D441) |
 | P4 | **Angka datang dari server** | Uang, waktu, dan sisa waktu selalu dari respons API, diformat dengan satu set fungsi yang sama |
 | P5 | **Status tidak hanya warna** | Setiap status punya teks dan ikon, bukan sekadar warna |
 
@@ -247,8 +247,10 @@ Aturan:
 | Lebar konten publik | `max-w-6xl` (1152 px), di tengah |
 | Lebar halaman formulir | `max-w-xl` (576 px) |
 | Sidebar area usaha dan admin | 248 px, bisa diciutkan di `lg` ke bawah |
-| Navigasi bawah (client dan pekerja, HP) | Tinggi isi 64 px, 4 sampai 5 item, ikon + label, ditambah ruang aman bawah `pb-safe` (D256) |
-| Ruang bawah konten di area pelanggan dan pekerja | `pb-nav-safe` (96 px + ruang aman bawah), supaya isi terakhir tidak tertutup navigasi bawah (D256) |
+| Sidebar area pekerja | 248 px mulai `lg`, item 48 px; di bawah `lg` navigasi bawah (D441, D445) |
+| Lebar konten area pekerja | `max-w-md` di bawah `md`, `max-w-2xl` di `md` sampai `lg`, `max-w-6xl` di samping sidebar mulai `lg` (D442) |
+| Navigasi bawah (client di bawah `md`, pekerja di bawah `lg`) | Tinggi isi 64 px, 4 sampai 5 item, ikon + label, ditambah ruang aman bawah `pb-safe` (D256) |
+| Ruang bawah konten di area pelanggan dan pekerja | `pb-nav-safe` (96 px + ruang aman bawah) selama navigasi bawah tampil, supaya isi terakhir tidak tertutup navigasi bawah (D256); di area pekerja hanya di bawah `lg` (D441) |
 | Bar aksi order di HP | Menempel di bawah layar, di atas navigasi bawah. Setiap bar yang menempel di bawah memakai `pb-safe`, dan `px-safe` kalau berupa elemen `fixed` (D256) |
 
 **Titik henti** mengikuti bawaan Tailwind: `sm` 640, `md` 768, `lg` 1024, `xl` 1280 px. Tiga lebar yang **wajib dicek** di setiap sesi: **390, 768, 1280 px**.
@@ -256,7 +258,7 @@ Aturan:
 | Area | Orientasi | Lebar yang harus sempurna |
 |---|---|---|
 | Publik dan client | Mobile-first | 390 dan 1280 |
-| Pekerja | **Mobile-only**, desktop cukup terbaca | 390 |
+| Pekerja | **Mobile-first**, sidebar mulai `lg` (D441) | 390 dan 1280 |
 | Usaha | Desktop-first, tetap bisa dipakai di tablet | 1280 dan 768 |
 | Admin | Desktop | 1280. Di HP cukup tampil pesan "Buka di layar yang lebih lebar" untuk tabel padat |
 
@@ -1000,3 +1002,4 @@ Untuk sesi Claude Code yang memindahkan kode W0 dan W2 ke v2.1. Struktur kompone
 | 2.27 | 13 Desember 2026 | Dari revisi desain R3 (admin). Baris komponen baru di 6.1: Dialog formulir admin (D419), Popover (D420), Chart (D415, D416), dan tabel bertingkat (D418). Format baru `formatRupiahRingkas` dan `formatTanggalPendek`. Grafik tanpa animasi masuk (Gerak bagian 12) |
 | 2.28 | 15 Desember 2026 | Dari revisi desain R4. Placeholder contoh dan pengecualian akhiran "…" (D423), tombol Masuk outline dan Daftar primary tanpa ikon di header tamu sebagai pengecualian satu primary per tampilan, dan penegasan bahwa tautan navigasi bergaya tombol tidak diberi ikon (D424, H256), Tooltip (D425), tile peta CARTO dengan atribusi (D426), Combobox wilayah (D427), posisi toast desktop (D428), menu baris titik tiga sebagai komponen bersama (D430) |
 | 2.29 | 20 Desember 2026 | Dari revisi desain R5. Stepper bernomor dengan `--primary` menggantikan aturan stepper lama di Bagian 2 dan 6.4 (D433), dan placeholder combobox "Pilih …" (D439) |
+| 2.30 | 24 Desember 2026 | Dari revisi desain R6. Area pekerja menjadi mobile-first dengan sidebar mulai `lg` (P3, Bagian 3; D441), lebar konten area pekerja (D442), item sidebar 48 px dan navigasi bawah pekerja sampai `lg` (D445) |
