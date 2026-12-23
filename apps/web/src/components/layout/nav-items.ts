@@ -42,11 +42,11 @@ export function isActive(item: NavItem, pathname: string): boolean {
 }
 
 /**
- * Di mana navigasi bawah tampil (PRD Frontend 4.1): pekerja di semua lebar; pelanggan hanya di HP,
- * di halaman area pelanggan dan halaman tujuan menunya (Beranda, Cari).
+ * Di mana navigasi bawah tampil (PRD Frontend 4.1): pekerja di bawah lg (mulai lg sidebar, usulan D441);
+ * pelanggan hanya di HP, di halaman area pelanggan dan halaman tujuan menunya (Beranda, Cari).
  */
-export function bottomNavAt(pathname: string): "all" | "mobile" | null {
-  if (pathname === "/pekerja" || pathname.startsWith("/pekerja/")) return "all"
+export function bottomNavAt(pathname: string): "belowLg" | "mobile" | null {
+  if (pathname === "/pekerja" || pathname.startsWith("/pekerja/")) return "belowLg"
   if (pathname.startsWith("/pesan/") || PELANGGAN_NAV.some((item) => isActive(item, pathname))) return "mobile"
   return null
 }

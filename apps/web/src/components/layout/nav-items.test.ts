@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest"
 import { assistantWidgetAt, bottomNavAt, findNavItem, navSlugs, NAV } from "./nav-items"
 
 describe("bottomNavAt", () => {
-  it("pekerja di semua lebar, termasuk halaman anaknya", () => {
-    expect(bottomNavAt("/pekerja")).toBe("all")
-    expect(bottomNavAt("/pekerja/tugas/abc")).toBe("all")
+  it("pekerja di bawah lg, termasuk halaman anaknya (usulan D441)", () => {
+    expect(bottomNavAt("/pekerja")).toBe("belowLg")
+    expect(bottomNavAt("/pekerja/tugas/abc")).toBe("belowLg")
   })
 
   it("pelanggan hanya di HP: area pelanggan, Beranda, dan Cari", () => {

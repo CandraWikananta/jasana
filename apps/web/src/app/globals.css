@@ -103,9 +103,15 @@
   }
 }
 
-/* Navigasi bawah pelanggan hanya di HP (md:hidden): isi 64 px ditambah garis atas 1 px. */
+/* Navigasi bawah pelanggan hanya di HP (md:hidden): isi 64 px ditambah garis atas 1 px. Navigasi bawah pekerja
+   tampil sampai lg (usulan D441), jadi rentang md sampai lg ikut dihitung. */
 @media (max-width: 47.98rem) {
   :root:has([data-bottom-nav]) {
+    --bottom-bar-height: calc(4rem + 1px);
+  }
+}
+@media (max-width: 63.98rem) {
+  :root:has([data-bottom-nav="below-lg"]) {
     --bottom-bar-height: calc(4rem + 1px);
   }
 }
@@ -132,6 +138,12 @@
 }
 @media (max-width: 47.98rem) {
   :root:has([data-bottom-nav]) {
+    --order-bar-bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+    --order-bar-pad: 0px;
+  }
+}
+@media (max-width: 63.98rem) {
+  :root:has([data-bottom-nav="below-lg"]) {
     --order-bar-bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
     --order-bar-pad: 0px;
   }
@@ -292,6 +304,12 @@
   width: min(var(--assistant-panel-width), calc(100vw - 3rem));
   height: min(40rem, calc(100dvh - 7.5rem));
   min-height: 24rem;
+}
+
+/* Usulan D443: grid dua baris, yang pertama setinggi isinya dan yang kedua menampung sisa tinggi kolom yang
+   membentang dua baris (beranda pekerja), supaya tidak ada celah di bawah baris pertama. */
+@utility grid-rows-lead {
+  grid-template-rows: auto 1fr;
 }
 
 /* Ruang bawah konten di atas navigasi bawah: 6rem (64 px bar + jarak) ditambah garis home. */

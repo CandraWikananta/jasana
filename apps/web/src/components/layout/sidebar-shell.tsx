@@ -54,30 +54,41 @@ export function SidebarShell({
       </header>
       <EmailVerificationBanner />
       <div className="flex flex-1">
-        {showNav && (
-          <aside className="hidden w-62 shrink-0 border-r border-border bg-card lg:block">
-            <div className="sticky top-16 py-4">
-              <SidebarNav items={items} />
-            </div>
-          </aside>
-        )}
+        <AreaSidebar nav={nav} />
         <main id="konten" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none md:px-6">{children}</main>
       </div>
     </div>
   )
 }
 
-function SidebarNav({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
+/**
+ * Sidebar 248 px mulai lg (DS 3), dipakai SidebarShell dan layout pekerja (usulan D441). Di bawah lg disembunyikan
+ * lewat CSS, bukan dilepas. `touch="lg"`: item 48 px untuk area pekerja (PRD Frontend 5.7, usulan D445).
+ */
+export function AreaSidebar({ nav, touch = "md" }: { nav: NavName; touch?: NavTouch }) {
+  if (!useAreaNavVisible(nav)) return null
+  return (
+    <aside className="hidden w-62 shrink-0 border-r border-border bg-card lg:block">
+      <div className="sticky top-16 py-4">
+        <SidebarNav items={NAV[nav]} touch={touch} />
+      </div>
+    </aside>
+  )
+}
+
+type NavTouch = "md" | "lg"
+
+function SidebarNav({ items, onNavigate, touch = "md" }: { items: NavItem[]; onNavigate?: () => void; touch?: NavTouch }) {
   return (
     <nav aria-label="Menu area">
-      <Suspense fallback={<NavLinks items={items} pathname="" onNavigate={onNavigate} />}>
-        <ActiveNavLinks items={items} onNavigate={onNavigate} />
+      <Suspense fallback={<NavLinks items={items} pathname="" onNavigate={onNavigate} touch={touch} />}>
+        <ActiveNavLinks items={items} onNavigate={onNavigate} touch={touch} />
       </Suspense>
     </nav>
   )
 }
 
-function ActiveNavLinks(props: { items: NavItem[]; onNavigate?: () => void }) {
+function ActiveNavLinks(props: { items: NavItem[]; onNavigate?: () => void; touch: NavTouch }) {
   return <NavLinks {...props} pathname={usePathname()} />
 }
 
@@ -88,7 +99,17 @@ function ApplicantsBadge({ active }: { active: boolean }) {
 
 // Penanda posisi pucat (D243, DS 6.4): hijau solid hanya milik tombol `now` dan titik live.
 // Di-export untuk galeri /dev/ui dengan pathname tetap.
-export function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
+export function NavLinks({
+  items,
+  pathname,
+  onNavigate,
+  touch = "md",
+}: {
+  items: NavItem[]
+  pathname: string
+  onNavigate?: () => void
+  touch?: NavTouch
+}) {
   return (
     <ul className="flex flex-col gap-1 px-3">
       {items.map((item) => {
@@ -101,7 +122,8 @@ export function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pa
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex h-11 items-center gap-3 rounded-md px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
+                "flex items-center gap-3 rounded-md px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
+                touch === "lg" ? "h-12" : "h-11",
                 active ? "bg-brand-subtle font-semibold text-brand-subtle-foreground" : "font-medium text-foreground hover:bg-muted",
               )}
             >

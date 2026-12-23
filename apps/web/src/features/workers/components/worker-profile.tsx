@@ -18,13 +18,14 @@ const CARD = "flex flex-col gap-4 rounded-lg border border-border bg-card p-4"
 
 /**
  * /pekerja/profil (PRD Frontend 4.2): keanggotaan dan jasa yang dipetakan, dari GET /workers/me. Baca saja:
- * pemetaan dan kesediaan ditugaskan diatur pemilik usaha (D39, D50).
+ * pemetaan dan kesediaan ditugaskan diatur pemilik usaha (D39, D50). Usulan D442: paling lebar max-w-2xl supaya
+ * pasangan label dan nilai tidak terpisah jauh di desktop.
  */
 export function WorkerProfile() {
   const membership = useMyMembership()
 
   return (
-    <div className="flex w-full flex-col gap-6">
+    <div className="flex w-full max-w-2xl flex-col gap-6">
       <h1 className="text-h1 font-bold text-balance">Profil pekerja</h1>
       {membership.isPending ? (
         <div className="flex flex-col gap-4" aria-busy="true" aria-label="Memuat profil">

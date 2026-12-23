@@ -9,7 +9,7 @@ export default async function PekerjaTugasDetailPage({ params }: PageProps<"/pek
   const { id } = await params
   // Suspense: tab Pesan dan Riwayat disimpan di query URL (useSearchParams).
   return (
-    <Suspense fallback={<OrderDetailSkeleton narrow />}>
+    <Suspense fallback={<OrderDetailSkeleton field />}>
       <WorkerOrderDetail id={id} />
     </Suspense>
   )

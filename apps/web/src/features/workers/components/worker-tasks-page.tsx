@@ -67,11 +67,16 @@ export function WorkerTasksPage() {
   )
 }
 
+// Usulan D442: satu kolom di HP, dua kolom mulai md, tiga mulai xl. Kartu tetap seukuran kartu HP (lebar
+// sekitar 310 sampai 330 px), jadi baris sentuh 48 px dan teksnya tidak berubah. `li` berupa grid supaya kartu
+// setinggi barisnya.
+const CARD_GRID = "grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+
 function Skeletons() {
   return (
-    <ul className="flex flex-col gap-3" aria-busy="true" aria-label="Memuat tugas">
+    <ul className={CARD_GRID} aria-busy="true" aria-label="Memuat tugas">
       {[0, 1].map((i) => (
-        <li key={i}>
+        <li key={i} className="min-w-0">
           <OrderCardSkeleton />
         </li>
       ))}
@@ -86,9 +91,9 @@ function Empty({ tab }: { tab: WorkerTaskTab }) {
 
 function TaskCards({ orders, workerId }: { orders: OrderDetail[]; workerId: string }) {
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className={CARD_GRID}>
       {orders.map((order) => (
-        <li key={order.id}>
+        <li key={order.id} className="grid min-w-0">
           <OrderCard
             order={order}
             href={`/pekerja/tugas/${order.id}`}

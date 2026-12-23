@@ -30,6 +30,11 @@ const OFFER_POLL_MS = 10_000
  * /pekerja (PRD Frontend 4.2, 5.6, 5.7): ketersediaan, tawaran Sekarang realtime, lalu tugas aktif dan
  * berikutnya. Kartu tawaran dari daftar server (usulan D307); event hanya memicu ambil ulang. Dialog dan
  * konfirmasi kartu dibuang saat halaman ditinggal (ResetOnLeave, pola D284).
+ *
+ * Usulan D443: mulai lg dua kolom tanpa mengubah urutan DOM (ketersediaan, tawaran, tugas): kiri ketersediaan lalu
+ * tugas, kanan tawaran setinggi dua baris karena paling mendesak (hitung mundur). lg dibagi dua sama lebar supaya
+ * kolom kiri tidak lebih sempit dari HP; mulai xl 2:3. Baris kedua `1fr` (grid-rows-lead) menampung sisa tinggi
+ * kolom tawaran, jadi tidak ada celah di antara ketersediaan dan tugas.
  */
 export function WorkerHome() {
   return (
@@ -58,8 +63,8 @@ function Content({ me }: { me: Me }) {
   const on = membership.data?.is_available === true
 
   return (
-    <>
-      <section aria-labelledby="judul-ketersediaan" className="flex flex-col gap-3">
+    <div className="flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:grid-rows-lead lg:items-start lg:gap-x-8 xl:grid-cols-5">
+      <section aria-labelledby="judul-ketersediaan" className="flex min-w-0 flex-col gap-3 xl:col-span-2">
         <h2 id="judul-ketersediaan" className="sr-only">
           Ketersediaan
         </h2>
@@ -74,7 +79,7 @@ function Content({ me }: { me: Me }) {
       </section>
       <Offers me={me} on={on} />
       <Tasks workerId={me.worker?.id} />
-    </>
+    </div>
   )
 }
 
@@ -85,7 +90,10 @@ function Offers({ me, on }: { me: Me; on: boolean }) {
   const announcement = useNewOfferAnnouncement(offers.data)
 
   return (
-    <section aria-labelledby="judul-tawaran" className="flex flex-col gap-4">
+    <section
+      aria-labelledby="judul-tawaran"
+      className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-span-3 xl:col-start-3"
+    >
       <h2 id="judul-tawaran" className="text-h2 font-semibold">
         Tawaran
       </h2>
@@ -149,7 +157,7 @@ function Tasks({ workerId }: { workerId: string | undefined }) {
   const shown = split ? [...split.aktif, ...(next ? [next] : [])] : []
 
   return (
-    <section aria-labelledby="judul-tugas" className="flex flex-col gap-4">
+    <section aria-labelledby="judul-tugas" className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-2 xl:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h2 id="judul-tugas" className="text-h2 font-semibold">
           Tugas aktif dan berikutnya

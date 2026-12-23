@@ -11,7 +11,8 @@ import { bottomNavAt } from "./nav-items"
 // Jarak bawah mengikuti navigasi bawah (D256): di atasnya kalau ada, selain itu jarak biasa ditambah
 // ruang aman garis home.
 const OFFSET = {
-  all: "bottom-0 pb-nav-safe",
+  // Pekerja: navigasi bawah sampai lg, mulai lg sidebar (usulan D441).
+  belowLg: "bottom-0 pb-nav-safe lg:bottom-4 lg:pb-safe",
   mobile: "bottom-0 pb-nav-safe md:bottom-4 md:pb-safe",
   none: "bottom-4 pb-safe",
   // Bar Pesan detail jasa menempel di bawah sampai lg (D255, D256).

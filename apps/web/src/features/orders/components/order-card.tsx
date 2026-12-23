@@ -39,7 +39,8 @@ export function OrderCard({
         <p className="text-sm text-muted-foreground">{when}</p>
         {extra}
       </div>
-      <div className="flex items-baseline justify-between gap-4 border-t border-border pt-3">
+      {/* mt-auto: di grid kartu setinggi baris (daftar tugas pekerja, usulan D442), nomor pesanan tetap di dasar kartu. */}
+      <div className="mt-auto flex items-baseline justify-between gap-4 border-t border-border pt-3">
         <span translate="no" className="min-w-0 truncate text-xs font-medium text-muted-foreground tabular-nums">
           {order.order_number}
         </span>

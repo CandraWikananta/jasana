@@ -17,6 +17,7 @@ import { StatusBanner } from "@/components/shared/status-banner"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { cn } from "@/lib/utils"
 import { REFUND_STATUS_META } from "@/lib/enum-labels"
 import { formatDurasi, formatJarak } from "@/lib/format"
 import { haversineMeters } from "@/lib/geo"
@@ -66,7 +67,7 @@ export function OrderDetail({
   afterBanner,
   workerPosition,
   back,
-  narrow = false,
+  field = false,
 }: {
   order: Order
   viewer: Viewer
@@ -84,10 +85,12 @@ export function OrderDetail({
   workerPosition: { lat: number; lng: number } | null
   back: { href: string; label: string }
   /**
-   * Area satu kolom sempit (pekerja, PRD Frontend 4.1): grid dua kolom lg dan rincian dua kolom md diukur
-   * dari lebar layar, bukan kolomnya, jadi di desktop isinya akan terjepit. Di sini semuanya bertumpuk.
+   * Area pekerja (PRD Frontend 5.7, usulan D323 dan D444): ukuran lapangan di semua lebar (tombol lg 48 px,
+   * alamat 16 px) dan Rincian tetap bertumpuk, karena kolomnya sempit. Mulai lg tetap dua kolom D282 dengan
+   * aside sticky, kecuali aside kosong (pendamping tanpa harga dan aksi): satu kolom selebar max-w-3xl, bukan
+   * kolom kanan yang kosong.
    */
-  narrow?: boolean
+  field?: boolean
 }) {
   const actions = getOrderActions(order, viewer, now, ctx).filter((action) => {
     if (handlers[action.id]) return true
@@ -95,6 +98,8 @@ export function OrderDetail({
     return false
   })
   const banner = getOrderBanner(order, viewer, now, ctx)
+  // Aside berisi Rincian harga (null untuk pendamping, D300) dan OrderActionBar (null tanpa aksi).
+  const split = !field || order.price !== null || actions.length > 0
 
   const service: MapMarker = { kind: "service", lat: order.service.latitude, lng: order.service.longitude }
   const markers: [MapMarker, ...MapMarker[]] =
@@ -102,8 +107,15 @@ export function OrderDetail({
 
   return (
     <>
-      <div className={narrow ? "grid w-full gap-6" : "mx-auto grid w-full max-w-3xl gap-6 lg:max-w-none lg:grid-cols-5 lg:items-start lg:gap-8"}>
-        <div className={narrow ? "flex min-w-0 flex-col gap-6" : "flex min-w-0 flex-col gap-6 lg:col-span-3"}>
+      <div
+        className={cn(
+          "grid w-full gap-6",
+          split && "lg:grid-cols-5 lg:items-start lg:gap-8",
+          !field && "mx-auto max-w-3xl lg:max-w-none",
+          !split && "max-w-3xl",
+        )}
+      >
+        <div className={cn("flex min-w-0 flex-col gap-6", split && "lg:col-span-3")}>
           <header className="flex flex-col gap-3">
             <Button asChild variant="ghost" className="-ml-3 self-start">
               <Link href={back.href}>
@@ -152,7 +164,7 @@ export function OrderDetail({
             <h2 id="judul-rincian" className="text-h3 font-semibold">
               Rincian
             </h2>
-            <div className={narrow ? "grid gap-5" : "grid gap-5 md:grid-cols-2"}>
+            <div className={field ? "grid gap-5" : "grid gap-5 md:grid-cols-2"}>
               <dl className="flex flex-col gap-3 text-sm">
                 <Row term="Jasa">
                   {/* Judul jasa sudah di h1; baris ini hanya jalan ke halamannya. */}
@@ -178,9 +190,9 @@ export function OrderDetail({
                 )}
                 <Row term="Alamat">
                   {/* PRD Frontend 5.7: alamat dan catatan lokasi berhuruf besar di area pekerja. */}
-                  <span className={narrow ? "text-base break-words" : "break-words"}>{order.service.address}</span>
+                  <span className={field ? "text-base break-words" : "break-words"}>{order.service.address}</span>
                   {order.service.notes && (
-                    <span className={narrow ? "block text-base break-words text-muted-foreground" : "block break-words text-muted-foreground"}>
+                    <span className={field ? "block text-base break-words text-muted-foreground" : "block break-words text-muted-foreground"}>
                       {order.service.notes}
                     </span>
                   )}
@@ -201,7 +213,7 @@ export function OrderDetail({
                         lokasi (perkiraan)
                       </p>
                     )}
-                    <Button asChild variant="outline" size={narrow ? "lg" : "md"}>
+                    <Button asChild variant="outline" size={field ? "lg" : "md"}>
                       <a
                         href={`https://www.google.com/maps/dir/?api=1&destination=${order.service.latitude},${order.service.longitude}`}
                         target="_blank"
@@ -220,8 +232,11 @@ export function OrderDetail({
 
         <aside
           className={
-            narrow
-              ? "flex min-w-0 flex-col gap-5 rounded-lg border border-border bg-card p-4 empty:hidden"
+            field
+              ? cn(
+                  "flex min-w-0 flex-col gap-5 rounded-lg border border-border bg-card p-4 empty:hidden",
+                  split && "lg:sticky lg:top-24 lg:col-span-2 lg:row-span-2 lg:p-5",
+                )
               : "flex min-w-0 flex-col gap-5 rounded-lg border border-border bg-card p-4 md:p-5 lg:sticky lg:top-24 lg:col-span-2 lg:row-span-2"
           }
         >
@@ -237,15 +252,15 @@ export function OrderDetail({
           <OrderActionBar
             actions={actions}
             onRun={(action) => handlers[action.id]?.() ?? Promise.resolve()}
-            // Usulan D323: area pekerja (satu kolom sempit) memakai tombol lg 48 px, PRD Frontend 5.7.
-            size={narrow ? "lg" : "md"}
+            // Usulan D323: area pekerja memakai tombol lg 48 px di semua lebar, PRD Frontend 5.7.
+            size={field ? "lg" : "md"}
           />
         </aside>
 
         {readsMessages(viewer) ? (
-          <OrderTabs order={order} viewer={viewer} self={self} meId={meId} now={now} narrow={narrow} />
+          <OrderTabs order={order} viewer={viewer} self={self} meId={meId} now={now} split={split} />
         ) : (
-          <section aria-labelledby="judul-riwayat" className={narrow ? "flex min-w-0 flex-col gap-3" : "flex min-w-0 flex-col gap-3 lg:col-span-3"}>
+          <section aria-labelledby="judul-riwayat" className={cn("flex min-w-0 flex-col gap-3", split && "lg:col-span-3")}>
             <h2 id="judul-riwayat" className="text-h3 font-semibold">
               Riwayat
             </h2>
@@ -282,14 +297,14 @@ function OrderTabs({
   self,
   meId,
   now,
-  narrow,
+  split,
 }: {
   order: Order
   viewer: Viewer
   self: OrderActorType | null
   meId: string
   now: Date
-  narrow: boolean
+  split: boolean
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -307,7 +322,7 @@ function OrderTabs({
   }
 
   return (
-    <Tabs value={tab} onValueChange={change} className={narrow ? "min-w-0" : "min-w-0 lg:col-span-3"}>
+    <Tabs value={tab} onValueChange={change} className={cn("min-w-0", split && "lg:col-span-3")}>
       <TabsList aria-label="Pesan dan riwayat pesanan" className="w-full sm:w-auto">
         <TabsTrigger value="pesan">
           Pesan
@@ -332,14 +347,14 @@ function OrderTabs({
   )
 }
 
-export function OrderDetailSkeleton({ narrow = false }: { narrow?: boolean }) {
+export function OrderDetailSkeleton({ field = false }: { field?: boolean }) {
   return (
     <div
-      className={narrow ? "grid w-full gap-6" : "mx-auto grid w-full max-w-3xl gap-6 lg:max-w-none lg:grid-cols-5 lg:gap-8"}
+      className={cn("grid w-full gap-6 lg:grid-cols-5 lg:gap-8", !field && "mx-auto max-w-3xl lg:max-w-none")}
       aria-busy="true"
       aria-label="Memuat pesanan"
     >
-      <div className={narrow ? "flex flex-col gap-6" : "flex flex-col gap-6 lg:col-span-3"}>
+      <div className="flex flex-col gap-6 lg:col-span-3">
         <div className="flex flex-col gap-3">
           <Skeleton className="h-11 w-36" />
           <Skeleton className="h-9 w-3/4" />
@@ -352,7 +367,7 @@ export function OrderDetailSkeleton({ narrow = false }: { narrow?: boolean }) {
         <Skeleton className="h-28 w-full rounded-lg" />
         <Skeleton className="h-80 w-full rounded-lg" />
       </div>
-      <Skeleton className={narrow ? "h-64 w-full rounded-lg" : "h-64 w-full rounded-lg lg:col-span-2"} />
+      <Skeleton className="h-64 w-full rounded-lg lg:col-span-2" />
     </div>
   )
 }

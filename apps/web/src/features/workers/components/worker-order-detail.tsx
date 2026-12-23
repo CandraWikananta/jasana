@@ -85,7 +85,7 @@ function Detail({ id }: { id: string }) {
     }
     return <ErrorState message={getErrorMessage(error instanceof ApiError ? error.code : null)} onRetry={() => void refetch()} />
   }
-  if (!order || !me) return <OrderDetailSkeleton narrow />
+  if (!order || !me) return <OrderDetailSkeleton field />
   return <Loaded order={order} me={me} />
 }
 
@@ -133,7 +133,7 @@ function Loaded({ order, me }: { order: Order; me: Me }) {
       }
       workerPosition={position}
       back={{ href: "/pekerja/tugas", label: "Tugas" }}
-      narrow
+      field
     />
   )
 }

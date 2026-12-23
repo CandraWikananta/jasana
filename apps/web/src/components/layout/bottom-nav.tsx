@@ -44,12 +44,15 @@ function PublicBottomNav({ nav, className }: { nav: NavName; className?: string 
 
 function BottomNavBar({ nav, className }: { nav: NavName; className?: string }) {
   const items = NAV[nav]
+  // Pekerja: navigasi bawah sampai lg, mulai lg menu pindah ke sidebar (usulan D441). Disembunyikan lewat CSS,
+  // bukan dilepas, supaya pohon komponen area sama di semua lebar.
+  const belowLg = nav === "pekerja"
   return (
     <nav
       aria-label="Navigasi utama"
-      // Penanda untuk --bottom-bar-height di globals.css (usulan D272).
-      data-bottom-nav
-      className={cn("fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-safe", className)}
+      // Penanda untuk --bottom-bar-height di globals.css (usulan D272); "below-lg" menambah rentang md sampai lg.
+      data-bottom-nav={belowLg ? "below-lg" : ""}
+      className={cn("fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-safe", belowLg && "lg:hidden", className)}
     >
       {/* usePathname di rute dinamis butuh batas Suspense (Cache Components). */}
       <Suspense fallback={<NavList items={items} pathname="" />}>
