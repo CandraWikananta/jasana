@@ -162,7 +162,7 @@ function Tasks({ workerId }: { workerId: string | undefined }) {
         <h2 id="judul-tugas" className="text-h2 font-semibold">
           Tugas aktif dan berikutnya
         </h2>
-        <Link href="/pekerja/tugas" className={`${LINK_CLASS} inline-flex min-h-11 items-center text-sm`}>
+        <Link href="/pekerja/tugas" className={`${LINK_CLASS} inline-flex min-h-12 items-center text-sm`}>
           Lihat semua tugas
         </Link>
       </div>

@@ -148,7 +148,7 @@ export function OfferCardView({
           </p>
         )}
       </div>
-      <Link href={href} className={`${LINK_CLASS} inline-flex min-h-11 items-center self-start text-sm`}>
+      <Link href={href} className={`${LINK_CLASS} inline-flex min-h-12 items-center self-start text-sm`}>
         Lihat detail pesanan
       </Link>
       {children}

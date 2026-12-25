@@ -10,7 +10,7 @@ import { Tabs as TabsPrimitive } from "radix-ui"
 // tab tidak aktif tanpa garis, teks dan ikon --muted-foreground 500, hover teks --foreground (latar
 // hover dihapus karena sama dengan wadah). Garis aktif hanya dekoratif (sekitar 1,3:1); status aktif
 // dibawa warna teks (17:1 lawan 7:1), ketebalan, latar putih, dan aria-selected. Fokus --ring. Daftar
-// tab 44 px untuk area sentuh (DS 6.1 dan 11). Varian `line` bawaan shadcn tidak diatur DS, dibiarkan.
+// tab 44 px; tombolnya 38 px, jadi ::before memperluas area sentuhnya ke tinggi wadah (DS 6.1 dan 11). Varian `line` bawaan shadcn tidak diatur DS, dibiarkan.
 function Tabs({
   className,
   orientation = "horizontal",
@@ -71,7 +71,7 @@ function TabsTrigger({
       data-slot="tabs-trigger"
       className={cn(
         // token-check-ignore: selector group-data-[...]/nama bawaan shadcn, bukan nilai arbitrer
-        "relative inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-3 py-1 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50 group-data-[variant=line]/tabs-list:data-[state=active]:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative inline-flex h-full flex-1 before:absolute before:-inset-y-1 before:inset-x-0 items-center justify-center gap-1.5 rounded-md border border-transparent px-3 py-1 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50 group-data-[variant=line]/tabs-list:data-[state=active]:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         // token-check-ignore: selector group-data-[...]/nama bawaan shadcn, bukan nilai arbitrer
         "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:border-transparent group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent",
         "data-[state=active]:border-border-strong data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-foreground [&_svg]:text-muted-foreground data-[state=active]:[&_svg]:text-foreground",
@@ -88,10 +88,14 @@ function TabsContent({
   className,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Content>) {
+  // Panel ikut urutan Tab (bawaan Radix), jadi fokusnya wajib terlihat (WCAG 2.4.7).
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
-      className={cn("flex-1 outline-none", className)}
+      className={cn(
+        "flex-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        className
+      )}
       {...props}
     />
   )

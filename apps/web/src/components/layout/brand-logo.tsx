@@ -20,11 +20,12 @@ export function BrandLogo({ size = "header", href }: { size?: keyof typeof SIZE;
       </span>
     </>
   )
+  // Logo 28 px; py-2 menambah area sentuh ke 44 px, -my-2 menjaga tinggi header.
   if (!href) return <span className="inline-flex items-center gap-2">{content}</span>
   return (
     <Link
       href={href}
-      className="inline-flex shrink-0 items-center gap-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="-my-2 inline-flex shrink-0 items-center gap-2 rounded-sm py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       {content}
     </Link>

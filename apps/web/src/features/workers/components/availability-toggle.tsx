@@ -127,8 +127,8 @@ export function AvailabilityToggle() {
               <p className="text-sm text-muted-foreground">Mati. Nyalakan supaya tawaran mode Sekarang bisa masuk.</p>
             )}
           </div>
-          {/* Area sentuh 44 px (DS 1.3b). */}
-          <div className="flex min-h-11 min-w-11 items-center justify-center">
+          {/* Ruang untuk area sentuh 48 px milik Switch. */}
+          <div className="flex min-h-12 min-w-12 items-center justify-center">
             <Switch
               id={id}
               checked={on}

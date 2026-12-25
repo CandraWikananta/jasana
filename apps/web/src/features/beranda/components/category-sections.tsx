@@ -46,7 +46,7 @@ function Section({ section, icon: Icon }: { section: CategorySection; icon: Luci
             </span>
             {section.name}
           </h2>
-          <Link href={sectionHref(section.id)} className={cn(LINK_CLASS, "shrink-0 text-sm")}>
+          <Link href={sectionHref(section.id)} className={cn(LINK_CLASS, "-my-3 shrink-0 py-3 text-sm")}>
             Lihat semua<span className="sr-only"> jasa {section.name}</span>
           </Link>
         </div>

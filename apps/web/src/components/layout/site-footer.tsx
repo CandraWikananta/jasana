@@ -16,12 +16,12 @@ export function SiteFooter() {
           <p className="text-sm text-muted-foreground">Cari dan pesan jasa di sekitarmu.</p>
         </div>
         <nav aria-label="Tautan footer">
-          <ul className="flex flex-col gap-3 md:flex-row md:gap-6">
+          <ul className="flex flex-col gap-6 md:flex-row md:gap-6">
             {LINKS.map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
-                  className="rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="-my-3 inline-block rounded-sm py-3 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   {l.label}
                 </Link>
