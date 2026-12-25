@@ -6,7 +6,7 @@ import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Countdown } from "@/components/shared/countdown"
 import { EscrowNote } from "@/components/shared/escrow-note"
-import { LINK_CLASS } from "@/components/shared/link-class"
+import { LINK_CLASS, LINK_TOUCH } from "@/components/shared/link-class"
 import { MapView } from "@/components/shared/map-view"
 import type { MapMarker } from "@/components/shared/map/leaflet-map"
 import { MoneyText } from "@/components/shared/money-text"
@@ -151,7 +151,7 @@ export function OrderDetail({
               {banner.waiting && <p className="font-medium">Menunggu sistem memperbarui status</p>}
               {banner.escrow && <EscrowNote className="text-current" />}
               {banner.link && (
-                <Link href={banner.link.href} className={LINK_CLASS}>
+                <Link href={banner.link.href} className={cn(LINK_CLASS, LINK_TOUCH)}>
                   {banner.link.label}
                 </Link>
               )}
@@ -168,7 +168,7 @@ export function OrderDetail({
               <dl className="flex flex-col gap-3 text-sm">
                 <Row term="Jasa">
                   {/* Judul jasa sudah di h1; baris ini hanya jalan ke halamannya. */}
-                  <Link href={`/listing/${order.listing.id}`} className={LINK_CLASS}>
+                  <Link href={`/listing/${order.listing.id}`} className={cn(LINK_CLASS, LINK_TOUCH)}>
                     Lihat halaman jasa
                   </Link>
                 </Row>

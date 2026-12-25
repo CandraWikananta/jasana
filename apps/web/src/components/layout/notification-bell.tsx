@@ -35,7 +35,8 @@ export function unreadLabel(count: number): string {
 
 /**
  * Lonceng header dengan angka belum dibaca (PRD Frontend 5.16, usulan D372). `href` mengikuti area tempat
- * lonceng tampil, supaya pengguna tidak berpindah layout saat membuka notifikasi.
+ * lonceng tampil, supaya pengguna tidak berpindah layout saat membuka notifikasi. Tombol 44 px; ::before
+ * memperluas area sentuh ke 48 px untuk area pekerja (PRD Frontend 5.7).
  */
 export function NotificationBell({ href, active }: { href: string; active: boolean }) {
   const { data: unread = 0 } = useUnreadNotificationCount()
@@ -44,7 +45,7 @@ export function NotificationBell({ href, active }: { href: string; active: boole
       asChild
       variant="ghost"
       size="icon"
-      className={cn("relative", active && "bg-brand-subtle text-brand-subtle-foreground hover:bg-brand-subtle")}
+      className={cn("relative before:absolute before:-inset-0.5", active && "bg-brand-subtle text-brand-subtle-foreground hover:bg-brand-subtle")}
     >
       <Link href={href} aria-current={active ? "page" : undefined}>
         <Bell aria-hidden />

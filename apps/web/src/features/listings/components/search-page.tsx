@@ -157,7 +157,11 @@ export function SearchPage() {
           <div className="sticky top-24">{panel}</div>
         </aside>
 
-        <section aria-label="Hasil pencarian" className="flex min-w-0 flex-col gap-4 lg:col-span-3">
+        <section aria-labelledby="judul-daftar-hasil" className="flex min-w-0 flex-col gap-4 lg:col-span-3">
+          {/* Menyambung h1 ke h3 kartu, karena judul panel Filter tersembunyi di bawah lg. */}
+          <h2 id="judul-daftar-hasil" className="sr-only">
+            Hasil pencarian
+          </h2>
           {search.isPending ? (
             <ResultSkeleton />
           ) : search.isError ? (
@@ -188,23 +192,24 @@ export function SearchPage() {
           ) : (
             <>
               <ResultGrid>
-                {/* Usulan D406: kartu di bawah lipatan muncul saat digulir; `grid` supaya kartu tetap setinggi baris. */}
+                {/* Usulan D406: kartu di bawah lipatan muncul saat digulir; `grid` supaya kartu tetap setinggi baris,
+                    dan grid-cols-1 supaya nama panjang terpotong, bukan melebarkan halaman (WCAG 1.4.10). */}
                 {search.data.data.map((l, i) => (
-                  <Reveal key={l.id} className="grid">
+                  <Reveal key={l.id} className="grid grid-cols-1">
                     <ListingCard listing={l} eager={i < 3} variant="compact" />
                   </Reveal>
                 ))}
               </ResultGrid>
               {pageCount > 1 && (
                 <nav aria-label={`Halaman ${page} dari ${pageCount}`} className="flex items-center justify-between gap-2 pt-2">
-                  <Button variant="outline" disabled={page <= 1} onClick={() => update({ page: page > 2 ? String(page - 1) : null })}>
+                  <Button variant="outline" className={PAGER_BUTTON} disabled={page <= 1} onClick={() => update({ page: page > 2 ? String(page - 1) : null })}>
                     <ChevronLeft aria-hidden />
                     Sebelumnya
                   </Button>
                   <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
                     {page} / {pageCount}
                   </span>
-                  <Button variant="outline" disabled={page >= pageCount} onClick={() => update({ page: String(page + 1) })}>
+                  <Button variant="outline" className={PAGER_BUTTON} disabled={page >= pageCount} onClick={() => update({ page: String(page + 1) })}>
                     Berikutnya
                     <ChevronRight aria-hidden />
                   </Button>
@@ -232,6 +237,9 @@ export function SearchPage() {
     </div>
   )
 }
+
+// Di layar 320 px dua tombol dan nomor halaman tidak muat berdampingan: padding dikecilkan, lalu panahnya disembunyikan.
+const PAGER_BUTTON = "px-3 max-[360px]:[&_svg]:hidden sm:px-5"
 
 // D254: lebar daftar (bukan lebar layar) yang menentukan bentuk kartu dan jumlah kolom. Di bawah @xl satu kolom kartu
 // compact; @xl dua kolom kartu biasa; @3xl tiga kolom (1280 px dengan kolom filter).
